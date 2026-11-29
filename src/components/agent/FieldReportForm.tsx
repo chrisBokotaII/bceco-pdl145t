@@ -406,9 +406,9 @@ export const FieldReportForm: React.FC<Props> = ({
 
   if (!currentUser || !form) {
     return (
-      <div className="bg-white border border-slate-200 rounded-lg p-8 text-center space-y-2">
-        <p className="text-base font-semibold text-slate-900">Aucun chantier affecté disponible</p>
-        <p className="text-sm text-slate-600">
+      <div className="bg-app-card border border-app-border rounded-lg p-8 text-center space-y-2">
+        <p className="text-base font-semibold text-app-primary">Aucun chantier affecté disponible</p>
+        <p className="text-sm text-app-secondary">
           Vous devez disposer d’au moins un chantier activement affecté pour saisir une fiche terrain.
         </p>
       </div>
@@ -671,19 +671,19 @@ export const FieldReportForm: React.FC<Props> = ({
   return (
     <div className="space-y-5">
       {/* Form Title Header */}
-      <div className="bg-white border border-slate-200 rounded-lg p-4 sm:p-5 space-y-3">
+      <div className="bg-app-card border border-app-border rounded-lg p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-app-muted-fg">
               Fiche de Collecte de Données Terrain — Suivi-Évaluation des Ouvrages (BCECO / PDL-145T)
             </p>
-            <h1 className="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">
+            <h1 className="text-lg sm:text-xl font-bold text-app-primary mt-0.5">
               {isEditingReturned
                 ? `Correction de fiche retournée (${form.id} · v${form.version} → v${form.version + 1})`
                 : `${form.identification.matrixNumber} — ${form.identification.projectName}`}
             </h1>
           </div>
-          <div className="text-xs font-mono text-slate-600 text-right space-y-0.5">
+          <div className="text-xs font-mono text-app-secondary text-right space-y-0.5">
             <div>ID : {form.id}</div>
             <div>{isOnline ? 'En ligne' : 'Hors ligne (file locale)'}</div>
             <div
@@ -723,9 +723,9 @@ export const FieldReportForm: React.FC<Props> = ({
           </div>
         )}
 
-        {/* Section Stepper Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          {SECTION_TITLES.map((sec) => {
+        {/* Wizard step indicator — 5 étapes terrain */}
+        <nav aria-label="Étapes de la fiche terrain" className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {SECTION_TITLES.map((sec, idx) => {
             const countErr = sectionErrors(sec.num).length;
             const liveReady = liveValidationErrors.filter((e) => e.section === sec.num).length === 0;
             const active = activeSection === sec.num;
@@ -734,25 +734,32 @@ export const FieldReportForm: React.FC<Props> = ({
                 key={sec.num}
                 type="button"
                 onClick={() => setActiveSection(sec.num)}
-                className={`px-3 py-2 text-xs font-semibold rounded-md border whitespace-nowrap shrink-0 min-h-[40px] transition-colors flex items-center gap-1.5 ${
+                aria-current={active ? 'step' : undefined}
+                className={`px-3 py-2 text-xs font-semibold rounded-md border whitespace-nowrap shrink-0 min-h-[44px] transition-colors flex items-center gap-1.5 ${
                   active
-                    ? 'bg-[#0F2544] text-white border-[#0F2544]'
+                    ? 'bg-app-brand text-white border-app-brand'
                     : countErr > 0
-                    ? 'bg-red-50 text-red-800 border-red-300'
+                    ? 'bg-[var(--status-error-bg)] text-app-error border-[var(--status-error-border)]'
                     : liveReady
-                    ? 'bg-emerald-50/70 text-emerald-900 border-emerald-200 hover:bg-emerald-100/70'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    ? 'bg-[var(--status-success-bg)] text-app-success border-[var(--status-success-border)]'
+                    : 'bg-app-muted text-app-secondary border-app-border hover:bg-app-card'
                 }`}
               >
+                <span className={`font-mono tabular-nums ${active ? 'text-white/80' : 'text-app-muted-fg'}`}>
+                  {idx + 1}/5
+                </span>
                 {liveReady && countErr === 0 && (
-                  <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-emerald-300' : 'text-emerald-700'}`} />
+                  <CheckCircle2
+                    className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-emerald-200' : 'text-app-success'}`}
+                    aria-hidden
+                  />
                 )}
                 <span>{sec.short}</span>
                 {countErr > 0 && <span className="font-mono">({countErr})</span>}
               </button>
             );
           })}
-        </div>
+        </nav>
       </div>
 
       {/* Validation Error Summary */}
@@ -778,11 +785,10 @@ export const FieldReportForm: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Active Section Card */}
-      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <div className="bg-[#0F2544] text-white px-5 py-3">
+      <section className="ui-card overflow-hidden">
+        <div className="bg-app-brand text-white px-5 py-3">
           <h2 className="text-xs sm:text-sm font-bold tracking-wide">
-            {SECTION_TITLES.find((s) => s.num === activeSection)?.full}
+            Étape {activeSection}/5 — {SECTION_TITLES.find((s) => s.num === activeSection)?.full}
           </h2>
         </div>
 
@@ -795,7 +801,7 @@ export const FieldReportForm: React.FC<Props> = ({
               {/* Project Selector (restricted to agent's assigned projects) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
-                  <label htmlFor="select-project" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="select-project" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     Ouvrage affecté concerné *
                   </label>
                   <select
@@ -803,7 +809,7 @@ export const FieldReportForm: React.FC<Props> = ({
                     value={form.projectId}
                     disabled={isEditingReturned}
                     onChange={(e) => handleProjectChange(e.target.value)}
-                    className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-md bg-white text-slate-900 disabled:bg-slate-100"
+                    className="w-full px-3 py-2.5 text-sm border border-app-border-strong rounded-md bg-app-card text-app-primary disabled:bg-app-muted"
                   >
                     {projects.map((p) => (
                       <option key={p.id} value={p.id}>
@@ -814,7 +820,7 @@ export const FieldReportForm: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-app-secondary mb-1.5">
                     Périodicité du rapport *
                   </label>
                   <div className="grid grid-cols-3 gap-2">
@@ -836,7 +842,7 @@ export const FieldReportForm: React.FC<Props> = ({
                         className={`py-2.5 px-2 text-xs font-semibold rounded-md border min-h-[44px] transition-colors ${
                           form.identification.periodicity === per
                             ? 'bg-blue-700 text-white border-blue-700'
-                            : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                            : 'bg-app-card text-app-secondary border-app-border-strong hover:bg-app-muted'
                         }`}
                       >
                         {PERIODICITY_LABELS[per]}
@@ -846,7 +852,7 @@ export const FieldReportForm: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="collection-date" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="collection-date" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     Date de collecte *
                   </label>
                   <input
@@ -864,13 +870,13 @@ export const FieldReportForm: React.FC<Props> = ({
                           : prev
                       )
                     }
-                    className="w-full px-3 py-2.5 text-sm font-mono border border-slate-300 rounded-md bg-white"
+                    className="w-full px-3 py-2.5 text-sm font-mono border border-app-border-strong rounded-md bg-app-card"
                   />
                 </div>
 
                 {form.identification.periodicity === 'HEBDOMADAIRE' && (
                   <div>
-                    <label htmlFor="week-number" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label htmlFor="week-number" className="block text-xs font-semibold text-app-secondary mb-1.5">
                       Numéro de semaine (ex. S47-2026) *
                     </label>
                     <input
@@ -884,14 +890,14 @@ export const FieldReportForm: React.FC<Props> = ({
                             : prev
                         )
                       }
-                      className="w-full px-3 py-2.5 text-sm font-mono border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2.5 text-sm font-mono border border-app-border-strong rounded-md"
                     />
                   </div>
                 )}
 
                 {form.identification.periodicity === 'MENSUEL' && (
                   <div>
-                    <label htmlFor="month-field" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label htmlFor="month-field" className="block text-xs font-semibold text-app-secondary mb-1.5">
                       Mois concerné *
                     </label>
                     <input
@@ -905,63 +911,63 @@ export const FieldReportForm: React.FC<Props> = ({
                             : prev
                         )
                       }
-                      className="w-full px-3 py-2.5 text-sm font-mono border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2.5 text-sm font-mono border border-app-border-strong rounded-md"
                     />
                   </div>
                 )}
               </div>
 
               {/* Auto-populated Locked Contractual Fields */}
-              <div className="bg-slate-50 border border-slate-200 rounded-md p-4 space-y-3">
+              <div className="bg-app-muted border border-app-border rounded-md p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800">
-                    <Lock className="w-3.5 h-3.5 text-slate-500" />
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-app-primary">
+                    <Lock className="w-3.5 h-3.5 text-app-muted-fg" />
                     Données contractuelles de référence (pré-remplies et verrouillées)
                   </span>
-                  <span className="text-[11px] text-slate-500">Matrice Unique</span>
+                  <span className="text-[11px] text-app-muted-fg">Matrice Unique</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                   <div>
-                    <span className="text-slate-500 block">N° Matrice Unique</span>
-                    <span className="font-mono font-semibold text-slate-900">{form.identification.matrixNumber}</span>
+                    <span className="text-app-muted-fg block">N° Matrice Unique</span>
+                    <span className="font-mono font-semibold text-app-primary">{form.identification.matrixNumber}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Province / Territoire</span>
-                    <span className="font-medium text-slate-900">
+                    <span className="text-app-muted-fg block">Province / Territoire</span>
+                    <span className="font-medium text-app-primary">
                       {form.identification.province} · {form.identification.territory}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Secteur / Chefferie / Commune</span>
-                    <span className="font-medium text-slate-900">{form.identification.sectorChiefdom}</span>
+                    <span className="text-app-muted-fg block">Secteur / Chefferie / Commune</span>
+                    <span className="font-medium text-app-primary">{form.identification.sectorChiefdom}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Type d’ouvrage</span>
-                    <span className="font-medium text-slate-900">
+                    <span className="text-app-muted-fg block">Type d’ouvrage</span>
+                    <span className="font-medium text-app-primary">
                       {INFRASTRUCTURE_TYPE_LABELS[form.identification.infrastructureType]}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Nom exact de l’ouvrage</span>
-                    <span className="font-medium text-slate-900">{form.identification.projectName}</span>
+                    <span className="text-app-muted-fg block">Nom exact de l’ouvrage</span>
+                    <span className="font-medium text-app-primary">{form.identification.projectName}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Entreprise / (PME ou ALE) attributaire</span>
-                    <span className="font-medium text-slate-900">{form.identification.contractor}</span>
+                    <span className="text-app-muted-fg block">Entreprise / (PME ou ALE) attributaire</span>
+                    <span className="font-medium text-app-primary">{form.identification.contractor}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Statut contractuel actuel</span>
-                    <span className="font-medium text-slate-900">
+                    <span className="text-app-muted-fg block">Statut contractuel actuel</span>
+                    <span className="font-medium text-app-primary">
                       {CONTRACT_STATUS_LABELS[form.identification.contractStatus]}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Date de démarrage effectif</span>
-                    <span className="font-mono text-slate-900">{formatDateFr(form.identification.startDate)}</span>
+                    <span className="text-app-muted-fg block">Date de démarrage effectif</span>
+                    <span className="font-mono text-app-primary">{formatDateFr(form.identification.startDate)}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Échéance contractuelle RD</span>
-                    <span className="font-mono text-slate-900">
+                    <span className="text-app-muted-fg block">Échéance contractuelle RD</span>
+                    <span className="font-mono text-app-primary">
                       {formatDateFr(form.identification.definitiveReceptionDeadline)}
                     </span>
                   </div>
@@ -971,7 +977,7 @@ export const FieldReportForm: React.FC<Props> = ({
               {/* Editable Locality & GPS Coordinates */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label htmlFor="locality" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="locality" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     Localité / Village *
                   </label>
                   <input
@@ -985,11 +991,11 @@ export const FieldReportForm: React.FC<Props> = ({
                           : prev
                       )
                     }
-                    className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2.5 text-sm border border-app-border-strong rounded-md"
                   />
                 </div>
                 <div>
-                  <label htmlFor="gps-lat" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="gps-lat" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     GPS — Latitude
                   </label>
                   <input
@@ -1005,11 +1011,11 @@ export const FieldReportForm: React.FC<Props> = ({
                       )
                     }
                     placeholder="-10.8742"
-                    className="w-full px-3 py-2.5 text-sm font-mono border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2.5 text-sm font-mono border border-app-border-strong rounded-md"
                   />
                 </div>
                 <div>
-                  <label htmlFor="gps-lng" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="gps-lng" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     GPS — Longitude
                   </label>
                   <input
@@ -1025,7 +1031,7 @@ export const FieldReportForm: React.FC<Props> = ({
                       )
                     }
                     placeholder="26.5974"
-                    className="w-full px-3 py-2.5 text-sm font-mono border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2.5 text-sm font-mono border border-app-border-strong rounded-md"
                   />
                 </div>
               </div>
@@ -1035,13 +1041,13 @@ export const FieldReportForm: React.FC<Props> = ({
                   type="button"
                   onClick={handleCaptureGps}
                   disabled={gpsLoading}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0F2544] bg-white border border-slate-300 rounded-md hover:bg-slate-50 min-h-[44px]"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-app-brand dark:text-app-accent bg-app-card border border-app-border-strong rounded-md hover:bg-app-muted min-h-[44px]"
                 >
                   <Crosshair className={`w-4 h-4 ${gpsLoading ? 'animate-spin' : ''}`} />
                   {gpsLoading ? 'Acquisition GPS en cours…' : 'Capturer les coordonnées GPS actuelles'}
                 </button>
                 {form.identification.gpsAccuracy && (
-                  <span className="text-xs text-slate-500 font-mono">
+                  <span className="text-xs text-app-muted-fg font-mono">
                     Précision ±{form.identification.gpsAccuracy} m
                   </span>
                 )}
@@ -1144,7 +1150,7 @@ export const FieldReportForm: React.FC<Props> = ({
 
               {/* Statut de l'ouvrage */}
               <div className="space-y-2.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-app-secondary">
                   Statut de l’ouvrage à ce jour *
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -1159,8 +1165,8 @@ export const FieldReportForm: React.FC<Props> = ({
                       }
                       className={`px-3 py-3 text-left text-xs font-semibold rounded-md border min-h-[48px] transition-colors ${
                         form.progress.workStatus === st
-                          ? 'bg-[#0F2544] text-white border-[#0F2544]'
-                          : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-50'
+                          ? 'bg-app-brand text-white border-app-brand dark:border-app-accent'
+                          : 'bg-app-card text-app-primary border-app-border-strong hover:bg-app-muted'
                       }`}
                     >
                       {WORK_STATUS_LABELS[st]}
@@ -1192,7 +1198,7 @@ export const FieldReportForm: React.FC<Props> = ({
 
               {/* 8 Official Execution Stages */}
               <div className="space-y-2.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-app-secondary">
                   Niveau d’exécution physique à ce jour (cocher les étapes achevées / en cours)
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1202,18 +1208,18 @@ export const FieldReportForm: React.FC<Props> = ({
                       <label
                         key={stage.id}
                         className={`flex items-start gap-3 p-3 border rounded-md cursor-pointer transition-colors min-h-[52px] ${
-                          checked ? 'border-blue-700 bg-blue-50/50' : 'border-slate-200 hover:bg-slate-50'
+                          checked ? 'border-blue-700 bg-blue-50/50' : 'border-app-border hover:bg-app-muted'
                         }`}
                       >
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleStage(stage.id)}
-                          className="mt-0.5 w-4 h-4 accent-[#0F2544] shrink-0"
+                          className="mt-0.5 w-4 h-4 accent-app-brand dark:accent-app-accent shrink-0"
                         />
                         <div className="text-xs">
-                          <span className="font-semibold text-slate-900 block">{stage.label}</span>
-                          <span className="text-slate-500">{stage.description}</span>
+                          <span className="font-semibold text-app-primary block">{stage.label}</span>
+                          <span className="text-app-muted-fg">{stage.description}</span>
                         </div>
                       </label>
                     );
@@ -1224,7 +1230,7 @@ export const FieldReportForm: React.FC<Props> = ({
               {/* Period Works & Workforce */}
               <div className="space-y-4">
                 <div>
-                  <label htmlFor="period-works" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="period-works" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     Travaux exécutés durant la période (jour, semaine ou mois) *
                   </label>
                   <textarea
@@ -1239,13 +1245,13 @@ export const FieldReportForm: React.FC<Props> = ({
                       )
                     }
                     placeholder="Décrivez précisément les activités physiques constatées sur chantier durant la période…"
-                    className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2.5 text-sm border border-app-border-strong rounded-md"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label htmlFor="skilled-workers" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label htmlFor="skilled-workers" className="block text-xs font-semibold text-app-secondary mb-1.5">
                       Ouvriers qualifiés mobilisés
                     </label>
                     <input
@@ -1264,11 +1270,11 @@ export const FieldReportForm: React.FC<Props> = ({
                             : prev
                         )
                       }
-                      className="w-full px-3 py-2.5 text-sm font-mono border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2.5 text-sm font-mono border border-app-border-strong rounded-md"
                     />
                   </div>
                   <div>
-                    <label htmlFor="laborers" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label htmlFor="laborers" className="block text-xs font-semibold text-app-secondary mb-1.5">
                       Manœuvres mobilisés
                     </label>
                     <input
@@ -1287,11 +1293,11 @@ export const FieldReportForm: React.FC<Props> = ({
                             : prev
                         )
                       }
-                      className="w-full px-3 py-2.5 text-sm font-mono border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2.5 text-sm font-mono border border-app-border-strong rounded-md"
                     />
                   </div>
                   <div>
-                    <span className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <span className="block text-xs font-semibold text-app-secondary mb-1.5">
                       Présence Ingénieur / Chef chantier
                     </span>
                     <div className="grid grid-cols-2 gap-2">
@@ -1308,8 +1314,8 @@ export const FieldReportForm: React.FC<Props> = ({
                           }
                           className={`py-2.5 text-xs font-semibold rounded-md border min-h-[44px] ${
                             form.progress.siteEngineerPresent === val
-                              ? 'bg-[#0F2544] text-white border-[#0F2544]'
-                              : 'bg-white text-slate-700 border-slate-300'
+                              ? 'bg-app-brand text-white border-app-brand dark:border-app-accent'
+                              : 'bg-app-card text-app-secondary border-app-border-strong'
                           }`}
                         >
                           {val ? 'Oui' : 'Non'}
@@ -1321,13 +1327,13 @@ export const FieldReportForm: React.FC<Props> = ({
               </div>
 
               {/* TEP / TEF Table & Automatic Gap Rule */}
-              <div className="border border-slate-200 rounded-md p-4 bg-slate-50 space-y-4">
-                <h3 className="text-xs font-bold text-slate-800">
+              <div className="border border-app-border rounded-md p-4 bg-app-muted space-y-4">
+                <h3 className="text-xs font-bold text-app-primary">
                   Taux d’exécution physique (TEP %) et financière (TEF %) — Bornes strictes [0 – 100 %]
                 </h3>
                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
                   <div>
-                    <label htmlFor="prev-tep" className="block text-xs text-slate-600 mb-1">
+                    <label htmlFor="prev-tep" className="block text-xs text-app-secondary mb-1">
                       TEP Précédent (%)
                     </label>
                     <input
@@ -1344,11 +1350,11 @@ export const FieldReportForm: React.FC<Props> = ({
                             : prev
                         )
                       }
-                      className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-md bg-white"
+                      className="w-full px-3 py-2 text-sm font-mono border border-app-border-strong rounded-md bg-app-card"
                     />
                   </div>
                   <div>
-                    <label htmlFor="curr-tep" className="block text-xs font-semibold text-slate-900 mb-1">
+                    <label htmlFor="curr-tep" className="block text-xs font-semibold text-app-primary mb-1">
                       TEP Actuel (%) *
                     </label>
                     <input
@@ -1365,11 +1371,11 @@ export const FieldReportForm: React.FC<Props> = ({
                             : prev
                         )
                       }
-                      className="w-full px-3 py-2 text-sm font-mono font-semibold border border-blue-400 rounded-md bg-white"
+                      className="w-full px-3 py-2 text-sm font-mono font-semibold border border-blue-400 rounded-md bg-app-card"
                     />
                   </div>
                   <div>
-                    <label htmlFor="prev-tef" className="block text-xs text-slate-600 mb-1">
+                    <label htmlFor="prev-tef" className="block text-xs text-app-secondary mb-1">
                       TEF Précédent (%)
                     </label>
                     <input
@@ -1386,11 +1392,11 @@ export const FieldReportForm: React.FC<Props> = ({
                             : prev
                         )
                       }
-                      className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-md bg-white"
+                      className="w-full px-3 py-2 text-sm font-mono border border-app-border-strong rounded-md bg-app-card"
                     />
                   </div>
                   <div>
-                    <label htmlFor="curr-tef" className="block text-xs font-semibold text-slate-900 mb-1">
+                    <label htmlFor="curr-tef" className="block text-xs font-semibold text-app-primary mb-1">
                       TEF Actuel (%) *
                     </label>
                     <input
@@ -1407,11 +1413,11 @@ export const FieldReportForm: React.FC<Props> = ({
                             : prev
                         )
                       }
-                      className="w-full px-3 py-2 text-sm font-mono font-semibold border border-blue-400 rounded-md bg-white"
+                      className="w-full px-3 py-2 text-sm font-mono font-semibold border border-blue-400 rounded-md bg-app-card"
                     />
                   </div>
-                  <div className="col-span-2 lg:col-span-1 bg-white border border-slate-200 rounded-md p-2.5 flex flex-col justify-center">
-                    <span className="text-[11px] text-slate-500">Écart (TEP − TEF)</span>
+                  <div className="col-span-2 lg:col-span-1 bg-app-card border border-app-border rounded-md p-2.5 flex flex-col justify-center">
+                    <span className="text-[11px] text-app-muted-fg">Écart (TEP − TEF)</span>
                     <span
                       className={`text-lg font-bold font-mono ${
                         section2Quality.missingJustificationWarning
@@ -1449,7 +1455,7 @@ export const FieldReportForm: React.FC<Props> = ({
                         <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
                       )}
                       <div className="space-y-0.5">
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-app-secondary">
                           Qualité des données — Contrôle temps réel TEP / TEF
                         </p>
                         <p
@@ -1463,13 +1469,13 @@ export const FieldReportForm: React.FC<Props> = ({
                         >
                           {section2Quality.headline}
                         </p>
-                        <p className="text-xs text-slate-700 leading-relaxed">{section2Quality.summary}</p>
+                        <p className="text-xs text-app-secondary leading-relaxed">{section2Quality.summary}</p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0 bg-white border border-slate-200 rounded px-3 py-2">
+                    <div className="flex items-center gap-2 shrink-0 bg-app-card border border-app-border rounded px-3 py-2">
                       <div className="text-right">
-                        <span className="block text-[10px] uppercase tracking-wide text-slate-500 font-semibold">
+                        <span className="block text-[10px] uppercase tracking-wide text-app-muted-fg font-semibold">
                           Indice qualité
                         </span>
                         <span
@@ -1503,9 +1509,9 @@ export const FieldReportForm: React.FC<Props> = ({
                   </div>
 
                   {/* Visual Threshold Gauge (0% to 25%+ with 10% regulatory threshold marker) */}
-                  <div className="bg-white border border-slate-200 rounded p-3 space-y-1.5">
+                  <div className="bg-app-card border border-app-border rounded p-3 space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <span className="font-semibold text-slate-700">
+                      <span className="font-semibold text-app-secondary">
                         Jauge d’écart absolu |TEP − TEF| :{' '}
                         <span
                           className={`font-mono font-bold ${
@@ -1523,7 +1529,7 @@ export const FieldReportForm: React.FC<Props> = ({
                           %
                         </span>
                       </span>
-                      <span className="text-slate-600 font-mono">
+                      <span className="text-app-secondary font-mono">
                         Seuil justificatif : &gt; {section2Quality.threshold} %
                       </span>
                     </div>
@@ -1560,10 +1566,10 @@ export const FieldReportForm: React.FC<Props> = ({
                       <rect x="99" y="0" width="2" height="14" fill="#0F2544" />
                     </svg>
 
-                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
+                    <div className="flex items-center justify-between text-[10px] font-mono text-app-muted-fg">
                       <span>0 %</span>
                       <span>5 %</span>
-                      <span className="font-bold text-[#0F2544]">Seuil 10 %</span>
+                      <span className="font-bold text-app-brand dark:text-app-accent">Seuil 10 %</span>
                       <span>15 %</span>
                       <span>20 %+</span>
                     </div>
@@ -1606,12 +1612,12 @@ export const FieldReportForm: React.FC<Props> = ({
                     {section2Quality.checks.map((item) => (
                       <div
                         key={item.id}
-                        className={`flex items-start gap-2 p-2.5 rounded border bg-white text-xs ${
+                        className={`flex items-start gap-2 p-2.5 rounded border bg-app-card text-xs ${
                           item.status === 'ERROR'
                             ? 'border-red-300'
                             : item.status === 'WARNING'
                             ? 'border-amber-300'
-                            : 'border-slate-200'
+                            : 'border-app-border'
                         }`}
                       >
                         {item.status === 'ERROR' ? (
@@ -1622,8 +1628,8 @@ export const FieldReportForm: React.FC<Props> = ({
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
                         )}
                         <div className="min-w-0">
-                          <span className="font-semibold text-slate-900 block">{item.label}</span>
-                          <span className="text-[11px] text-slate-600 leading-snug block mt-0.5">{item.detail}</span>
+                          <span className="font-semibold text-app-primary block">{item.label}</span>
+                          <span className="text-[11px] text-app-secondary leading-snug block mt-0.5">{item.detail}</span>
                         </div>
                       </div>
                     ))}
@@ -1631,28 +1637,28 @@ export const FieldReportForm: React.FC<Props> = ({
                 </div>
 
                 {/* Live TEP/TEF Progression & Signed Gap Interpretation */}
-                <div className="bg-white border border-slate-200 rounded-md p-3.5 space-y-2.5 text-xs">
+                <div className="bg-app-card border border-app-border rounded-md p-3.5 space-y-2.5 text-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <span className="text-slate-500 block">Variation physique (Δ TEP)</span>
+                      <span className="text-app-muted-fg block">Variation physique (Δ TEP)</span>
                       <span className={`font-mono font-bold ${deltaTep >= 0 ? 'text-emerald-800' : 'text-red-700'}`}>
                         {deltaTep > 0 ? `+${deltaTep}` : deltaTep} pts
                       </span>
-                      <span className="text-slate-500 ml-1">
+                      <span className="text-app-muted-fg ml-1">
                         ({form.progress.previousTep}% → {form.progress.currentTep}%)
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">Variation financière (Δ TEF)</span>
+                      <span className="text-app-muted-fg block">Variation financière (Δ TEF)</span>
                       <span className={`font-mono font-bold ${deltaTef >= 0 ? 'text-blue-800' : 'text-red-700'}`}>
                         {deltaTef > 0 ? `+${deltaTef}` : deltaTef} pts
                       </span>
-                      <span className="text-slate-500 ml-1">
+                      <span className="text-app-muted-fg ml-1">
                         ({form.progress.previousTef}% → {form.progress.currentTef}%)
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">Diagnostic automatique BCECO</span>
+                      <span className="text-app-muted-fg block">Diagnostic automatique BCECO</span>
                       <span
                         className={`font-semibold ${
                           section2Quality.missingJustificationWarning
@@ -1672,26 +1678,26 @@ export const FieldReportForm: React.FC<Props> = ({
                   </div>
                   <div className="space-y-1.5 pt-1">
                     <div className="flex items-center gap-2">
-                      <span className="w-10 font-mono text-[11px] font-semibold text-slate-700">TEP</span>
-                      <div className="flex-1 h-2 bg-slate-100 rounded overflow-hidden">
+                      <span className="w-10 font-mono text-[11px] font-semibold text-app-secondary">TEP</span>
+                      <div className="flex-1 h-2 bg-app-muted rounded overflow-hidden">
                         <div
-                          className="h-full bg-[#0F2544] transition-all"
+                          className="h-full bg-app-brand transition-all"
                           style={{ width: `${Math.max(0, Math.min(100, Number(form.progress.currentTep) || 0))}%` }}
                         />
                       </div>
-                      <span className="w-12 text-right font-mono text-[11px] text-slate-800">
+                      <span className="w-12 text-right font-mono text-[11px] text-app-primary">
                         {Number.isNaN(form.progress.currentTep) ? 0 : form.progress.currentTep}%
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="w-10 font-mono text-[11px] font-semibold text-slate-700">TEF</span>
-                      <div className="flex-1 h-2 bg-slate-100 rounded overflow-hidden">
+                      <span className="w-10 font-mono text-[11px] font-semibold text-app-secondary">TEF</span>
+                      <div className="flex-1 h-2 bg-app-muted rounded overflow-hidden">
                         <div
                           className="h-full bg-blue-600 transition-all"
                           style={{ width: `${Math.max(0, Math.min(100, Number(form.progress.currentTef) || 0))}%` }}
                         />
                       </div>
-                      <span className="w-12 text-right font-mono text-[11px] text-slate-800">
+                      <span className="w-12 text-right font-mono text-[11px] text-app-primary">
                         {Number.isNaN(form.progress.currentTef) ? 0 : form.progress.currentTef}%
                       </span>
                     </div>
@@ -1750,7 +1756,7 @@ export const FieldReportForm: React.FC<Props> = ({
                       }
                       aria-invalid={section2Quality.missingJustificationWarning}
                       placeholder="Expliquez la cause de cet écart (ex. préfinancement entreprise / retard paiement décompte, ou avance de démarrage non encore consommée physiquement)…"
-                      className={`w-full px-3 py-2 text-sm border rounded-md bg-white ${
+                      className={`w-full px-3 py-2 text-sm border rounded-md bg-app-card ${
                         section2Quality.missingJustificationWarning
                           ? 'border-red-400 focus:border-red-600'
                           : 'border-emerald-300 focus:border-emerald-600'
@@ -1768,7 +1774,7 @@ export const FieldReportForm: React.FC<Props> = ({
           {activeSection === 3 && (
             <div className="space-y-6">
               <div className="space-y-2.5">
-                <label className="block text-xs font-semibold text-slate-700">
+                <label className="block text-xs font-semibold text-app-secondary">
                   Typologie des contraintes et alertes identifiées (cocher tout ce qui s’applique)
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1778,7 +1784,7 @@ export const FieldReportForm: React.FC<Props> = ({
                       <label
                         key={cat.id}
                         className={`flex items-start gap-3 p-3.5 border rounded-md cursor-pointer ${
-                          checked ? 'border-amber-600 bg-amber-50/50' : 'border-slate-200 hover:bg-slate-50'
+                          checked ? 'border-amber-600 bg-amber-50/50' : 'border-app-border hover:bg-app-muted'
                         }`}
                       >
                         <input
@@ -1788,10 +1794,10 @@ export const FieldReportForm: React.FC<Props> = ({
                           className="mt-0.5 w-4 h-4 accent-amber-700 shrink-0"
                         />
                         <div className="text-xs">
-                          <span className="font-semibold text-slate-900 block">
+                          <span className="font-semibold text-app-primary block">
                             {cat.number}) {cat.label}
                           </span>
-                          <span className="text-slate-600">{cat.examples}</span>
+                          <span className="text-app-secondary">{cat.examples}</span>
                         </div>
                       </label>
                     );
@@ -1802,7 +1808,7 @@ export const FieldReportForm: React.FC<Props> = ({
               {/* Numbered descriptions */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-700">
+                  <label className="text-xs font-semibold text-app-secondary">
                     Description détaillée des contraintes et alertes
                   </label>
                   <button
@@ -1830,7 +1836,7 @@ export const FieldReportForm: React.FC<Props> = ({
                 <div className="space-y-2">
                   {form.constraints.detailedDescriptions.map((desc, idx) => (
                     <div key={idx} className="flex items-center gap-2">
-                      <span className="text-xs font-mono text-slate-500 w-5">{idx + 1}.</span>
+                      <span className="text-xs font-mono text-app-muted-fg w-5">{idx + 1}.</span>
                       <input
                         type="text"
                         value={desc}
@@ -1844,7 +1850,7 @@ export const FieldReportForm: React.FC<Props> = ({
                           });
                         }}
                         placeholder="Précisez la contrainte constatée sur chantier…"
-                        className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-md"
+                        className="flex-1 px-3 py-2 text-sm border border-app-border-strong rounded-md"
                       />
                       {form.constraints.detailedDescriptions.length > 1 && (
                         <button
@@ -1862,7 +1868,7 @@ export const FieldReportForm: React.FC<Props> = ({
                                 : prev
                             )
                           }
-                          className="p-2 text-slate-400 hover:text-red-600"
+                          className="p-2 text-app-muted-fg hover:text-red-600"
                           aria-label="Supprimer cette contrainte"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1874,8 +1880,8 @@ export const FieldReportForm: React.FC<Props> = ({
               </div>
 
               {/* Impacts */}
-              <div className="space-y-3 border-t border-slate-200 pt-4">
-                <label className="block text-xs font-semibold text-slate-700">
+              <div className="space-y-3 border-t border-app-border pt-4">
+                <label className="block text-xs font-semibold text-app-secondary">
                   Impacts liés aux contraintes
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1889,7 +1895,7 @@ export const FieldReportForm: React.FC<Props> = ({
                   ).map(([key, label]) => (
                     <label
                       key={key}
-                      className="flex items-center gap-2 p-2.5 border border-slate-200 rounded-md text-xs font-medium text-slate-800 cursor-pointer"
+                      className="flex items-center gap-2 p-2.5 border border-app-border rounded-md text-xs font-medium text-app-primary cursor-pointer"
                     >
                       <input
                         type="checkbox"
@@ -1907,7 +1913,7 @@ export const FieldReportForm: React.FC<Props> = ({
                               : prev
                           )
                         }
-                        className="w-4 h-4 accent-[#0F2544]"
+                        className="w-4 h-4 accent-app-brand dark:accent-app-accent"
                       />
                       {label}
                     </label>
@@ -1930,12 +1936,12 @@ export const FieldReportForm: React.FC<Props> = ({
                     )
                   }
                   placeholder="Précisez l’impact quantifié (nombre de jours de retard, surcoût estimé, reprise technique…)"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                  className="w-full px-3 py-2 text-sm border border-app-border-strong rounded-md"
                 />
               </div>
 
               {/* Critical Alert & Corrective Actions */}
-              <div className="space-y-4 border-t border-slate-200 pt-4">
+              <div className="space-y-4 border-t border-app-border pt-4">
                 <label className="flex items-center gap-2.5 text-sm font-semibold text-red-800 cursor-pointer">
                   <input
                     type="checkbox"
@@ -1954,7 +1960,7 @@ export const FieldReportForm: React.FC<Props> = ({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="corrective-measures" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label htmlFor="corrective-measures" className="block text-xs font-semibold text-app-secondary mb-1.5">
                       Mesures correctives proposées (BCeCo / Entreprise / Autorités locales)
                     </label>
                     <textarea
@@ -1968,11 +1974,11 @@ export const FieldReportForm: React.FC<Props> = ({
                             : prev
                         )
                       }
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2 text-sm border border-app-border-strong rounded-md"
                     />
                   </div>
                   <div>
-                    <label htmlFor="urgent-actions" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label htmlFor="urgent-actions" className="block text-xs font-semibold text-app-secondary mb-1.5">
                       Actions urgentes requises {form.constraints.isCritical ? '*' : ''}
                     </label>
                     <textarea
@@ -1986,13 +1992,13 @@ export const FieldReportForm: React.FC<Props> = ({
                             : prev
                         )
                       }
-                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                      className="w-full px-3 py-2 text-sm border border-app-border-strong rounded-md"
                     />
                   </div>
                 </div>
 
                 <div className="max-w-sm">
-                  <label htmlFor="action-owner" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="action-owner" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     Responsable de l’action (le cas échéant)
                   </label>
                   <select
@@ -2003,7 +2009,7 @@ export const FieldReportForm: React.FC<Props> = ({
                         prev ? { ...prev, constraints: { ...prev.constraints, actionOwner: e.target.value } } : prev
                       )
                     }
-                    className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-md bg-white"
+                    className="w-full px-3 py-2.5 text-sm border border-app-border-strong rounded-md bg-app-card"
                   >
                     <option value="Entreprise">Entreprise (PME / ALE)</option>
                     <option value="BCeCo">BCeCo (Coordination / Finances)</option>
@@ -2021,10 +2027,10 @@ export const FieldReportForm: React.FC<Props> = ({
           {/* ================================================================= */}
           {activeSection === 4 && (
             <div className="space-y-6">
-              <div className="overflow-x-auto border border-slate-200 rounded-md">
+              <div className="overflow-x-auto border border-app-border rounded-md">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-slate-100 border-b border-slate-200 text-slate-700">
+                    <tr className="bg-app-muted border-b border-app-border text-app-secondary">
                       <th className="py-2.5 px-3 font-semibold">Type de réception</th>
                       <th className="py-2.5 px-3 font-semibold">Statut</th>
                       <th className="py-2.5 px-3 font-semibold">Date effective / prévue</th>
@@ -2032,7 +2038,7 @@ export const FieldReportForm: React.FC<Props> = ({
                       <th className="py-2.5 px-3 font-semibold">Référence PV</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200">
+                  <tbody className="divide-y divide-app-border">
                     {(
                       [
                         ['rt', 'Réception Technique (RT)'],
@@ -2043,7 +2049,7 @@ export const FieldReportForm: React.FC<Props> = ({
                       const entry = form.receptions[key];
                       return (
                         <tr key={key}>
-                          <td className="py-2.5 px-3 font-semibold text-slate-900 whitespace-nowrap">{label}</td>
+                          <td className="py-2.5 px-3 font-semibold text-app-primary whitespace-nowrap">{label}</td>
                           <td className="py-2.5 px-3">
                             <select
                               value={entry.status}
@@ -2060,7 +2066,7 @@ export const FieldReportForm: React.FC<Props> = ({
                                     : prev
                                 )
                               }
-                              className="px-2 py-1.5 border border-slate-300 rounded bg-white text-xs font-medium"
+                              className="px-2 py-1.5 border border-app-border-strong rounded bg-app-card text-xs font-medium"
                             >
                               {(['OK', 'NON', 'NA'] as ReceptionStatus[]).map((st) => (
                                 <option key={st} value={st}>
@@ -2086,7 +2092,7 @@ export const FieldReportForm: React.FC<Props> = ({
                                     : prev
                                 )
                               }
-                              className="px-2 py-1.5 border border-slate-300 rounded font-mono text-xs"
+                              className="px-2 py-1.5 border border-app-border-strong rounded font-mono text-xs"
                             />
                           </td>
                           <td className="py-2.5 px-3">
@@ -2107,7 +2113,7 @@ export const FieldReportForm: React.FC<Props> = ({
                                 )
                               }
                               placeholder="Réserves éventuelles"
-                              className="w-full min-w-[140px] px-2 py-1.5 border border-slate-300 rounded text-xs"
+                              className="w-full min-w-[140px] px-2 py-1.5 border border-app-border-strong rounded text-xs"
                             />
                           </td>
                           <td className="py-2.5 px-3">
@@ -2128,7 +2134,7 @@ export const FieldReportForm: React.FC<Props> = ({
                                 )
                               }
                               placeholder="Ex: PV-RT-2026-..."
-                              className="w-full min-w-[130px] px-2 py-1.5 border border-slate-300 rounded font-mono text-xs"
+                              className="w-full min-w-[130px] px-2 py-1.5 border border-app-border-strong rounded font-mono text-xs"
                             />
                           </td>
                         </tr>
@@ -2141,7 +2147,7 @@ export const FieldReportForm: React.FC<Props> = ({
               {/* Structured Observations */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
-                  <label htmlFor="obs-gen" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="obs-gen" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     Observations générales
                   </label>
                   <textarea
@@ -2155,11 +2161,11 @@ export const FieldReportForm: React.FC<Props> = ({
                           : prev
                       )
                     }
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2 text-sm border border-app-border-strong rounded-md"
                   />
                 </div>
                 <div>
-                  <label htmlFor="obs-guarding" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="obs-guarding" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     Gardiennage
                   </label>
                   <input
@@ -2174,11 +2180,11 @@ export const FieldReportForm: React.FC<Props> = ({
                       )
                     }
                     placeholder="Ex: Gardiennage 24h/24 assuré par l'entreprise"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2 text-sm border border-app-border-strong rounded-md"
                   />
                 </div>
                 <div>
-                  <label htmlFor="obs-site" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="obs-site" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     État des lieux
                   </label>
                   <input
@@ -2193,11 +2199,11 @@ export const FieldReportForm: React.FC<Props> = ({
                       )
                     }
                     placeholder="Ex: Chantier propre, matériaux protégés"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2 text-sm border border-app-border-strong rounded-md"
                   />
                 </div>
                 <div>
-                  <label htmlFor="obs-disputes" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="obs-disputes" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     Litiges éventuels
                   </label>
                   <input
@@ -2210,11 +2216,11 @@ export const FieldReportForm: React.FC<Props> = ({
                       )
                     }
                     placeholder="Aucun ou détails du différend"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2 text-sm border border-app-border-strong rounded-md"
                   />
                 </div>
                 <div>
-                  <label htmlFor="obs-attendance" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="obs-attendance" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     Niveau de fréquentation (si achevé)
                   </label>
                   <input
@@ -2229,19 +2235,19 @@ export const FieldReportForm: React.FC<Props> = ({
                       )
                     }
                     placeholder="Ex: 380 élèves / 40 consultations par jour"
-                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2 text-sm border border-app-border-strong rounded-md"
                   />
                 </div>
               </div>
 
               {/* Field Photos & Attachments (Offline-safe IndexedDB persistence!) */}
-              <div className="border-t border-slate-200 pt-4 space-y-4">
+              <div className="border-t border-app-border pt-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-xs font-semibold text-slate-800">
+                    <h3 className="text-xs font-semibold text-app-primary">
                       Photographies justificatives du chantier ({form.receptions.photos.length}/6)
                     </h3>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-app-muted-fg">
                       Compression automatique hors ligne ; conservées dans IndexedDB jusqu’à synchronisation.
                     </p>
                   </div>
@@ -2262,7 +2268,7 @@ export const FieldReportForm: React.FC<Props> = ({
                 {form.receptions.photos.length > 0 && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {form.receptions.photos.map((photo) => (
-                      <div key={photo.id} className="border border-slate-200 rounded-md overflow-hidden bg-slate-50">
+                      <div key={photo.id} className="border border-app-border rounded-md overflow-hidden bg-app-muted">
                         <img
                           src={photo.remoteUrl || photo.dataUrl}
                           alt={photo.caption || photo.fileName}
@@ -2289,9 +2295,9 @@ export const FieldReportForm: React.FC<Props> = ({
                               )
                             }
                             placeholder="Légende de la photo…"
-                            className="w-full px-2 py-1 text-xs border border-slate-300 rounded bg-white"
+                            className="w-full px-2 py-1 text-xs border border-app-border-strong rounded bg-app-card"
                           />
-                          <div className="flex items-center justify-between text-[11px] text-slate-500">
+                          <div className="flex items-center justify-between text-[11px] text-app-muted-fg">
                             <span className="font-mono">
                               {Math.round(photo.sizeBytes / 1024)} Ko ·{' '}
                               <span
@@ -2338,20 +2344,20 @@ export const FieldReportForm: React.FC<Props> = ({
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                  <span className="text-xs font-semibold text-slate-700">
+                  <span className="text-xs font-semibold text-app-secondary">
                     Autres pièces jointes (PV scannés, attachements) : {form.receptions.attachments.length}
                   </span>
-                  <label className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 cursor-pointer min-h-[40px]">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-app-secondary bg-app-card border border-app-border-strong rounded-md hover:bg-app-muted cursor-pointer min-h-[40px]">
                     <Paperclip className="w-3.5 h-3.5" />
                     <span>Joindre un document</span>
                     <input type="file" multiple onChange={handleAttachmentUpload} className="hidden" />
                   </label>
                 </div>
                 {form.receptions.attachments.length > 0 && (
-                  <ul className="divide-y divide-slate-200 border border-slate-200 rounded-md text-xs">
+                  <ul className="divide-y divide-app-border border border-app-border rounded-md text-xs">
                     {form.receptions.attachments.map((at) => (
                       <li key={at.id} className="px-3 py-2 flex items-center justify-between gap-2">
-                        <span className="truncate font-medium text-slate-800">{at.fileName}</span>
+                        <span className="truncate font-medium text-app-primary">{at.fileName}</span>
                         <button
                           type="button"
                           onClick={() =>
@@ -2386,7 +2392,7 @@ export const FieldReportForm: React.FC<Props> = ({
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label htmlFor="sig-name" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="sig-name" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     Nom de l’agent enquêteur *
                   </label>
                   <input
@@ -2398,11 +2404,11 @@ export const FieldReportForm: React.FC<Props> = ({
                         prev ? { ...prev, signature: { ...prev.signature, agentFullName: e.target.value } } : prev
                       )
                     }
-                    className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2.5 text-sm border border-app-border-strong rounded-md"
                   />
                 </div>
                 <div>
-                  <label htmlFor="sig-func" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="sig-func" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     Fonction *
                   </label>
                   <input
@@ -2414,11 +2420,11 @@ export const FieldReportForm: React.FC<Props> = ({
                         prev ? { ...prev, signature: { ...prev.signature, agentFunction: e.target.value } } : prev
                       )
                     }
-                    className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2.5 text-sm border border-app-border-strong rounded-md"
                   />
                 </div>
                 <div>
-                  <label htmlFor="sig-phone" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="sig-phone" className="block text-xs font-semibold text-app-secondary mb-1.5">
                     Téléphone *
                   </label>
                   <input
@@ -2430,13 +2436,13 @@ export const FieldReportForm: React.FC<Props> = ({
                         prev ? { ...prev, signature: { ...prev.signature, agentPhone: e.target.value } } : prev
                       )
                     }
-                    className="w-full px-3 py-2.5 text-sm font-mono border border-slate-300 rounded-md"
+                    className="w-full px-3 py-2.5 text-sm font-mono border border-app-border-strong rounded-md"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold text-app-secondary mb-1.5">
                   Signature de l’agent enquêteur *
                 </label>
                 <SignaturePad
@@ -2452,30 +2458,30 @@ export const FieldReportForm: React.FC<Props> = ({
 
               {/* Compact 5-Section Pre-Submission Verification Summary */}
               <div className="bg-blue-50/60 border border-blue-200 rounded-md p-4 space-y-2.5 text-xs">
-                <p className="font-bold text-[#0F2544]">
+                <p className="font-bold text-app-brand dark:text-app-accent">
                   Récapitulatif de contrôle des 5 sections avant soumission
                 </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-slate-800">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-app-primary">
                   <div>
-                    <span className="text-slate-500 block">Ouvrage &amp; Période</span>
+                    <span className="text-app-muted-fg block">Ouvrage &amp; Période</span>
                     <span className="font-semibold">
                       {form.identification.matrixNumber} · {PERIODICITY_LABELS[form.identification.periodicity]}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Statut &amp; Étapes</span>
+                    <span className="text-app-muted-fg block">Statut &amp; Étapes</span>
                     <span className="font-semibold">
                       {WORK_STATUS_LABELS[form.progress.workStatus]} ({form.progress.executionStages.length}/8)
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">TEP / TEF / Écart</span>
-                    <span className={`font-mono font-bold ${needsGapReason ? 'text-red-700' : 'text-slate-900'}`}>
+                    <span className="text-app-muted-fg block">TEP / TEF / Écart</span>
+                    <span className={`font-mono font-bold ${needsGapReason ? 'text-red-700' : 'text-app-primary'}`}>
                       {form.progress.currentTep}% / {form.progress.currentTef}% ({formatSignedGapFr(computedGap)})
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Contraintes &amp; Médias</span>
+                    <span className="text-app-muted-fg block">Contraintes &amp; Médias</span>
                     <span className="font-medium">
                       {form.constraints.categories.length} typologie(s) · {form.receptions.photos.length} photo(s) ·{' '}
                       RT:{form.receptions.rt.status} / RP:{form.receptions.rp.status} / RD:{form.receptions.rd.status}
@@ -2485,23 +2491,23 @@ export const FieldReportForm: React.FC<Props> = ({
               </div>
 
               {/* Automatic Audit Metadata */}
-              <div className="bg-slate-50 border border-slate-200 rounded-md p-4 space-y-2 text-xs">
-                <p className="font-semibold text-slate-800">Métadonnées d’audit enregistrées automatiquement</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-slate-700">
+              <div className="bg-app-muted border border-app-border rounded-md p-4 space-y-2 text-xs">
+                <p className="font-semibold text-app-primary">Métadonnées d’audit enregistrées automatiquement</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-app-secondary">
                   <div>
-                    <span className="font-sans text-slate-500 block">Identifiant fiche</span>
+                    <span className="font-sans text-app-muted-fg block">Identifiant fiche</span>
                     {form.id}
                   </div>
                   <div>
-                    <span className="font-sans text-slate-500 block">Affectation active</span>
+                    <span className="font-sans text-app-muted-fg block">Affectation active</span>
                     {form.assignmentId}
                   </div>
                   <div>
-                    <span className="font-sans text-slate-500 block">Identifiant utilisateur</span>
+                    <span className="font-sans text-app-muted-fg block">Identifiant utilisateur</span>
                     {currentUser.id}
                   </div>
                   <div>
-                    <span className="font-sans text-slate-500 block">Date création</span>
+                    <span className="font-sans text-app-muted-fg block">Date création</span>
                     {formatDateTimeFr(form.createdAt)}
                   </div>
                 </div>
@@ -2510,64 +2516,53 @@ export const FieldReportForm: React.FC<Props> = ({
           )}
         </div>
 
-        {/* Section Navigation + Save Draft / Submit Bar */}
-        <div className="bg-slate-50 border-t border-slate-200 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-app-muted border-t border-app-border px-4 sm:px-5 py-4 flex flex-wrap items-center justify-between gap-3 sticky bottom-16 md:bottom-0 z-10">
           <div className="flex items-center gap-2">
             {activeSection > 1 && (
               <button
                 type="button"
                 onClick={() => setActiveSection((activeSection - 1) as 1 | 2 | 3 | 4 | 5)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-100 min-h-[44px]"
+                className="ui-btn-secondary"
               >
-                <ChevronLeft className="w-4 h-4" />
-                Section précédente
+                <ChevronLeft className="w-4 h-4" aria-hidden />
+                Précédent
               </button>
             )}
             {activeSection < 5 && (
               <button
                 type="button"
                 onClick={() => setActiveSection((activeSection + 1) as 1 | 2 | 3 | 4 | 5)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F2544] bg-white border border-slate-300 rounded-md hover:bg-slate-100 min-h-[44px]"
+                className="ui-btn-secondary"
               >
-                Section suivante
-                <ChevronRight className="w-4 h-4" />
+                Suivant
+                <ChevronRight className="w-4 h-4" aria-hidden />
               </button>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleSaveDraft}
-              disabled={saving}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-md hover:bg-slate-100 min-h-[44px]"
-            >
-              <Save className="w-4 h-4" />
-              {saving ? 'Sauvegarde…' : 'Enregistrer brouillon'}
+            <button type="button" onClick={handleSaveDraft} disabled={saving} className="ui-btn-secondary">
+              <Save className="w-4 h-4" aria-hidden />
+              {saving ? 'Sauvegarde…' : 'Brouillon'}
             </button>
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={submitting}
-              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-[#0F2544] rounded-md hover:bg-[#16325B] disabled:opacity-60 min-h-[44px]"
-            >
-              {isOnline ? <Send className="w-4 h-4" /> : <CloudOff className="w-4 h-4" />}
+            <button type="button" onClick={handleSubmit} disabled={submitting} className="ui-btn-primary ui-btn-lg">
+              {isOnline ? <Send className="w-4 h-4" aria-hidden /> : <CloudOff className="w-4 h-4" aria-hidden />}
               {submitting
                 ? 'Traitement…'
                 : !isOnline
-                ? 'Mettre en file hors ligne'
+                ? 'File hors ligne'
                 : isEditingReturned
-                ? 'Resoumettre la fiche corrigée'
-                : 'Soumettre la fiche'}
+                ? 'Resoumettre'
+                : 'Soumettre'}
             </button>
           </div>
         </div>
       </section>
 
       {!isOnline && (
-        <p className="text-xs text-amber-900 flex items-center gap-1.5">
-          <CheckCircle2 className="w-4 h-4 text-amber-700 shrink-0" />
-          Mode hors ligne détecté : la sauvegarde brouillon et la soumission en file sont persistées dans IndexedDB même si vous fermez l’application.
+        <p className="text-xs text-app-warning flex items-center gap-1.5" role="status">
+          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden />
+          Hors ligne : brouillon et soumission restent dans IndexedDB même si vous fermez l’application.
         </p>
       )}
     </div>

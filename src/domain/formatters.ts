@@ -85,13 +85,35 @@ export function formatReceptionCell(rec: ReceptionEntry): string {
   return `${rec.status}${datePart}${pvPart}${resPart}`;
 }
 
+function secureRandomBytes(length: number): Uint8Array {
+  const bytes = new Uint8Array(length);
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(bytes);
+    return bytes;
+  }
+  for (let i = 0; i < length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  return bytes;
+}
+
+/** CSPRNG-backed id with stable prefix (reports, submissions, sessions, audit). */
 export function generateUniqueId(prefix: string): string {
   const now = new Date();
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
-  const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
+  const rand = Array.from(secureRandomBytes(6), (b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .slice(0, 10)
+    .toUpperCase();
   return `${prefix}-${y}${m}${d}-${rand}`;
+}
+
+/** RFC 4122 UUID v4 when available (preferred for client report identity). */
+export function generateClientUuid(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  return generateUniqueId('UUID');
 }
 
 export function todayIsoDate(): string {

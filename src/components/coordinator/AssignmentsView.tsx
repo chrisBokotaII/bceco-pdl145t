@@ -15,6 +15,7 @@ import { useApp } from '../../context/AppContext';
 import { INFRASTRUCTURE_TYPE_SHORT } from '../../domain/constants';
 import { formatDateFr, todayIsoDate } from '../../domain/formatters';
 import type { AgentAssignment } from '../../types/domain';
+import { PageHeader } from '../common/PageHeader';
 import { AssignmentStatusText, WorkStatusText } from '../common/StatusBadge';
 
 interface Props {
@@ -90,6 +91,33 @@ export const AssignmentsView: React.FC<Props> = ({
       [...assignments].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     [assignments]
   );
+
+  const workloadStats = useMemo(() => {
+    const unassignedCount = projects.filter((p) => p.assignedAgentIds.length === 0).length;
+    const activeCount = activeAssignments.length;
+
+    const loadByAgent = new Map<string, number>();
+    for (const ag of agents) {
+      loadByAgent.set(ag.id, 0);
+    }
+    for (const a of activeAssignments) {
+      loadByAgent.set(a.agentId, (loadByAgent.get(a.agentId) ?? 0) + 1);
+    }
+
+    let maxAgentName = '—';
+    let maxLoad = 0;
+    let zeroLoadCount = 0;
+    for (const ag of agents) {
+      const load = loadByAgent.get(ag.id) ?? 0;
+      if (load === 0) zeroLoadCount += 1;
+      if (load > maxLoad) {
+        maxLoad = load;
+        maxAgentName = ag.fullName;
+      }
+    }
+
+    return { unassignedCount, activeCount, maxAgentName, maxLoad, zeroLoadCount };
+  }, [projects, activeAssignments, agents]);
 
   const selectableProjects = useMemo(() => {
     const q = projectSearch.trim().toLowerCase();
@@ -187,52 +215,92 @@ export const AssignmentsView: React.FC<Props> = ({
   };
 
   return (
-    <div className="space-y-5">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            GESTION DES AFFECTATIONS
-          </h2>
-          <p className="text-sm text-slate-600 mt-0.5">
-            Affectation nominative des chantiers du registre officiel aux agents de terrain. Un agent n’accède strictement qu’à ses affectations actives.
+    <div className="ui-page">
+      <PageHeader
+        eyebrow="Coordonnateur"
+        title="Gestion des affectations"
+        subtitle="Affectation nominative des chantiers du registre officiel aux agents de terrain. Un agent n’accède strictement qu’à ses affectations actives."
+        actions={
+          <div
+            className="flex items-center gap-1 p-1 bg-app-muted rounded-md text-xs overflow-x-auto max-w-full"
+            role="tablist"
+            aria-label="Vues d’affectation"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'assign'}
+              onClick={() => setTab('assign')}
+              className={`px-3 py-1.5 rounded font-semibold whitespace-nowrap transition-colors min-h-[36px] ${
+                tab === 'assign'
+                  ? 'bg-app-brand text-white'
+                  : 'text-app-secondary hover:bg-app-card'
+              }`}
+            >
+              Affecter des ouvrages
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'active'}
+              onClick={() => setTab('active')}
+              className={`px-3 py-1.5 rounded font-semibold whitespace-nowrap transition-colors min-h-[36px] ${
+                tab === 'active'
+                  ? 'bg-app-brand text-white'
+                  : 'text-app-secondary hover:bg-app-card'
+              }`}
+            >
+              Actives ({activeAssignments.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'history'}
+              onClick={() => setTab('history')}
+              className={`px-3 py-1.5 rounded font-semibold whitespace-nowrap transition-colors min-h-[36px] ${
+                tab === 'history'
+                  ? 'bg-app-brand text-white'
+                  : 'text-app-secondary hover:bg-app-card'
+              }`}
+            >
+              Historique ({historicalAssignments.length})
+            </button>
+          </div>
+        }
+      />
+
+      {/* Workload KPI strip */}
+      <section
+        aria-label="Indicateurs de charge"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+      >
+        <div className="ui-kpi">
+          <p className="ui-kpi-label">Ouvrages non affectés</p>
+          <p className="ui-kpi-value text-app-warning">{workloadStats.unassignedCount}</p>
+          <p className="ui-kpi-meta">Sans agent actif</p>
+        </div>
+        <div className="ui-kpi">
+          <p className="ui-kpi-label">Affectations actives</p>
+          <p className="ui-kpi-value text-app-brand">{workloadStats.activeCount}</p>
+          <p className="ui-kpi-meta">Missions en cours</p>
+        </div>
+        <div className="ui-kpi">
+          <p className="ui-kpi-label">Charge maximale</p>
+          <p className="ui-kpi-value">{workloadStats.maxLoad}</p>
+          <p className="ui-kpi-meta truncate" title={workloadStats.maxAgentName}>
+            {workloadStats.maxAgentName}
           </p>
         </div>
-
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md text-xs">
-          <button
-            type="button"
-            onClick={() => setTab('assign')}
-            className={`px-3 py-1.5 rounded font-semibold transition-colors ${
-              tab === 'assign' ? 'bg-[#0F2544] text-white' : 'text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            Affecter des ouvrages
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('active')}
-            className={`px-3 py-1.5 rounded font-semibold transition-colors ${
-              tab === 'active' ? 'bg-[#0F2544] text-white' : 'text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            Actives ({activeAssignments.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('history')}
-            className={`px-3 py-1.5 rounded font-semibold transition-colors ${
-              tab === 'history' ? 'bg-[#0F2544] text-white' : 'text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            Historique ({historicalAssignments.length})
-          </button>
+        <div className="ui-kpi">
+          <p className="ui-kpi-label">Agents sans charge</p>
+          <p className="ui-kpi-value">{workloadStats.zeroLoadCount}</p>
+          <p className="ui-kpi-meta">0 affectation active</p>
         </div>
-      </div>
+      </section>
 
       {/* Preservation Guarantee Notice */}
-      <div className="bg-blue-50 border border-blue-200 rounded-md px-4 py-2.5 text-xs text-blue-950 flex items-start gap-2.5">
-        <Info className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+      <div className="ui-info-banner">
+        <Info className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
         <span>
           Intégrité de l’historique : la réaffectation ou la clôture d’une mission révoque l’accès futur de l’ancien agent au chantier concerné, tout en préservant intégralement ses fiches terrain antérieures dans les archives.
         </span>
@@ -242,14 +310,14 @@ export const AssignmentsView: React.FC<Props> = ({
       {tab === 'assign' && (
         <form onSubmit={handleAssignSubmit} className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Left Panel: Agent & Assignment Metadata */}
-          <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4 h-fit">
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <UserCheck className="w-4 h-4 text-[#1D4ED8]" />
+          <div className="ui-card ui-card-pad space-y-4 h-fit">
+            <div className="flex items-center gap-2 text-sm font-bold text-app-primary">
+              <UserCheck className="w-4 h-4 text-app-accent" aria-hidden />
               <span>Paramètres de l’affectation</span>
             </div>
 
             <div>
-              <label htmlFor="assign-agent" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label htmlFor="assign-agent" className="ui-label">
                 Agent de terrain destinataire *
               </label>
               <select
@@ -257,7 +325,7 @@ export const AssignmentsView: React.FC<Props> = ({
                 value={effectiveAgentId}
                 onChange={(e) => setSelectedAgentId(e.target.value)}
                 required
-                className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md text-slate-900"
+                className="ui-select text-xs"
               >
                 {agents.length === 0 && <option value="">Aucun agent actif disponible</option>}
                 {agents.map((a) => (
@@ -269,7 +337,7 @@ export const AssignmentsView: React.FC<Props> = ({
             </div>
 
             <div>
-              <label htmlFor="assign-start" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label htmlFor="assign-start" className="ui-label">
                 Date de prise d’effet *
               </label>
               <input
@@ -278,12 +346,12 @@ export const AssignmentsView: React.FC<Props> = ({
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 required
-                className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-md text-slate-900"
+                className="ui-input text-xs font-mono"
               />
             </div>
 
             <div>
-              <label htmlFor="assign-notes" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label htmlFor="assign-notes" className="ui-label">
                 Instructions / Notes de mission
               </label>
               <textarea
@@ -292,13 +360,13 @@ export const AssignmentsView: React.FC<Props> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Ex. : Suivi hebdomadaire prioritaire et vérification réception technique."
-                className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md text-slate-900"
+                className="ui-input text-xs"
               />
             </div>
 
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-              <span className="text-slate-600">Ouvrages sélectionnés</span>
-              <span className="font-mono font-bold text-[#0F2544] text-sm">
+            <div className="pt-2 border-t border-app-border flex items-center justify-between text-xs">
+              <span className="text-app-secondary">Ouvrages sélectionnés</span>
+              <span className="font-mono font-bold text-app-brand text-sm">
                 {selectedProjectIds.length}
               </span>
             </div>
@@ -306,7 +374,7 @@ export const AssignmentsView: React.FC<Props> = ({
             <button
               type="submit"
               disabled={submitting || selectedProjectIds.length === 0 || !effectiveAgentId}
-              className="w-full py-2.5 px-4 text-xs font-semibold text-white bg-[#0F2544] rounded-md hover:bg-[#16325B] disabled:opacity-50 transition-colors"
+              className="ui-btn-primary w-full"
             >
               {submitting
                 ? 'Enregistrement…'
@@ -315,16 +383,16 @@ export const AssignmentsView: React.FC<Props> = ({
           </div>
 
           {/* Right Panel: Searchable Multi-Select Official Project Register */}
-          <div className="xl:col-span-2 bg-white border border-slate-200 rounded-lg overflow-hidden">
-            <div className="p-4 border-b border-slate-200 flex flex-wrap items-center gap-2.5">
+          <div className="xl:col-span-2 ui-card overflow-hidden">
+            <div className="p-4 border-b border-app-border flex flex-wrap items-center gap-2.5">
               <div className="relative flex-1 min-w-[220px]">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-app-muted-fg absolute left-3 top-1/2 -translate-y-1/2" aria-hidden />
                 <input
                   type="text"
                   value={projectSearch}
                   onChange={(e) => setProjectSearch(e.target.value)}
                   placeholder="Rechercher un ouvrage à affecter (N°, nom, territoire, PME)…"
-                  className="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                  className="ui-input pl-9 text-xs"
                 />
               </div>
 
@@ -332,7 +400,7 @@ export const AssignmentsView: React.FC<Props> = ({
                 aria-label="Filtrer par province"
                 value={provinceFilter}
                 onChange={(e) => setProvinceFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                className="ui-select text-xs w-auto min-w-[10rem]"
               >
                 <option value="">Toutes provinces</option>
                 {provinces.map((p) => (
@@ -342,18 +410,18 @@ export const AssignmentsView: React.FC<Props> = ({
                 ))}
               </select>
 
-              <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer select-none">
+              <label className="inline-flex items-center gap-1.5 text-xs text-app-secondary cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={onlyUnassigned}
                   onChange={(e) => setOnlyUnassigned(e.target.checked)}
-                  className="rounded border-slate-300"
+                  className="rounded border-app-border"
                 />
                 <span>Non affectés uniquement</span>
               </label>
             </div>
 
-            <div className="max-h-[480px] overflow-y-auto divide-y divide-slate-100">
+            <div className="max-h-[480px] overflow-y-auto divide-y divide-[var(--border-subtle)]">
               {selectableProjects.map((p) => {
                 const checked = selectedProjectIds.includes(p.id);
                 const alreadyAssignedToSelected = p.assignedAgentIds.includes(effectiveAgentId);
@@ -361,7 +429,7 @@ export const AssignmentsView: React.FC<Props> = ({
                   <label
                     key={p.id}
                     className={`flex items-start gap-3 px-4 py-3 text-xs cursor-pointer transition-colors ${
-                      checked ? 'bg-blue-50/70' : 'hover:bg-slate-50'
+                      checked ? 'bg-[var(--status-info-bg)]' : 'hover:bg-app-muted'
                     }`}
                   >
                     <input
@@ -369,17 +437,17 @@ export const AssignmentsView: React.FC<Props> = ({
                       checked={checked}
                       disabled={alreadyAssignedToSelected}
                       onChange={() => toggleProjectSelection(p.id)}
-                      className="mt-1 rounded border-slate-300"
+                      className="mt-1 rounded border-app-border"
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="font-semibold text-slate-900">
-                          <span className="font-mono text-blue-800 mr-1.5">{p.matrixNumber}</span>
+                        <div className="font-semibold text-app-primary">
+                          <span className="font-mono text-app-accent mr-1.5">{p.matrixNumber}</span>
                           {p.projectName}
                         </div>
                         <WorkStatusText status={p.currentStatus} />
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2">
+                      <div className="text-[11px] text-app-muted-fg mt-0.5 flex flex-wrap items-center gap-x-2">
                         <span>{INFRASTRUCTURE_TYPE_SHORT[p.infrastructureType]}</span>
                         <span>·</span>
                         <span>{p.province} / {p.territory}</span>
@@ -388,15 +456,15 @@ export const AssignmentsView: React.FC<Props> = ({
                       </div>
                       <div className="text-[11px] mt-1">
                         {p.assignedAgentIds.length === 0 ? (
-                          <span className="text-amber-700 font-medium">Actuellement non affecté</span>
+                          <span className="text-app-warning font-medium">Actuellement non affecté</span>
                         ) : (
-                          <span className="text-slate-600">
+                          <span className="text-app-secondary">
                             Affecté à :{' '}
-                            <strong className="text-slate-800">
+                            <strong className="text-app-primary">
                               {p.assignedAgentIds.map((id) => userNameMap.get(id) ?? id).join(', ')}
                             </strong>
                             {alreadyAssignedToSelected && (
-                              <span className="text-emerald-700 font-semibold ml-1.5">
+                              <span className="text-app-success font-semibold ml-1.5">
                                 (déjà affecté à cet agent)
                               </span>
                             )}
@@ -405,16 +473,16 @@ export const AssignmentsView: React.FC<Props> = ({
                       </div>
                     </div>
                     {checked ? (
-                      <CheckSquare className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+                      <CheckSquare className="w-4 h-4 text-app-accent shrink-0 mt-0.5" aria-hidden />
                     ) : (
-                      <Square className="w-4 h-4 text-slate-300 shrink-0 mt-0.5" />
+                      <Square className="w-4 h-4 text-app-muted-fg shrink-0 mt-0.5" aria-hidden />
                     )}
                   </label>
                 );
               })}
 
               {selectableProjects.length === 0 && (
-                <div className="p-8 text-center text-xs text-slate-500">
+                <div className="p-8 text-center text-xs text-app-muted-fg">
                   Aucun ouvrage ne correspond à votre filtre.
                 </div>
               )}
@@ -425,20 +493,20 @@ export const AssignmentsView: React.FC<Props> = ({
 
       {/* TAB 2: Active Assignments */}
       {tab === 'active' && (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div className="ui-card overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-app-border flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <ClipboardList className="w-4 h-4 text-[#0F2544]" />
-              <h3 className="text-sm font-bold text-slate-900">
+              <ClipboardList className="w-4 h-4 text-app-brand" aria-hidden />
+              <h3 className="text-sm font-bold text-app-primary">
                 Affectations actives ({activeAssignments.length})
               </h3>
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+          <div className="ui-table-wrap">
+            <table className="ui-table text-xs">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider text-[11px]">
+                <tr className="bg-app-muted border-b border-app-border text-app-secondary uppercase tracking-wider text-[11px]">
                   <th className="py-2.5 px-4 font-semibold">N° &amp; Ouvrage</th>
                   <th className="py-2.5 px-3 font-semibold">Agent affecté</th>
                   <th className="py-2.5 px-3 font-semibold">Début mission</th>
@@ -446,22 +514,22 @@ export const AssignmentsView: React.FC<Props> = ({
                   <th className="py-2.5 px-4 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {activeAssignments.map((a) => (
-                  <tr key={a.id} className="hover:bg-slate-50">
+                  <tr key={a.id}>
                     <td className="py-3 px-4">
-                      <span className="font-mono font-bold text-blue-800 mr-1.5">
+                      <span className="font-mono font-bold text-app-accent mr-1.5">
                         {a.projectMatrixNumber}
                       </span>
-                      <span className="font-semibold text-slate-900">{a.projectName}</span>
+                      <span className="font-semibold text-app-primary">{a.projectName}</span>
                     </td>
-                    <td className="py-3 px-3 font-medium text-slate-900 whitespace-nowrap">
+                    <td className="py-3 px-3 font-medium text-app-primary whitespace-nowrap">
                       {a.agentName}
                     </td>
-                    <td className="py-3 px-3 font-mono text-slate-700 whitespace-nowrap">
+                    <td className="py-3 px-3 font-mono text-app-secondary whitespace-nowrap">
                       {formatDateFr(a.startDate)}
                     </td>
-                    <td className="py-3 px-3 text-slate-600 max-w-[260px]">{a.notes || '—'}</td>
+                    <td className="py-3 px-3 text-app-secondary max-w-[260px]">{a.notes || '—'}</td>
                     <td className="py-3 px-4 text-right whitespace-nowrap space-x-2">
                       <button
                         type="button"
@@ -471,9 +539,9 @@ export const AssignmentsView: React.FC<Props> = ({
                           setNewAgentId(other?.id ?? '');
                           setReassignNotes('');
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-800 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100"
+                        className="ui-btn-secondary !min-h-0 !py-1 inline-flex items-center gap-1"
                       >
-                        <ArrowLeftRight className="w-3.5 h-3.5" />
+                        <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden />
                         Réaffecter
                       </button>
                       <button
@@ -482,9 +550,9 @@ export const AssignmentsView: React.FC<Props> = ({
                           setEndTarget(a);
                           setEndNotes('');
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded hover:bg-red-100"
+                        className="ui-btn-danger !min-h-0 !py-1 inline-flex items-center gap-1"
                       >
-                        <XCircle className="w-3.5 h-3.5" />
+                        <XCircle className="w-3.5 h-3.5" aria-hidden />
                         Clôturer
                       </button>
                     </td>
@@ -492,7 +560,7 @@ export const AssignmentsView: React.FC<Props> = ({
                 ))}
                 {activeAssignments.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-500">
+                    <td colSpan={5} className="py-8 text-center text-app-muted-fg">
                       Aucune affectation active enregistrée.
                     </td>
                   </tr>
@@ -505,18 +573,18 @@ export const AssignmentsView: React.FC<Props> = ({
 
       {/* TAB 3: Historical Assignments */}
       {tab === 'history' && (
-        <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-200 flex items-center gap-2">
-            <History className="w-4 h-4 text-[#0F2544]" />
-            <h3 className="text-sm font-bold text-slate-900">
+        <div className="ui-card overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-app-border flex items-center gap-2">
+            <History className="w-4 h-4 text-app-brand" aria-hidden />
+            <h3 className="text-sm font-bold text-app-primary">
               Journal complet des affectations (actives, réaffectées et clôturées)
             </h3>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+          <div className="ui-table-wrap">
+            <table className="ui-table text-xs">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider text-[11px]">
+                <tr className="bg-app-muted border-b border-app-border text-app-secondary uppercase tracking-wider text-[11px]">
                   <th className="py-2.5 px-4 font-semibold">N° &amp; Ouvrage</th>
                   <th className="py-2.5 px-3 font-semibold">Agent</th>
                   <th className="py-2.5 px-3 font-semibold">Statut</th>
@@ -525,24 +593,24 @@ export const AssignmentsView: React.FC<Props> = ({
                   <th className="py-2.5 px-4 font-semibold">Notes</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {historicalAssignments.map((a) => (
-                  <tr key={a.id} className="hover:bg-slate-50">
+                  <tr key={a.id}>
                     <td className="py-2.5 px-4">
-                      <span className="font-mono font-bold text-blue-800 mr-1.5">
+                      <span className="font-mono font-bold text-app-accent mr-1.5">
                         {a.projectMatrixNumber}
                       </span>
-                      <span className="font-semibold text-slate-900">{a.projectName}</span>
+                      <span className="font-semibold text-app-primary">{a.projectName}</span>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-800 whitespace-nowrap">{a.agentName}</td>
+                    <td className="py-2.5 px-3 text-app-primary whitespace-nowrap">{a.agentName}</td>
                     <td className="py-2.5 px-3 whitespace-nowrap">
                       <AssignmentStatusText status={a.status} />
                     </td>
-                    <td className="py-2.5 px-3 font-mono text-slate-700 whitespace-nowrap">
+                    <td className="py-2.5 px-3 font-mono text-app-secondary whitespace-nowrap">
                       {formatDateFr(a.startDate)} → {a.endDate ? formatDateFr(a.endDate) : 'En cours'}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-600 whitespace-nowrap">{a.assignedByName}</td>
-                    <td className="py-2.5 px-4 text-slate-600 max-w-[280px]">{a.notes || '—'}</td>
+                    <td className="py-2.5 px-3 text-app-secondary whitespace-nowrap">{a.assignedByName}</td>
+                    <td className="py-2.5 px-4 text-app-secondary max-w-[280px]">{a.notes || '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -553,9 +621,14 @@ export const AssignmentsView: React.FC<Props> = ({
 
       {/* Reassign Modal */}
       {reassignTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <div className="bg-white rounded-lg shadow-xl border border-slate-200 max-w-md w-full overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#0F2544] text-white flex items-center justify-between">
+        <div
+          className="ui-dialog-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Réaffecter l’ouvrage ${reassignTarget.projectMatrixNumber}`}
+        >
+          <div className="ui-dialog-panel max-w-md">
+            <div className="ui-dialog-header">
               <h3 className="text-sm font-bold">Réaffecter l’ouvrage {reassignTarget.projectMatrixNumber}</h3>
               <button
                 type="button"
@@ -566,21 +639,21 @@ export const AssignmentsView: React.FC<Props> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-5 space-y-4 text-xs">
-              <p className="text-slate-700">
-                Ouvrage : <strong>{reassignTarget.projectName}</strong>
+            <div className="p-5 space-y-4 text-xs bg-app-card text-app-primary">
+              <p className="text-app-secondary">
+                Ouvrage : <strong className="text-app-primary">{reassignTarget.projectName}</strong>
                 <br />
-                Agent actuel : <strong>{reassignTarget.agentName}</strong>
+                Agent actuel : <strong className="text-app-primary">{reassignTarget.agentName}</strong>
               </p>
               <div>
-                <label htmlFor="reassign-agent" className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="reassign-agent" className="ui-label">
                   Nouvel agent destinataire *
                 </label>
                 <select
                   id="reassign-agent"
                   value={newAgentId}
                   onChange={(e) => setNewAgentId(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-md"
+                  className="ui-select text-xs"
                 >
                   <option value="">Sélectionnez un agent…</option>
                   {agents
@@ -593,7 +666,7 @@ export const AssignmentsView: React.FC<Props> = ({
                 </select>
               </div>
               <div>
-                <label htmlFor="reassign-notes" className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="reassign-notes" className="ui-label">
                   Motif de la réaffectation
                 </label>
                 <textarea
@@ -602,15 +675,15 @@ export const AssignmentsView: React.FC<Props> = ({
                   value={reassignNotes}
                   onChange={(e) => setReassignNotes(e.target.value)}
                   placeholder="Ex. : Rotation territoriale ou indisponibilité temporaire."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-md"
+                  className="ui-input text-xs"
                 />
               </div>
             </div>
-            <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+            <div className="px-5 py-3 bg-app-muted border-t border-app-border flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setReassignTarget(null)}
-                className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md"
+                className="ui-btn-secondary"
               >
                 Annuler
               </button>
@@ -618,7 +691,7 @@ export const AssignmentsView: React.FC<Props> = ({
                 type="button"
                 disabled={!newAgentId || modalBusy}
                 onClick={handleConfirmReassign}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#0F2544] rounded-md disabled:opacity-50"
+                className="ui-btn-primary"
               >
                 {modalBusy ? 'Traitement…' : 'Confirmer la réaffectation'}
               </button>
@@ -629,9 +702,14 @@ export const AssignmentsView: React.FC<Props> = ({
 
       {/* End Assignment Modal */}
       {endTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-          <div className="bg-white rounded-lg shadow-xl border border-slate-200 max-w-md w-full overflow-hidden">
-            <div className="px-5 py-3.5 bg-red-800 text-white flex items-center justify-between">
+        <div
+          className="ui-dialog-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Clôturer l’affectation"
+        >
+          <div className="ui-dialog-panel max-w-md">
+            <div className="ui-dialog-header !bg-[var(--status-error)]">
               <h3 className="text-sm font-bold">Clôturer l’affectation</h3>
               <button
                 type="button"
@@ -642,16 +720,16 @@ export const AssignmentsView: React.FC<Props> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-5 space-y-3 text-xs">
-              <p className="text-slate-700">
-                Retirer <strong>{endTarget.agentName}</strong> de l’ouvrage{' '}
-                <strong>
+            <div className="p-5 space-y-3 text-xs bg-app-card text-app-primary">
+              <p className="text-app-secondary">
+                Retirer <strong className="text-app-primary">{endTarget.agentName}</strong> de l’ouvrage{' '}
+                <strong className="text-app-primary">
                   {endTarget.projectMatrixNumber} — {endTarget.projectName}
                 </strong>{' '}
                 ? Les fiches déjà soumises resteront conservées dans les archives.
               </p>
               <div>
-                <label htmlFor="end-notes" className="block font-semibold text-slate-700 mb-1">
+                <label htmlFor="end-notes" className="ui-label">
                   Motif de clôture
                 </label>
                 <textarea
@@ -660,15 +738,15 @@ export const AssignmentsView: React.FC<Props> = ({
                   value={endNotes}
                   onChange={(e) => setEndNotes(e.target.value)}
                   placeholder="Ex. : Fin de mission sur le chantier."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-md"
+                  className="ui-input text-xs"
                 />
               </div>
             </div>
-            <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+            <div className="px-5 py-3 bg-app-muted border-t border-app-border flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setEndTarget(null)}
-                className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md"
+                className="ui-btn-secondary"
               >
                 Annuler
               </button>
@@ -676,7 +754,7 @@ export const AssignmentsView: React.FC<Props> = ({
                 type="button"
                 disabled={modalBusy}
                 onClick={handleConfirmEnd}
-                className="px-4 py-2 text-xs font-semibold text-white bg-red-700 rounded-md disabled:opacity-50"
+                className="ui-btn-danger"
               >
                 {modalBusy ? 'Clôture…' : 'Clôturer l’affectation'}
               </button>

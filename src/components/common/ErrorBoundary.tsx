@@ -36,24 +36,24 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
       }
 
       return (
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-          <div className="max-w-lg w-full bg-white border border-slate-200 rounded-lg p-6 space-y-4">
-            <div className="flex items-center gap-3 text-red-700">
+        <div className="min-h-screen bg-app-page flex items-center justify-center p-6">
+          <div className="max-w-lg w-full bg-app-card border border-app-border rounded-lg p-6 space-y-4">
+            <div className="flex items-center gap-3 text-app-error">
               <AlertTriangle className="w-6 h-6 shrink-0" />
-              <h1 className="text-lg font-semibold text-slate-900">
+              <h1 className="text-lg font-semibold text-app-primary">
                 Incident technique détecté
               </h1>
             </div>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm text-app-secondary leading-relaxed">
               Une erreur a interrompu l’affichage de cette vue. Vos brouillons enregistrés localement dans IndexedDB restent intacts.
             </p>
-            <div className="bg-slate-50 border border-slate-200 rounded p-3 text-xs font-mono text-slate-700 break-words">
+            <div className="bg-app-muted border border-app-border rounded p-3 text-xs font-mono text-app-secondary break-words">
               {displayDetail}
             </div>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#0F2544] text-white text-sm font-medium rounded-md hover:bg-[#16325B] transition-colors"
+              className="ui-btn-primary"
             >
               <RotateCcw className="w-4 h-4" />
               Recharger l’application

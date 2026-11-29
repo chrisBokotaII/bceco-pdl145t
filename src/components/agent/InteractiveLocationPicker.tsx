@@ -192,17 +192,17 @@ export const InteractiveLocationPicker: React.FC<InteractiveLocationPickerProps>
   };
 
   return (
-    <div className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 sm:p-4 space-y-3">
+    <div className="bg-app-muted border border-app-border rounded-lg p-3.5 sm:p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-md bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700">
             <Compass className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+            <h3 className="text-xs font-bold text-app-primary uppercase tracking-wide">
               Confirmation Cartographique Interactive du Point de Collecte
             </h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-app-muted-fg">
               Carte Google Maps centrée sur le point GPS. Affinez via GPS appareil, alignement
               ouvrage, ou micro-ajustements.
             </p>
@@ -217,7 +217,7 @@ export const InteractiveLocationPicker: React.FC<InteractiveLocationPickerProps>
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md border min-h-[34px] ${
                 focusTarget === 'collected'
                   ? 'bg-emerald-700 text-white border-emerald-800'
-                  : 'bg-white text-emerald-800 border-slate-300 hover:bg-emerald-50'
+                  : 'bg-app-card text-emerald-800 border-app-border-strong hover:bg-emerald-50'
               }`}
               title="Centrer la carte sur le point de collecte GPS"
             >
@@ -231,8 +231,8 @@ export const InteractiveLocationPicker: React.FC<InteractiveLocationPickerProps>
               onClick={() => setFocusTarget('reference')}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-md border min-h-[34px] ${
                 focusTarget === 'reference'
-                  ? 'bg-[#0F2544] text-white border-[#0F2544]'
-                  : 'bg-white text-blue-900 border-slate-300 hover:bg-blue-50'
+                  ? 'bg-app-brand text-white border-app-brand dark:border-app-accent'
+                  : 'bg-app-card text-blue-900 border-app-border-strong hover:bg-blue-50'
               }`}
               title="Centrer la carte sur la position contractuelle de l’ouvrage"
             >
@@ -243,7 +243,7 @@ export const InteractiveLocationPicker: React.FC<InteractiveLocationPickerProps>
           <button
             type="button"
             onClick={() => setSatellite((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-md text-slate-700 hover:bg-slate-100 min-h-[34px]"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold bg-app-card border border-app-border-strong rounded-md text-app-secondary hover:bg-app-muted min-h-[34px]"
             title="Basculer plan / satellite"
           >
             <Layers className="w-3.5 h-3.5 text-blue-700" />
@@ -254,7 +254,7 @@ export const InteractiveLocationPicker: React.FC<InteractiveLocationPickerProps>
             onClick={() => {
               window.open(buildGoogleMapsOpenUrl(viewLat, viewLng), '_blank', 'noopener,noreferrer');
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-md text-slate-700 hover:bg-slate-100 min-h-[34px]"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold bg-app-card border border-app-border-strong rounded-md text-app-secondary hover:bg-app-muted min-h-[34px]"
             title="Ouvrir dans Google Maps (nouvel onglet)"
           >
             <ExternalLink className="w-3.5 h-3.5" />
@@ -263,7 +263,7 @@ export const InteractiveLocationPicker: React.FC<InteractiveLocationPickerProps>
         </div>
       </div>
 
-      <div className="rounded-md border border-slate-300 overflow-hidden shadow-inner bg-slate-200">
+      <div className="rounded-md border border-app-border-strong overflow-hidden shadow-inner bg-app-muted">
         <iframe
           key={`${focusTarget}-${satellite}-${viewLat.toFixed(6)}-${viewLng.toFixed(6)}`}
           title={`Carte Google Maps — ${matrixNumber || projectName || 'point de collecte'}`}
@@ -277,9 +277,9 @@ export const InteractiveLocationPicker: React.FC<InteractiveLocationPickerProps>
           className="w-full pointer-events-auto"
         />
       </div>
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[11px] text-app-muted-fg">
         Carte centrée sur{' '}
-        <strong className="text-slate-700">
+        <strong className="text-app-secondary">
           {focusTarget === 'reference' ? 'ouvrage (réf.)' : 'point GPS'}
         </strong>
         {' · '}
@@ -289,36 +289,36 @@ export const InteractiveLocationPicker: React.FC<InteractiveLocationPickerProps>
       {/* Micro-ajustements (± ~11 m à l’équateur pour 0.0001°) */}
       {!disabled && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold text-slate-600">Ajuster le point :</span>
+          <span className="font-semibold text-app-secondary">Ajuster le point :</span>
           <button
             type="button"
             onClick={() => nudge(0.0001, 0)}
-            className="px-2.5 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 font-medium"
+            className="px-2.5 py-1.5 rounded border border-app-border-strong bg-app-card hover:bg-app-muted font-medium"
           >
             Nord
           </button>
           <button
             type="button"
             onClick={() => nudge(-0.0001, 0)}
-            className="px-2.5 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 font-medium"
+            className="px-2.5 py-1.5 rounded border border-app-border-strong bg-app-card hover:bg-app-muted font-medium"
           >
             Sud
           </button>
           <button
             type="button"
             onClick={() => nudge(0, -0.0001)}
-            className="px-2.5 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 font-medium"
+            className="px-2.5 py-1.5 rounded border border-app-border-strong bg-app-card hover:bg-app-muted font-medium"
           >
             Ouest
           </button>
           <button
             type="button"
             onClick={() => nudge(0, 0.0001)}
-            className="px-2.5 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 font-medium"
+            className="px-2.5 py-1.5 rounded border border-app-border-strong bg-app-card hover:bg-app-muted font-medium"
           >
             Est
           </button>
-          <span className="text-slate-400">(~11 m par clic)</span>
+          <span className="text-app-muted-fg">(~11 m par clic)</span>
         </div>
       )}
 
@@ -348,7 +348,7 @@ export const InteractiveLocationPicker: React.FC<InteractiveLocationPickerProps>
               type="button"
               onClick={handleAlignWithContract}
               disabled={disabled}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-white border border-slate-300 rounded text-slate-800 hover:bg-slate-50 min-h-[30px]"
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-app-card border border-app-border-strong rounded text-app-primary hover:bg-app-muted min-h-[30px]"
             >
               Aligner sur l’ouvrage ({refLat!.toFixed(5)}, {refLng!.toFixed(5)})
             </button>
@@ -360,12 +360,12 @@ export const InteractiveLocationPicker: React.FC<InteractiveLocationPickerProps>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {hasValidCollectedCoords ? (
             <>
-              <span className="font-semibold text-slate-800">Coordonnées :</span>
-              <span className="font-mono bg-white px-2 py-1 rounded border border-slate-300 text-slate-900">
+              <span className="font-semibold text-app-primary">Coordonnées :</span>
+              <span className="font-mono bg-app-card px-2 py-1 rounded border border-app-border-strong text-app-primary">
                 Lat: {parsedLat!.toFixed(6)} · Lng: {parsedLng!.toFixed(6)}
               </span>
               {accuracy ? (
-                <span className="text-slate-500 font-mono text-[11px]">
+                <span className="text-app-muted-fg font-mono text-[11px]">
                   (Précision ±{Math.round(accuracy)} m)
                 </span>
               ) : null}
@@ -381,7 +381,7 @@ export const InteractiveLocationPicker: React.FC<InteractiveLocationPickerProps>
               )}
             </>
           ) : (
-            <span className="text-slate-500 italic">
+            <span className="text-app-muted-fg italic">
               Capturez le GPS ou alignez sur l’ouvrage pour placer le point sur Google Maps.
             </span>
           )}
@@ -393,7 +393,7 @@ export const InteractiveLocationPicker: React.FC<InteractiveLocationPickerProps>
               type="button"
               onClick={onCaptureGps}
               disabled={gpsLoading || disabled}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white border border-slate-300 text-slate-800 rounded-md hover:bg-slate-50 min-h-[40px]"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-app-card border border-app-border-strong text-app-primary rounded-md hover:bg-app-muted min-h-[40px]"
             >
               <Crosshair className={`w-4 h-4 text-blue-700 ${gpsLoading ? 'animate-spin' : ''}`} />
               <span>{gpsLoading ? 'Acquisition…' : 'Capturer via GPS'}</span>

@@ -15,15 +15,30 @@ import {
 } from '../services/offline/syncEngine';
 import {
   DemoApiRepository,
+  changeDemoAccountPassword,
   loginWithDemoAdapter,
+  updateDemoAccountProfile,
   verifyDemoSessionDetailed,
 } from '../services/repository/demoApiRepository';
-import { FirebaseRepository, resolveOrCreateFirebaseUserProfile } from '../services/repository/firebaseRepository';
+import {
+  PostgresApiRepository,
+  changePostgresAccountPassword,
+  loginWithPostgresApi,
+  updatePostgresAccountProfile,
+  verifyPostgresSessionDetailed,
+} from '../services/repository/postgresApiRepository';
+import {
+  FirebaseRepository,
+  resolveOrCreateFirebaseUserProfile,
+  updateFirebaseOwnProfile,
+} from '../services/repository/firebaseRepository';
 import type {
+  ChangeOwnPasswordInput,
   CreateAgentInput,
   CreateAssignmentsInput,
   DataRepository,
   UpdateAgentInput,
+  UpdateOwnProfileInput,
 } from '../services/repository/types';
 import {
   buildConsolidatedReportModel,
@@ -43,8 +58,12 @@ import type {
   UserProfile,
 } from '../types/domain';
 
-const DEMO_SESSION_STORAGE_KEY = 'bceco_pdl145t_demo_session_v1';
+const DEMO_SESSION_STORAGE_KEY = 'bceco_pdl145t_session_v2';
 const SIM_OFFLINE_KEY = 'bceco_pdl145t_simulated_offline';
+const USE_NEON_API =
+  (typeof import.meta !== 'undefined' &&
+    (import.meta as ImportMeta & { env?: Record<string, string> }).env?.VITE_API_MODE === 'postgres') ||
+  false;
 
 export interface ToastNotice {
   id: string;
@@ -68,6 +87,8 @@ interface AppContextValue {
   loginDemo: (email: string, password: string) => Promise<void>;
   loginFirebaseGoogle: () => Promise<void>;
   logout: () => Promise<void>;
+  updateOwnProfile: (input: UpdateOwnProfileInput) => Promise<UserProfile>;
+  changeOwnPassword: (input: ChangeOwnPasswordInput) => Promise<void>;
 
   // Connectivity & Offline Sync
   isOnline: boolean;
@@ -200,6 +221,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (authMode === 'FIREBASE_AUTH') {
       return new FirebaseRepository();
     }
+    if (authMode === 'NEON_POSTGRES' && demoToken) {
+      return new PostgresApiRepository(demoToken);
+    }
     if (authMode === 'DEMO_ADAPTER' && demoToken) {
       return new DemoApiRepository(demoToken);
     }
@@ -273,13 +297,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const parsed = JSON.parse(raw) as StoredDemoSession;
           if (parsed?.token && parsed?.user) {
             if (navigator.onLine && !simOfflineActive) {
-              const verification = await verifyDemoSessionDetailed(parsed.token);
+              const verification = USE_NEON_API
+                ? await verifyPostgresSessionDetailed(parsed.token)
+                : await verifyDemoSessionDetailed(parsed.token);
               if (!active) return;
               if (verification.status === 'VALID') {
                 await offlineStorage.saveCachedUserProfile(verification.user).catch(() => undefined);
                 setDemoToken(parsed.token);
                 setCurrentUser(verification.user);
-                setAuthMode('DEMO_ADAPTER');
+                setAuthMode(USE_NEON_API ? 'NEON_POSTGRES' : 'DEMO_ADAPTER');
                 setAuthLoading(false);
                 return;
               }
@@ -289,7 +315,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   (await offlineStorage.getCachedUserProfile(parsed.user.id).catch(() => null)) ?? parsed.user;
                 setDemoToken(parsed.token);
                 setCurrentUser(cachedUser);
-                setAuthMode('DEMO_ADAPTER');
+                setAuthMode(USE_NEON_API ? 'NEON_POSTGRES' : 'DEMO_ADAPTER');
                 setAuthLoading(false);
                 return;
               }
@@ -301,7 +327,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 (await offlineStorage.getCachedUserProfile(parsed.user.id).catch(() => null)) ?? parsed.user;
               setDemoToken(parsed.token);
               setCurrentUser(cachedUser);
-              setAuthMode('DEMO_ADAPTER');
+              setAuthMode(USE_NEON_API ? 'NEON_POSTGRES' : 'DEMO_ADAPTER');
               setAuthLoading(false);
               return;
             }
@@ -434,13 +460,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Login & Logout handlers
   const loginDemo = useCallback(
     async (email: string, password: string) => {
-      const { token, user } = await loginWithDemoAdapter(email, password);
+      const { token, user } = USE_NEON_API
+        ? await loginWithPostgresApi(email, password)
+        : await loginWithDemoAdapter(email, password);
       localStorage.setItem(DEMO_SESSION_STORAGE_KEY, JSON.stringify({ token, user }));
       await offlineStorage.saveCachedUserProfile(user).catch(() => undefined);
       setDemoToken(token);
       setCurrentUser(user);
-      setAuthMode('DEMO_ADAPTER');
-      pushToast('success', 'Connexion réussie (Mode Démonstration)', `Bienvenue, ${user.fullName}.`);
+      setAuthMode(USE_NEON_API ? 'NEON_POSTGRES' : 'DEMO_ADAPTER');
+      pushToast(
+        'success',
+        USE_NEON_API ? 'Connexion réussie' : 'Connexion réussie (Mode Démonstration)',
+        `Bienvenue, ${user.fullName}.`
+      );
     },
     [pushToast]
   );
@@ -493,6 +525,75 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
     }
   }, [authMode, localDrafts.length, syncQueue.length, photoQueue, pushToast]);
+
+  const persistCurrentUser = useCallback(async (user: UserProfile) => {
+    setCurrentUser(user);
+    setUsers((prev) => {
+      const idx = prev.findIndex((u) => u.id === user.id);
+      if (idx < 0) return prev;
+      const next = [...prev];
+      next[idx] = user;
+      return next;
+    });
+    await offlineStorage.saveCachedUserProfile(user).catch(() => undefined);
+    if ((authMode === 'DEMO_ADAPTER' || authMode === 'NEON_POSTGRES') && demoToken) {
+      const raw = localStorage.getItem(DEMO_SESSION_STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw) as StoredDemoSession;
+          localStorage.setItem(
+            DEMO_SESSION_STORAGE_KEY,
+            JSON.stringify({ ...parsed, token: demoToken, user })
+          );
+        } catch {
+          localStorage.setItem(DEMO_SESSION_STORAGE_KEY, JSON.stringify({ token: demoToken, user }));
+        }
+      } else {
+        localStorage.setItem(DEMO_SESSION_STORAGE_KEY, JSON.stringify({ token: demoToken, user }));
+      }
+    }
+  }, [authMode, demoToken]);
+
+  const updateOwnProfile = useCallback(
+    async (input: UpdateOwnProfileInput) => {
+      if (!currentUser) {
+        throw new Error('Session utilisateur requise.');
+      }
+      let updated: UserProfile;
+      if (authMode === 'NEON_POSTGRES') {
+        if (!demoToken) throw new Error('Jeton de session manquant.');
+        updated = await updatePostgresAccountProfile(demoToken, input);
+      } else if (authMode === 'DEMO_ADAPTER') {
+        if (!demoToken) throw new Error('Jeton de session manquant.');
+        updated = await updateDemoAccountProfile(demoToken, input);
+      } else if (authMode === 'FIREBASE_AUTH') {
+        updated = await updateFirebaseOwnProfile(currentUser.id, input);
+      } else {
+        throw new Error('Mode d’authentification inconnu.');
+      }
+      await persistCurrentUser(updated);
+      pushToast('success', 'Profil mis à jour', 'Vos informations de compte ont été enregistrées.');
+      return updated;
+    },
+    [authMode, currentUser, demoToken, persistCurrentUser, pushToast]
+  );
+
+  const changeOwnPassword = useCallback(
+    async (input: ChangeOwnPasswordInput) => {
+      if ((authMode !== 'DEMO_ADAPTER' && authMode !== 'NEON_POSTGRES') || !demoToken) {
+        throw new Error(
+          'Le changement de mot de passe est disponible pour les comptes e-mail/mot de passe. Avec Google, gérez le mot de passe dans votre compte Google.'
+        );
+      }
+      if (authMode === 'NEON_POSTGRES') {
+        await changePostgresAccountPassword(demoToken, input);
+      } else {
+        await changeDemoAccountPassword(demoToken, input);
+      }
+      pushToast('success', 'Mot de passe modifié', 'Utilisez le nouveau mot de passe à la prochaine connexion.');
+    },
+    [authMode, demoToken, pushToast]
+  );
 
   // Active Draft Recovery Pointer
   const setActiveDraftPointer = useCallback(
@@ -938,8 +1039,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         throw new Error('Accès refusé : la génération des rapports consolidés est réservée exclusivement au Coordonnateur.');
       }
 
-      // In online Demo API mode, generate authoritatively via Coordinator-only backend route
-      if (authMode === 'DEMO_ADAPTER' && isOnline && repository instanceof DemoApiRepository) {
+      // Online API mode: generate authoritatively via Coordinator-only backend route
+      if (
+        (authMode === 'DEMO_ADAPTER' || authMode === 'NEON_POSTGRES') &&
+        isOnline &&
+        (repository instanceof DemoApiRepository || repository instanceof PostgresApiRepository)
+      ) {
         const { blob, fileName } = await repository.exportConsolidatedReport(input);
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -1040,7 +1145,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         throw new Error('Accès refusé : téléchargement réservé exclusivement au Coordonnateur.');
       }
 
-      if (authMode === 'DEMO_ADAPTER' && isOnline && repository instanceof DemoApiRepository) {
+      if (
+        (authMode === 'DEMO_ADAPTER' || authMode === 'NEON_POSTGRES') &&
+        isOnline &&
+        (repository instanceof DemoApiRepository || repository instanceof PostgresApiRepository)
+      ) {
         const { blob, fileName } = await repository.downloadArchivedReport(record.id);
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -1102,6 +1211,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         loginDemo,
         loginFirebaseGoogle,
         logout,
+        updateOwnProfile,
+        changeOwnPassword,
         isOnline,
         browserOnline,
         simulatedOffline,

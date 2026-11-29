@@ -754,8 +754,13 @@ export function buildConsolidatedExcelBuffer(ctx: ExportBuildContext): BuiltExpo
 // ============================================================================
 // 2. CSV BUILDER (UTF-8 BOM, séparateur ';', conforme Excel français)
 // ============================================================================
-function escapeCsvCell(val: string | number | null | undefined): string {
-  const str = String(val ?? '');
+/** Exported for unit tests — also used by consolidated CSV builders. */
+export function escapeCsvCell(val: string | number | null | undefined): string {
+  let str = String(val ?? '');
+  // Neutralise spreadsheet formula injection. Keep numeric negatives (e.g. -2.5).
+  if (/^[=+@\t\r]/.test(str) || /^-[^0-9.]/.test(str)) {
+    str = `'${str}`;
+  }
   if (str.includes(';') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
     return `"${str.replace(/"/g, '""')}"`;
   }

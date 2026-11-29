@@ -21,6 +21,7 @@ import {
   type ServiceWorkerState,
 } from '../../services/offline/swManager';
 import type { FieldReport } from '../../types/domain';
+import { PageHeader } from '../common/PageHeader';
 import { PWAInstallButton } from '../common/PWAInstallButton';
 import { SyncStatusText } from '../common/StatusBadge';
 
@@ -65,53 +66,56 @@ export const AgentSyncView: React.FC<Props> = ({ onEditReport }) => {
   const failedPhotos = photoQueue.filter((p) => p.status === 'FAILED');
   const hasAnythingToSync = syncQueue.length > 0 || pendingPhotos.length > 0;
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-            Synchronisation &amp; Mode Hors Ligne (PWA)
-          </h1>
-          <p className="text-sm text-slate-600 mt-0.5">
-            Stockage IndexedDB persistant, file dédiée des photographies, reprise idempotente et protection zéro perte de données.
-          </p>
-        </div>
+  const conflictCount = syncQueue.filter((q) => q.conflictDetected).length;
+  const syncStateLabel = !isOnline
+    ? 'Hors ligne'
+    : isSyncing
+    ? 'Synchronisation en cours'
+    : conflictCount > 0
+    ? 'Conflit à résoudre'
+    : syncQueue.length > 0 || pendingPhotos.length > 0
+    ? 'En attente de synchronisation'
+    : 'Synchronisé';
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => synchronizeNow({ includeConflicts: true })}
-            disabled={!isOnline || isSyncing || !hasAnythingToSync}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#0F2544] text-white rounded-md hover:bg-[#16325B] disabled:opacity-50 min-h-[44px]"
-          >
-            <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
-            {isSyncing
-              ? 'Synchronisation…'
-              : `Synchroniser (${syncQueue.length} fiche(s) · ${pendingPhotos.length} photo(s))`}
-          </button>
-          <button
-            type="button"
-            onClick={() => refreshData()}
-            disabled={!isOnline}
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 min-h-[44px]"
-          >
-            <Database className="w-4 h-4" />
-            Actualiser le cache
-          </button>
-          <button
-            type="button"
-            onClick={() => exportOfflineBackupJson()}
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold text-[#0F2544] bg-white border border-slate-300 rounded-md hover:bg-slate-50 min-h-[44px]"
-          >
-            <Download className="w-4 h-4" />
-            Sauvegarde locale (JSON)
-          </button>
-          <PWAInstallButton />
-        </div>
-      </div>
+  return (
+    <div className="ui-page">
+      <PageHeader
+        eyebrow="Agent de terrain"
+        title="Synchronisation & hors ligne"
+        subtitle={`État : ${syncStateLabel}. IndexedDB conserve brouillons, file et photos jusqu’à reprise réseau.`}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => synchronizeNow({ includeConflicts: true })}
+              disabled={!isOnline || isSyncing || !hasAnythingToSync}
+              className="ui-btn-primary ui-btn-lg"
+            >
+              <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} aria-hidden />
+              {isSyncing
+                ? 'Synchronisation…'
+                : `Synchroniser (${syncQueue.length} · ${pendingPhotos.length} photo(s))`}
+            </button>
+            <button
+              type="button"
+              onClick={() => refreshData()}
+              disabled={!isOnline}
+              className="ui-btn-secondary"
+            >
+              <Database className="w-4 h-4" aria-hidden />
+              Actualiser
+            </button>
+            <button type="button" onClick={() => exportOfflineBackupJson()} className="ui-btn-secondary">
+              <Download className="w-4 h-4" aria-hidden />
+              Sauvegarde JSON
+            </button>
+            <PWAInstallButton />
+          </>
+        }
+      />
 
       {/* Connectivity, Service Worker & Field Outage Simulation */}
-      <section className="bg-white border border-slate-200 rounded-lg p-5 grid grid-cols-1 lg:grid-cols-2 gap-5 items-center">
+      <section className="bg-app-card border border-app-border rounded-lg p-5 grid grid-cols-1 lg:grid-cols-2 gap-5 items-center">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             {isOnline ? (
@@ -119,23 +123,23 @@ export const AgentSyncView: React.FC<Props> = ({ onEditReport }) => {
             ) : (
               <WifiOff className="w-5 h-5 text-amber-700" />
             )}
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-base font-semibold text-app-primary">
               {isOnline ? 'Connectivité active — Serveur joignable' : 'Mode hors ligne actif'}
             </h2>
           </div>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <p className="text-xs text-app-secondary leading-relaxed">
             Réseau navigateur : <strong>{browserOnline ? 'Connecté' : 'Déconnecté'}</strong>.
             {lastCachedAt
               ? ` Cache local IndexedDB (chantiers, affectations, historiques) mis à jour le ${formatDateTimeFr(lastCachedAt)}.`
               : ' Aucune synchronisation de cache effectuée.'}
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+            <span className="inline-flex items-center gap-1.5 font-medium text-app-secondary">
               <ShieldCheck
                 className={`w-4 h-4 ${
                   swState?.offlineReady || swState?.status === 'ACTIVE'
                     ? 'text-emerald-700'
-                    : 'text-slate-400'
+                    : 'text-app-muted-fg'
                 }`}
               />
               Service Worker PWA :{' '}
@@ -163,10 +167,10 @@ export const AgentSyncView: React.FC<Props> = ({ onEditReport }) => {
           </div>
         </div>
 
-        <div className="border border-slate-200 bg-slate-50 rounded-md p-3.5 flex items-center justify-between gap-4">
+        <div className="border border-app-border bg-app-muted rounded-md p-3.5 flex items-center justify-between gap-4">
           <div className="text-xs">
-            <p className="font-semibold text-slate-900">Simulation de coupure terrain (test hors ligne)</p>
-            <p className="text-slate-600 mt-0.5">
+            <p className="font-semibold text-app-primary">Simulation de coupure terrain (test hors ligne)</p>
+            <p className="text-app-secondary mt-0.5">
               Simulez une perte totale de réseau pour vérifier la saisie, la mise en file photo/fiche, le redémarrage de l’onglet et la reprise automatique.
             </p>
           </div>
@@ -178,7 +182,7 @@ export const AgentSyncView: React.FC<Props> = ({ onEditReport }) => {
             className={`px-3.5 py-2 text-xs font-semibold rounded-md border whitespace-nowrap shrink-0 min-h-[40px] ${
               simulatedOffline
                 ? 'bg-amber-600 text-white border-amber-700'
-                : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-100'
+                : 'bg-app-card text-app-primary border-app-border-strong hover:bg-app-muted'
             }`}
           >
             {simulatedOffline ? 'Désactiver simulation' : 'Passer hors ligne'}
@@ -188,41 +192,41 @@ export const AgentSyncView: React.FC<Props> = ({ onEditReport }) => {
 
       {/* Local IndexedDB Metrics */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <p className="text-xs text-slate-500">Chantiers en cache IndexedDB</p>
-          <p className="text-2xl font-bold font-mono text-slate-900 mt-1">{projects.length}</p>
-          <p className="text-[11px] text-slate-500 mt-0.5">{assignments.length} affectation(s) en cache</p>
+        <div className="bg-app-card border border-app-border rounded-lg p-4">
+          <p className="text-xs text-app-muted-fg">Chantiers en cache IndexedDB</p>
+          <p className="text-2xl font-bold font-mono text-app-primary mt-1">{projects.length}</p>
+          <p className="text-[11px] text-app-muted-fg mt-0.5">{assignments.length} affectation(s) en cache</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <p className="text-xs text-slate-500">Brouillons locaux persistés</p>
-          <p className="text-2xl font-bold font-mono text-slate-900 mt-1">{localDrafts.length}</p>
-          <p className="text-[11px] text-slate-500 mt-0.5">Sauvegarde automatique active</p>
+        <div className="bg-app-card border border-app-border rounded-lg p-4">
+          <p className="text-xs text-app-muted-fg">Brouillons locaux persistés</p>
+          <p className="text-2xl font-bold font-mono text-app-primary mt-1">{localDrafts.length}</p>
+          <p className="text-[11px] text-app-muted-fg mt-0.5">Sauvegarde automatique active</p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <p className="text-xs text-slate-500">File fiches terrain</p>
+        <div className="bg-app-card border border-app-border rounded-lg p-4">
+          <p className="text-xs text-app-muted-fg">File fiches terrain</p>
           <p className={`text-2xl font-bold font-mono mt-1 ${syncQueue.length > 0 ? 'text-amber-700' : 'text-emerald-800'}`}>
             {syncQueue.length}
           </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">
+          <p className="text-[11px] text-app-muted-fg mt-0.5">
             {syncQueue.filter((q) => q.status === 'FAILED').length} en échec · {syncQueue.filter((q) => q.conflictDetected).length} conflit(s)
           </p>
         </div>
-        <div className="bg-white border border-slate-200 rounded-lg p-4">
-          <p className="text-xs text-slate-500">File photographies</p>
+        <div className="bg-app-card border border-app-border rounded-lg p-4">
+          <p className="text-xs text-app-muted-fg">File photographies</p>
           <p className={`text-2xl font-bold font-mono mt-1 ${failedPhotos.length > 0 ? 'text-red-700' : pendingPhotos.length > 0 ? 'text-amber-700' : 'text-emerald-800'}`}>
             {pendingPhotos.length}
-            <span className="text-sm font-normal text-slate-400"> / {photoQueue.length}</span>
+            <span className="text-sm font-normal text-app-muted-fg"> / {photoQueue.length}</span>
           </p>
-          <p className="text-[11px] text-slate-500 mt-0.5">
+          <p className="text-[11px] text-app-muted-fg mt-0.5">
             {failedPhotos.length > 0 ? `${failedPhotos.length} échec(s) à relancer` : 'En attente / total en file'}
           </p>
         </div>
       </section>
 
       {/* Pending Report Sync Queue */}
-      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">
+      <section className="bg-app-card border border-app-border rounded-lg overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-app-border flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-app-primary">
             File d’attente des fiches terrain ({syncQueue.length})
           </h2>
           {syncQueue.length === 0 && (
@@ -234,11 +238,11 @@ export const AgentSyncView: React.FC<Props> = ({ onEditReport }) => {
         </div>
 
         {syncQueue.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
+          <div className="p-8 text-center text-sm text-app-muted-fg">
             Aucune fiche en attente de transmission. Vos fiches saisies hors ligne sont conservées dans IndexedDB jusqu’à confirmation serveur.
           </div>
         ) : (
-          <div className="divide-y divide-slate-200">
+          <div className="divide-y divide-app-border">
             {syncQueue.map((item) => {
               const linkedPhotos = photoQueue.filter((p) => p.reportId === item.id);
               const uploadedLinkedCount = linkedPhotos.filter((p) => p.status === 'UPLOADED').length;
@@ -247,18 +251,18 @@ export const AgentSyncView: React.FC<Props> = ({ onEditReport }) => {
                 <div key={item.id} className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-mono font-semibold text-[#0F2544]">{item.id}</span>
-                      <span className="text-slate-300">·</span>
-                      <span className="font-mono text-slate-600">{item.report.matrixNumber}</span>
-                      <span className="text-slate-300">·</span>
+                      <span className="font-mono font-semibold text-app-brand dark:text-app-accent">{item.id}</span>
+                      <span className="text-app-border-strong">·</span>
+                      <span className="font-mono text-app-secondary">{item.report.matrixNumber}</span>
+                      <span className="text-app-border-strong">·</span>
                       <SyncStatusText syncStatus={item.report.syncStatus} />
-                      <span className="text-slate-300">·</span>
-                      <span className="font-mono text-[11px] text-slate-500">Clé : {item.clientSubmissionId}</span>
+                      <span className="text-app-border-strong">·</span>
+                      <span className="font-mono text-[11px] text-app-muted-fg">Clé : {item.clientSubmissionId}</span>
                     </div>
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-semibold text-app-primary">
                       {item.report.identification.projectName}
                     </p>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-xs text-app-secondary">
                       Mis en file le {formatDateTimeFr(item.queuedAt)} · TEP {formatPercentFr(item.report.currentTep, 0)} / TEF{' '}
                       {formatPercentFr(item.report.currentTef, 0)} · Photos :{' '}
                       <span className="font-mono font-medium">
@@ -287,7 +291,7 @@ export const AgentSyncView: React.FC<Props> = ({ onEditReport }) => {
                           const draft = await reopenQueuedReportAsDraft(item.id);
                           if (draft) onEditReport(draft);
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 rounded-md hover:bg-slate-50 min-h-[40px]"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-app-primary bg-app-card border border-app-border-strong rounded-md hover:bg-app-muted min-h-[40px]"
                       >
                         <FileEdit className="w-3.5 h-3.5" />
                         Modifier
@@ -311,23 +315,23 @@ export const AgentSyncView: React.FC<Props> = ({ onEditReport }) => {
       </section>
 
       {/* Dedicated Photograph Upload Queue */}
-      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-            <Camera className="w-4 h-4 text-[#0F2544]" />
+      <section className="bg-app-card border border-app-border rounded-lg overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-app-border flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-app-primary flex items-center gap-2">
+            <Camera className="w-4 h-4 text-app-brand dark:text-app-accent" />
             <span>File d’attente des photographies ({photoQueue.length})</span>
           </h2>
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-app-muted-fg">
             {pendingPhotos.length} en attente / échec · {photoQueue.length - pendingPhotos.length} téléversée(s)
           </span>
         </div>
 
         {photoQueue.length === 0 ? (
-          <div className="p-6 text-center text-sm text-slate-500">
+          <div className="p-6 text-center text-sm text-app-muted-fg">
             Aucune photographie en file locale. Les photos prises dans la Section 4 sont immédiatement stockées dans IndexedDB avant téléversement.
           </div>
         ) : (
-          <div className="divide-y divide-slate-200">
+          <div className="divide-y divide-app-border">
             {photoQueue.map((photo) => (
               <div key={photo.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
@@ -335,12 +339,12 @@ export const AgentSyncView: React.FC<Props> = ({ onEditReport }) => {
                     src={photo.remoteUrl || photo.dataUrl}
                     alt={photo.caption || photo.fileName}
                     referrerPolicy="no-referrer"
-                    className="w-14 h-14 object-cover rounded border border-slate-200 shrink-0"
+                    className="w-14 h-14 object-cover rounded border border-app-border shrink-0"
                   />
                   <div className="min-w-0 space-y-0.5 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-slate-900 truncate max-w-[200px]">{photo.fileName}</span>
-                      <span className="font-mono text-slate-500">{Math.round(photo.sizeBytes / 1024)} Ko</span>
+                      <span className="font-semibold text-app-primary truncate max-w-[200px]">{photo.fileName}</span>
+                      <span className="font-mono text-app-muted-fg">{Math.round(photo.sizeBytes / 1024)} Ko</span>
                       <span
                         className={`font-semibold ${
                           photo.status === 'UPLOADED'
@@ -361,7 +365,7 @@ export const AgentSyncView: React.FC<Props> = ({ onEditReport }) => {
                           : 'En file IndexedDB'}
                       </span>
                     </div>
-                    <p className="text-slate-600 font-mono text-[11px]">
+                    <p className="text-app-secondary font-mono text-[11px]">
                       Fiche : {photo.reportId} · Tentatives : {photo.retryCount} · Empreinte : {photo.checksum.slice(0, 14)}
                     </p>
                     {photo.lastError && (
@@ -375,7 +379,7 @@ export const AgentSyncView: React.FC<Props> = ({ onEditReport }) => {
                     type="button"
                     disabled={!isOnline || isSyncing}
                     onClick={() => retrySinglePhoto(photo.id)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#0F2544] bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 min-h-[38px] shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-app-brand dark:text-app-accent bg-app-card border border-app-border-strong rounded-md hover:bg-app-muted disabled:opacity-50 min-h-[38px] shrink-0"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     Réessayer photo
@@ -388,23 +392,23 @@ export const AgentSyncView: React.FC<Props> = ({ onEditReport }) => {
       </section>
 
       {/* Sync Logs */}
-      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-200">
-          <h2 className="text-sm font-semibold text-slate-900">Journal de synchronisation</h2>
+      <section className="bg-app-card border border-app-border rounded-lg overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-app-border">
+          <h2 className="text-sm font-semibold text-app-primary">Journal de synchronisation</h2>
         </div>
         {allSyncLogs.length === 0 ? (
-          <div className="p-6 text-sm text-slate-500">Aucun événement de synchronisation enregistré.</div>
+          <div className="p-6 text-sm text-app-muted-fg">Aucun événement de synchronisation enregistré.</div>
         ) : (
-          <div className="divide-y divide-slate-200 text-xs">
+          <div className="divide-y divide-app-border text-xs">
             {allSyncLogs.slice(0, 15).map((log) => (
               <div key={log.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="space-y-0.5">
-                  <p className="font-medium text-slate-900">{log.summary}</p>
-                  <p className="text-slate-500 font-mono">
+                  <p className="font-medium text-app-primary">{log.summary}</p>
+                  <p className="text-app-muted-fg font-mono">
                     Confirmées : {log.syncedCount} · Conflits : {log.conflictCount} · Échecs : {log.failedCount}
                   </p>
                 </div>
-                <span className="font-mono text-slate-500">{formatDateTimeFr(log.createdAt)}</span>
+                <span className="font-mono text-app-muted-fg">{formatDateTimeFr(log.createdAt)}</span>
               </div>
             ))}
           </div>

@@ -49,6 +49,7 @@ import {
   formatSignedGapFr,
 } from '../../domain/formatters';
 import type { DashboardFilters, InfrastructureType, ReportPeriodicity, WorkStatus } from '../../types/domain';
+import { PageHeader } from '../common/PageHeader';
 import { WorkStatusText } from '../common/StatusBadge';
 import type { CoordinatorSection } from '../layout/CoordinatorLayout';
 
@@ -166,218 +167,120 @@ export const CoordinatorDashboard: React.FC<Props> = ({ onNavigate, onInspectPro
   };
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Tableau de bord national — Suivi-Évaluation PDL-145T
-          </h2>
-          <p className="text-sm text-slate-600 mt-0.5">
-            Consolidation dynamique du registre officiel des ouvrages et des fiches de collecte terrain.
-          </p>
-        </div>
+    <div className="ui-page">
+      <PageHeader
+        eyebrow="Coordonnateur"
+        title="Tableau de bord national — PDL-145T"
+        subtitle="Vue opérationnelle du registre officiel et des fiches terrain (données réelles)."
+        actions={
+          onNavigate ? (
+            <>
+              <button type="button" onClick={() => onNavigate('reviews')} className="ui-btn-primary">
+                <ClipboardCheck className="w-4 h-4" aria-hidden />
+                Valider les fiches ({metrics.pendingValidationReports})
+              </button>
+              <button type="button" onClick={() => onNavigate('reporting')} className="ui-btn-secondary">
+                Moteur de rapports
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden />
+              </button>
+            </>
+          ) : undefined
+        }
+      />
 
-        {onNavigate && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onNavigate('reviews')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F2544] rounded-md hover:bg-[#16325B] transition-colors"
-            >
-              <ClipboardCheck className="w-4 h-4" />
-              <span>Valider les fiches ({metrics.pendingValidationReports})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('reporting')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F2544] bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors"
-            >
-              <span>Moteur de rapports</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Multi-Criteria Filter Bar */}
-      <section
-        aria-label="Filtres analytiques"
-        className="bg-white border border-slate-200 rounded-lg p-4 space-y-3"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 uppercase tracking-wider">
-            <Filter className="w-3.5 h-3.5 text-[#1D4ED8]" />
-            <span>Filtres multi-critères</span>
-          </div>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={() => setFilters(INITIAL_FILTERS)}
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-900"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Réinitialiser les filtres
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
-          <div>
-            <label htmlFor="flt-province" className="block text-[11px] font-medium text-slate-600 mb-1">
-              Province
-            </label>
-            <select
-              id="flt-province"
-              value={filters.province}
-              onChange={(e) => handleProvinceChange(e.target.value)}
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md text-slate-900"
-            >
-              <option value="">Toutes ({provinces.length})</option>
-              {provinces.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="flt-territory" className="block text-[11px] font-medium text-slate-600 mb-1">
-              Territoire
-            </label>
-            <select
-              id="flt-territory"
-              value={filters.territory}
-              onChange={(e) => setFilters((prev) => ({ ...prev, territory: e.target.value }))}
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md text-slate-900"
-            >
-              <option value="">Tous ({territories.length})</option>
-              {territories.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="flt-agent" className="block text-[11px] font-medium text-slate-600 mb-1">
-              Agent de terrain
-            </label>
-            <select
-              id="flt-agent"
-              value={filters.agentId}
-              onChange={(e) => setFilters((prev) => ({ ...prev, agentId: e.target.value }))}
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md text-slate-900"
-            >
-              <option value="">Tous les agents</option>
-              {agents.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.fullName}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="flt-contractor" className="block text-[11px] font-medium text-slate-600 mb-1">
-              Entreprise (PME/ALE)
-            </label>
-            <select
-              id="flt-contractor"
-              value={filters.contractor}
-              onChange={(e) => setFilters((prev) => ({ ...prev, contractor: e.target.value }))}
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md text-slate-900"
-            >
-              <option value="">Toutes</option>
-              {contractors.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="flt-type" className="block text-[11px] font-medium text-slate-600 mb-1">
-              Type d’ouvrage
-            </label>
-            <select
-              id="flt-type"
-              value={filters.infrastructureType}
-              onChange={(e) => setFilters((prev) => ({ ...prev, infrastructureType: e.target.value }))}
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md text-slate-900"
-            >
-              <option value="">Tous les types</option>
-              {(Object.keys(INFRASTRUCTURE_TYPE_LABELS) as InfrastructureType[]).map((key) => (
-                <option key={key} value={key}>
-                  {INFRASTRUCTURE_TYPE_LABELS[key]}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="flt-status" className="block text-[11px] font-medium text-slate-600 mb-1">
-              Statut travaux
-            </label>
-            <select
-              id="flt-status"
-              value={filters.status}
-              onChange={(e) => setFilters((prev) => ({ ...prev, status: e.target.value }))}
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md text-slate-900"
-            >
-              <option value="">Tous les statuts</option>
-              {(Object.keys(WORK_STATUS_CONCISE) as WorkStatus[]).map((key) => (
-                <option key={key} value={key}>
-                  {WORK_STATUS_CONCISE[key]}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="flt-periodicity" className="block text-[11px] font-medium text-slate-600 mb-1">
-              Périodicité fiches
-            </label>
-            <select
-              id="flt-periodicity"
-              value={filters.periodicity}
-              onChange={(e) => setFilters((prev) => ({ ...prev, periodicity: e.target.value }))}
-              className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-md text-slate-900"
-            >
-              <option value="">Toutes</option>
-              {(Object.keys(PERIODICITY_LABELS) as ReportPeriodicity[]).map((key) => (
-                <option key={key} value={key}>
-                  {PERIODICITY_LABELS[key]}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </section>
-
-      {/* 12 Institutional KPI Cards */}
-      <section aria-label="Indicateurs clés de performance">
+      {/* Primary operational KPIs — answers "what needs attention now?" */}
+      <section aria-label="Indicateurs prioritaires">
+        <p className="ui-section-label mb-2">Priorités opérationnelles</p>
         <motion.div
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3.5"
+          className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3"
           variants={staggerFast}
           initial={reduced ? false : 'hidden'}
           animate="show"
         >
           <KpiCard
+            label="En attente validation"
+            value={formatIntegerFr(metrics.pendingValidationReports)}
+            subtext="Soumises / En vérif."
+            icon={Clock}
+            tone={metrics.pendingValidationReports > 0 ? 'amber' : 'neutral'}
+            onClick={() => onNavigate?.('reviews')}
+          />
+          <KpiCard
+            label="Contraintes critiques"
+            value={formatIntegerFr(metrics.criticalConstraintsCount)}
+            subtext={`${metrics.gapAlertProjects.length} écarts > 10 pts`}
+            icon={AlertTriangle}
+            tone={metrics.criticalConstraintsCount > 0 ? 'red' : 'neutral'}
+          />
+          <KpiCard
+            label="Ouvrages à l’arrêt"
+            value={formatIntegerFr(metrics.stoppedProjects)}
+            subtext="Intervention requise"
+            icon={AlertOctagon}
+            tone={metrics.stoppedProjects > 0 ? 'red' : 'neutral'}
+          />
+          <KpiCard
+            label="TEP moyen"
+            value={formatPercentFr(metrics.averageTep)}
+            subtext={`TEF ${formatPercentFr(metrics.averageTef)} · Écart ${formatSignedGapFr(
+              Math.round((metrics.averageTep - metrics.averageTef) * 10) / 10
+            )}`}
+            icon={TrendingUp}
+            tone="navy"
+          />
+          <KpiCard
             label="Ouvrages enregistrés"
             value={formatIntegerFr(metrics.totalProjects)}
-            subtext={`${metrics.byProvince.length} prov. · ${metrics.byTerritory.length} terr.`}
+            subtext={`${metrics.byProvince.length} prov. · ${metrics.assignedProjects} affectés`}
             icon={Building2}
             tone="navy"
             onClick={() => onNavigate?.('register')}
           />
           <KpiCard
+            label="Fiches soumises"
+            value={formatIntegerFr(metrics.submittedReports)}
+            subtext={`${metrics.validatedReports} val. · ${metrics.returnedReports} ret.`}
+            icon={FileText}
+            tone="blue"
+            onClick={() => onNavigate?.('reviews')}
+          />
+        </motion.div>
+      </section>
+
+      {/* Secondary status distribution */}
+      <section aria-label="Répartition des statuts travaux">
+        <p className="ui-section-label mb-2">Parc d’ouvrages</p>
+        <motion.div
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"
+          variants={staggerFast}
+          initial={reduced ? false : 'hidden'}
+          animate="show"
+        >
+          <KpiCard
+            label="Achevés"
+            value={formatIntegerFr(metrics.completedProjects)}
+            subtext="Statut achevé"
+            icon={CheckCircle2}
+            tone="green"
+          />
+          <KpiCard
+            label="En cours"
+            value={formatIntegerFr(metrics.inProgressProjects)}
+            subtext="Travaux actifs"
+            icon={PlayCircle}
+            tone="blue"
+          />
+          <KpiCard
+            label="Non démarrés"
+            value={formatIntegerFr(metrics.notStartedProjects)}
+            subtext="Ajournés / non démarrés"
+            icon={PauseCircle}
+            tone="neutral"
+          />
+          <KpiCard
             label="Agents actifs"
             value={formatIntegerFr(metrics.activeAgents)}
-            subtext={`${users.filter((u) => u.role === 'AGENT_TERRAIN').length} comptes agents`}
+            subtext={`${users.filter((u) => u.role === 'AGENT_TERRAIN').length} comptes`}
             icon={Users}
             tone="navy"
             onClick={() => onNavigate?.('agents')}
@@ -395,77 +298,177 @@ export const CoordinatorDashboard: React.FC<Props> = ({ onNavigate, onInspectPro
             onClick={() => onNavigate?.('assignments')}
           />
           <KpiCard
-            label="Fiches soumises"
-            value={formatIntegerFr(metrics.submittedReports)}
-            subtext={`${metrics.validatedReports} val. · ${metrics.returnedReports} ret.`}
-            icon={FileText}
-            tone="blue"
-            onClick={() => onNavigate?.('reviews')}
-          />
-          <KpiCard
-            label="En attente validation"
-            value={formatIntegerFr(metrics.pendingValidationReports)}
-            subtext="Soumises / En vérif."
-            icon={Clock}
-            tone={metrics.pendingValidationReports > 0 ? 'amber' : 'neutral'}
-            onClick={() => onNavigate?.('reviews')}
-          />
-          <KpiCard
-            label="Ouvrages achevés"
-            value={formatIntegerFr(metrics.completedProjects)}
-            subtext="Statut 1) Achevé"
-            icon={CheckCircle2}
-            tone="green"
-          />
-          <KpiCard
-            label="Ouvrages en cours"
-            value={formatIntegerFr(metrics.inProgressProjects)}
-            subtext="Statut 2) En cours"
-            icon={PlayCircle}
-            tone="blue"
-          />
-          <KpiCard
-            label="Ouvrages à l’arrêt"
-            value={formatIntegerFr(metrics.stoppedProjects)}
-            subtext="Statut 3) À l’arrêt"
-            icon={AlertOctagon}
-            tone={metrics.stoppedProjects > 0 ? 'red' : 'neutral'}
-          />
-          <KpiCard
-            label="Non démarrés"
-            value={formatIntegerFr(metrics.notStartedProjects)}
-            subtext="Statut 4) Ajourné"
-            icon={PauseCircle}
-            tone="neutral"
-          />
-          <KpiCard
-            label="TEP moyen"
-            value={formatPercentFr(metrics.averageTep)}
-            subtext="Exécution physique"
-            icon={TrendingUp}
-            tone="navy"
-          />
-          <KpiCard
             label="TEF moyen"
             value={formatPercentFr(metrics.averageTef)}
-            subtext={`Écart : ${formatSignedGapFr(Math.round((metrics.averageTep - metrics.averageTef) * 10) / 10)}`}
+            subtext="Exécution financière"
             icon={TrendingUp}
             tone="blue"
-          />
-          <KpiCard
-            label="Contraintes critiques"
-            value={formatIntegerFr(metrics.criticalConstraintsCount)}
-            subtext={`${metrics.gapAlertProjects.length} écarts > 10 pts`}
-            icon={AlertTriangle}
-            tone={metrics.criticalConstraintsCount > 0 ? 'red' : 'neutral'}
           />
         </motion.div>
       </section>
 
+      {/* Filters after KPIs — progressive disclosure */}
+      <details className="ui-card group" open={hasActiveFilters || undefined}>
+        <summary className="ui-card-pad cursor-pointer list-none flex items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2 text-xs font-semibold text-app-secondary uppercase tracking-wider">
+            <Filter className="w-3.5 h-3.5 text-app-accent" aria-hidden />
+            Filtres multi-critères
+            {hasActiveFilters ? (
+              <span className="ui-chip ui-chip-info normal-case tracking-normal">Actifs</span>
+            ) : (
+              <span className="font-normal normal-case tracking-normal text-app-muted-fg">
+                Affiner la vue
+              </span>
+            )}
+          </span>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                setFilters(INITIAL_FILTERS);
+              }}
+              className="ui-btn-ghost !min-h-0 !py-1 text-app-accent"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden />
+              Réinitialiser
+            </button>
+          )}
+        </summary>
+        <div className="px-4 sm:px-5 pb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3 border-t border-app-border pt-3">
+          <div>
+            <label htmlFor="flt-province" className="ui-label">
+              Province
+            </label>
+            <select
+              id="flt-province"
+              value={filters.province}
+              onChange={(e) => handleProvinceChange(e.target.value)}
+              className="ui-select text-xs"
+            >
+              <option value="">Toutes ({provinces.length})</option>
+              {provinces.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="flt-territory" className="ui-label">
+              Territoire
+            </label>
+            <select
+              id="flt-territory"
+              value={filters.territory}
+              onChange={(e) => setFilters((prev) => ({ ...prev, territory: e.target.value }))}
+              className="ui-select text-xs"
+            >
+              <option value="">Tous ({territories.length})</option>
+              {territories.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="flt-agent" className="ui-label">
+              Agent de terrain
+            </label>
+            <select
+              id="flt-agent"
+              value={filters.agentId}
+              onChange={(e) => setFilters((prev) => ({ ...prev, agentId: e.target.value }))}
+              className="ui-select text-xs"
+            >
+              <option value="">Tous les agents</option>
+              {agents.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.fullName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="flt-contractor" className="ui-label">
+              Entreprise (PME/ALE)
+            </label>
+            <select
+              id="flt-contractor"
+              value={filters.contractor}
+              onChange={(e) => setFilters((prev) => ({ ...prev, contractor: e.target.value }))}
+              className="ui-select text-xs"
+            >
+              <option value="">Toutes</option>
+              {contractors.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="flt-type" className="ui-label">
+              Type d’ouvrage
+            </label>
+            <select
+              id="flt-type"
+              value={filters.infrastructureType}
+              onChange={(e) => setFilters((prev) => ({ ...prev, infrastructureType: e.target.value }))}
+              className="ui-select text-xs"
+            >
+              <option value="">Tous les types</option>
+              {(Object.keys(INFRASTRUCTURE_TYPE_LABELS) as InfrastructureType[]).map((key) => (
+                <option key={key} value={key}>
+                  {INFRASTRUCTURE_TYPE_LABELS[key]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="flt-status" className="ui-label">
+              Statut travaux
+            </label>
+            <select
+              id="flt-status"
+              value={filters.status}
+              onChange={(e) => setFilters((prev) => ({ ...prev, status: e.target.value }))}
+              className="ui-select text-xs"
+            >
+              <option value="">Tous les statuts</option>
+              {(Object.keys(WORK_STATUS_CONCISE) as WorkStatus[]).map((key) => (
+                <option key={key} value={key}>
+                  {WORK_STATUS_CONCISE[key]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="flt-periodicity" className="ui-label">
+              Périodicité fiches
+            </label>
+            <select
+              id="flt-periodicity"
+              value={filters.periodicity}
+              onChange={(e) => setFilters((prev) => ({ ...prev, periodicity: e.target.value }))}
+              className="ui-select text-xs"
+            >
+              <option value="">Toutes</option>
+              {(Object.keys(PERIODICITY_LABELS) as ReportPeriodicity[]).map((key) => (
+                <option key={key} value={key}>
+                  {PERIODICITY_LABELS[key]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </details>
+
       {/* Primary Charts Row */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* BarChart: TEP vs TEF and count by Province */}
-        <section className="xl:col-span-2 bg-white border border-slate-200 rounded-lg p-5">
+        <section className="xl:col-span-2 ui-card p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <h3 className="text-sm font-bold text-slate-900">
@@ -541,7 +544,7 @@ export const CoordinatorDashboard: React.FC<Props> = ({ onNavigate, onInspectPro
         </section>
 
         {/* PieChart: Status Distribution */}
-        <section className="bg-white border border-slate-200 rounded-lg p-5 flex flex-col">
+        <section className="ui-card p-5 flex flex-col">
           <div className="mb-4">
             <h3 className="text-sm font-bold text-slate-900">
               Répartition des ouvrages par statut
@@ -611,7 +614,7 @@ export const CoordinatorDashboard: React.FC<Props> = ({ onNavigate, onInspectPro
 
       {/* Secondary Charts Row: Reports by Agent & Reports by Period */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="bg-white border border-slate-200 rounded-lg p-5">
+        <section className="ui-card p-5">
           <div className="mb-4">
             <h3 className="text-sm font-bold text-slate-900">
               Fiches terrain par agent enquêteur
@@ -677,7 +680,7 @@ export const CoordinatorDashboard: React.FC<Props> = ({ onNavigate, onInspectPro
           )}
         </section>
 
-        <section className="bg-white border border-slate-200 rounded-lg p-5">
+        <section className="ui-card p-5">
           <div className="mb-4">
             <h3 className="text-sm font-bold text-slate-900">
               Volume de fiches terrain par période (mois)
@@ -731,7 +734,7 @@ export const CoordinatorDashboard: React.FC<Props> = ({ onNavigate, onInspectPro
       </div>
 
       {/* Monthly Evolution of TEP & TEF Rates by Province (Recharts LineChart) */}
-      <section className="bg-white border border-slate-200 rounded-lg p-5">
+      <section className="ui-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 className="text-sm font-bold text-slate-900">
@@ -821,7 +824,7 @@ export const CoordinatorDashboard: React.FC<Props> = ({ onNavigate, onInspectPro
       {/* Operational Alerts Row: TEP/TEF > 10% and Unresolved Constraints */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Gap > 10% Alert Table */}
-        <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <section className="ui-card overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
@@ -893,7 +896,7 @@ export const CoordinatorDashboard: React.FC<Props> = ({ onNavigate, onInspectPro
         </section>
 
         {/* Unresolved Constraints Table */}
-        <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <section className="ui-card overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <AlertOctagon className="w-4 h-4 text-red-600 shrink-0" />
@@ -967,7 +970,7 @@ export const CoordinatorDashboard: React.FC<Props> = ({ onNavigate, onInspectPro
       </div>
 
       {/* Territorial Coverage Breakdown Table */}
-      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+      <section className="ui-card overflow-hidden">
         <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
           <div>
             <h3 className="text-sm font-bold text-slate-900">
@@ -1047,37 +1050,35 @@ interface KpiCardProps {
 const KpiCard: React.FC<KpiCardProps> = ({ label, value, subtext, icon: Icon, tone, onClick }) => {
   const iconColor =
     tone === 'navy'
-      ? 'text-[#0F2544]'
+      ? 'text-app-brand'
       : tone === 'blue'
-      ? 'text-blue-700'
+      ? 'text-app-accent'
       : tone === 'green'
-      ? 'text-emerald-700'
+      ? 'text-app-success'
       : tone === 'amber'
-      ? 'text-amber-600'
+      ? 'text-app-warning'
       : tone === 'red'
-      ? 'text-red-600'
-      : 'text-slate-500';
+      ? 'text-app-error'
+      : 'text-app-muted-fg';
 
   const valueColor =
     tone === 'red'
-      ? 'text-red-700'
+      ? 'text-app-error'
       : tone === 'amber'
-      ? 'text-amber-700'
+      ? 'text-app-warning'
       : tone === 'green'
-      ? 'text-emerald-800'
-      : 'text-slate-900';
+      ? 'text-app-success'
+      : 'text-app-primary';
 
   const inner = (
     <>
       <div className="flex items-start justify-between gap-2 w-full">
-        <span className="text-[11px] font-semibold text-slate-600 leading-tight">{label}</span>
-        <Icon className={`w-4 h-4 shrink-0 ${iconColor}`} />
+        <span className="ui-kpi-label leading-tight">{label}</span>
+        <Icon className={`w-4 h-4 shrink-0 ${iconColor}`} aria-hidden />
       </div>
       <div className="w-full">
-        <div className={`text-xl font-bold font-mono tabular-nums leading-tight ${valueColor}`}>
-          {value}
-        </div>
-        <div className="text-[11px] text-slate-500 mt-1 truncate">{subtext}</div>
+        <div className={`ui-kpi-value text-xl ${valueColor}`}>{value}</div>
+        <div className="ui-kpi-meta truncate">{subtext}</div>
       </div>
     </>
   );
@@ -1090,7 +1091,7 @@ const KpiCard: React.FC<KpiCardProps> = ({ label, value, subtext, icon: Icon, to
         onClick={onClick}
         whileHover={{ y: -2 }}
         whileTap={{ scale: 0.98 }}
-        className="text-left bg-white border border-slate-200 rounded-lg p-3.5 flex flex-col justify-between gap-2 hover:border-blue-300 transition-colors cursor-pointer interactive-lift"
+        className="ui-kpi ui-kpi-clickable"
       >
         {inner}
       </motion.button>
@@ -1098,10 +1099,7 @@ const KpiCard: React.FC<KpiCardProps> = ({ label, value, subtext, icon: Icon, to
   }
 
   return (
-    <motion.div
-      variants={fadeUp}
-      className="bg-white border border-slate-200 rounded-lg p-3.5 flex flex-col justify-between gap-2"
-    >
+    <motion.div variants={fadeUp} className="ui-kpi">
       {inner}
     </motion.div>
   );
@@ -1110,7 +1108,7 @@ const KpiCard: React.FC<KpiCardProps> = ({ label, value, subtext, icon: Icon, to
 const EmptyChartNotice: React.FC<{ message?: string }> = ({
   message = 'Aucune donnée disponible pour les filtres appliqués.',
 }) => (
-  <div className="h-56 flex items-center justify-center border border-dashed border-slate-200 rounded-md text-xs text-slate-500">
+  <div className="h-56 flex items-center justify-center border border-dashed border-app-border rounded-md text-xs text-app-muted-fg">
     {message}
   </div>
 );

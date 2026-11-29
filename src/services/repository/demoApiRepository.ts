@@ -11,12 +11,14 @@ import type {
 } from '../../types/domain';
 import type {
   BootstrapPayload,
+  ChangeOwnPasswordInput,
   CreateAgentInput,
   CreateAssignmentsInput,
   DataRepository,
   ReviewReportResult,
   SubmitReportResult,
   UpdateAgentInput,
+  UpdateOwnProfileInput,
   UploadPhotoInput,
   UploadPhotoResult,
 } from './types';
@@ -235,6 +237,43 @@ export async function loginWithDemoAdapter(
     throw new Error(data.error || 'Échec de connexion à l’adaptateur démo.');
   }
   return { token: data.token, user: data.user };
+}
+
+export async function updateDemoAccountProfile(
+  token: string,
+  input: UpdateOwnProfileInput
+): Promise<UserProfile> {
+  const res = await fetch('/api/demo/account/profile', {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || 'Échec de la mise à jour du profil.');
+  }
+  return data.user as UserProfile;
+}
+
+export async function changeDemoAccountPassword(
+  token: string,
+  input: ChangeOwnPasswordInput
+): Promise<void> {
+  const res = await fetch('/api/demo/account/password', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || 'Échec du changement de mot de passe.');
+  }
 }
 
 export type DemoSessionVerificationResult =

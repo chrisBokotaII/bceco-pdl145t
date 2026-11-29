@@ -8,5 +8,9 @@ coverage/
 *.log
 .env*
 !.env.example
+.staging-e2e-artifacts/
 .aistudio/
 .vercel/
+
+.vercel
+.env*

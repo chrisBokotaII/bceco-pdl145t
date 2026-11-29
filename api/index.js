@@ -4,11 +4,15 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __copyProps = (to, from, except, desc) => {
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc2) => {
   if (from && typeof from === "object" || typeof from === "function") {
     for (let key of __getOwnPropNames(from))
       if (!__hasOwnProp.call(to, key) && key !== except)
-        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc2 = __getOwnPropDesc(from, key)) || desc2.enumerable });
   }
   return to;
 };
@@ -21,12 +25,15 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
+// vercel-api.cts
+var import_dotenv = require("dotenv");
+
 // server.ts
-var import_node_crypto = __toESM(require("node:crypto"), 1);
+var import_node_crypto4 = __toESM(require("node:crypto"), 1);
 var import_node_fs = __toESM(require("node:fs"), 1);
 var import_node_path = __toESM(require("node:path"), 1);
 var import_node_url = require("node:url");
-var import_express = __toESM(require("express"), 1);
+var import_express2 = __toESM(require("express"), 1);
 
 // src/domain/businessRules.ts
 var XLSX = __toESM(require("xlsx"), 1);
@@ -238,12 +245,21 @@ function formatReceptionCell(rec) {
   const resPart = rec.reserves ? ` \xB7 R\xE9serves: ${rec.reserves}` : "";
   return `${rec.status}${datePart}${pvPart}${resPart}`;
 }
+function secureRandomBytes(length) {
+  const bytes = new Uint8Array(length);
+  if (typeof globalThis.crypto?.getRandomValues === "function") {
+    globalThis.crypto.getRandomValues(bytes);
+    return bytes;
+  }
+  for (let i = 0; i < length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  return bytes;
+}
 function generateUniqueId(prefix) {
   const now = /* @__PURE__ */ new Date();
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, "0");
   const d = String(now.getDate()).padStart(2, "0");
-  const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
+  const rand = Array.from(secureRandomBytes(6), (b) => b.toString(16).padStart(2, "0")).join("").slice(0, 10).toUpperCase();
   return `${prefix}-${y}${m}${d}-${rand}`;
 }
 function todayIsoDate() {
@@ -486,7 +502,7 @@ function buildDemoPhotos(opts) {
   });
 }
 function createDemoDataset() {
-  const users = [
+  const users2 = [
     {
       id: "USR-COORD-DEMO",
       email: "coordinateur.demo@pd145t.test",
@@ -1530,7 +1546,7 @@ function createDemoDataset() {
       agents: ["USR-AGENT-3"]
     }
   ];
-  const projects = specs.map((s) => {
+  const projects2 = specs.map((s) => {
     const padded = String(s.num).padStart(3, "0");
     return {
       id: `PRJ-DEMO-${padded}`,
@@ -1573,12 +1589,12 @@ function createDemoDataset() {
       updatedAt: "2026-11-12T10:00:00Z"
     };
   });
-  const assignments = [];
+  const assignments2 = [];
   let affIndex = 1;
-  for (const p of projects) {
+  for (const p of projects2) {
     for (const agentId of p.assignedAgentIds) {
-      const agent = users.find((u) => u.id === agentId);
-      assignments.push({
+      const agent = users2.find((u) => u.id === agentId);
+      assignments2.push({
         id: `AFF-DEMO-${String(affIndex++).padStart(3, "0")}`,
         agentId: agent.id,
         agentName: agent.fullName,
@@ -1597,14 +1613,14 @@ function createDemoDataset() {
       });
     }
   }
-  assignments.push(
+  assignments2.push(
     {
       id: `AFF-DEMO-${String(affIndex++).padStart(3, "0")}`,
       agentId: "USR-AGENT-1",
       agentName: "Patrice Kalumba (D\xE9mo)",
       projectId: "PRJ-DEMO-005",
       projectMatrixNumber: "DEMO-005",
-      projectName: projects[4].projectName,
+      projectName: projects2[4].projectName,
       startDate: "2026-04-01",
       endDate: "2026-07-31",
       status: "REAFFECTEE",
@@ -1622,7 +1638,7 @@ function createDemoDataset() {
       agentName: "Chantal Mwamba (D\xE9mo)",
       projectId: "PRJ-DEMO-013",
       projectMatrixNumber: "DEMO-013",
-      projectName: projects[12].projectName,
+      projectName: projects2[12].projectName,
       startDate: "2026-03-15",
       endDate: "2026-09-20",
       status: "TERMINEE",
@@ -1642,7 +1658,7 @@ function createDemoDataset() {
     const month = opts.month ?? (opts.periodicity === "MENSUEL" ? opts.collectionDate.slice(0, 7) : "");
     const periodKey = computePeriodKey(opts.periodicity, opts.collectionDate, weekNumber, month);
     const gap = calculateTepTefGap(opts.currTep, opts.currTef);
-    const assignment = assignments.find((a) => a.projectId === opts.project.id && a.agentId === opts.agent.id);
+    const assignment = assignments2.find((a) => a.projectId === opts.project.id && a.agentId === opts.agent.id);
     const createdAt = `${opts.collectionDate}T09:15:00Z`;
     const submittedAt = opts.status !== "BROUILLON" ? `${opts.collectionDate}T14:30:00Z` : void 0;
     const validatedAt = opts.status === "VALIDE" ? `${opts.collectionDate}T17:45:00Z` : void 0;
@@ -1782,9 +1798,9 @@ function createDemoDataset() {
       isDemoData: true
     };
   }
-  const agent1 = users[1];
-  const agent2 = users[2];
-  const agent3 = users[3];
+  const agent1 = users2[1];
+  const agent2 = users2[2];
+  const agent3 = users2[3];
   const sepSpecs = [
     [0, agent1, 86, 94, 82, 90, "Pose des derni\xE8res menuiseries m\xE9talliques et premi\xE8re couche de peinture."],
     [1, agent1, 60, 70, 48, 52, "Ach\xE8vement de la toiture et d\xE9marrage de l\u2019enduit int\xE9rieur maternit\xE9."],
@@ -1804,7 +1820,7 @@ function createDemoDataset() {
   for (const [idx, ag, pTep, cTep, pTef, cTef, works] of sepSpecs) {
     reports.push(
       makeReport({
-        project: projects[idx],
+        project: projects2[idx],
         agent: ag,
         periodicity: "MENSUEL",
         collectionDate: "2026-09-25",
@@ -1813,7 +1829,7 @@ function createDemoDataset() {
         currTep: cTep,
         prevTef: pTef,
         currTef: cTef,
-        workStatus: cTep >= 100 ? "ACHEVE" : projects[idx].currentStatus === "A_L_ARRET" ? "A_L_ARRET" : "EN_COURS",
+        workStatus: cTep >= 100 ? "ACHEVE" : projects2[idx].currentStatus === "A_L_ARRET" ? "A_L_ARRET" : "EN_COURS",
         works,
         skilled: 8,
         laborers: 16,
@@ -1823,10 +1839,10 @@ function createDemoDataset() {
     );
   }
   const pendingNovRealizationByIdx = /* @__PURE__ */ new Map([
-    [1, projects[1].latestPeriodRealization],
-    [4, projects[4].latestPeriodRealization],
-    [16, projects[16].latestPeriodRealization],
-    [21, projects[21].latestPeriodRealization]
+    [1, projects2[1].latestPeriodRealization],
+    [4, projects2[4].latestPeriodRealization],
+    [16, projects2[16].latestPeriodRealization],
+    [21, projects2[21].latestPeriodRealization]
   ]);
   const octValidatedIndices = [
     [0, agent1],
@@ -1843,7 +1859,7 @@ function createDemoDataset() {
     [23, agent3]
   ];
   for (const [idx, ag] of octValidatedIndices) {
-    const prj = projects[idx];
+    const prj = projects2[idx];
     const prevSep = reports.find((rep) => rep.projectId === prj.id && rep.status === "VALIDE");
     const r = makeReport({
       project: prj,
@@ -1896,7 +1912,7 @@ function createDemoDataset() {
     }
     reports.push(r);
   }
-  for (const prj of projects) {
+  for (const prj of projects2) {
     const latestValidated = reports.filter((rep) => rep.projectId === prj.id && rep.status === "VALIDE").sort((a, b) => b.collectionDate.localeCompare(a.collectionDate))[0];
     if (latestValidated) {
       prj.currentStatus = latestValidated.progress.workStatus;
@@ -1909,7 +1925,7 @@ function createDemoDataset() {
     }
   }
   const rMim1 = makeReport({
-    project: projects[1],
+    project: projects2[1],
     agent: agent1,
     periodicity: "HEBDOMADAIRE",
     collectionDate: "2026-11-12",
@@ -1919,7 +1935,7 @@ function createDemoDataset() {
     prevTef: 52,
     currTef: 58,
     workStatus: "EN_COURS",
-    works: pendingNovRealizationByIdx.get(1) ?? projects[1].latestPeriodRealization,
+    works: pendingNovRealizationByIdx.get(1) ?? projects2[1].latestPeriodRealization,
     skilled: 9,
     laborers: 14,
     engineer: true,
@@ -1928,7 +1944,7 @@ function createDemoDataset() {
   reports.push(rMim1);
   reports.push(
     makeReport({
-      project: projects[1],
+      project: projects2[1],
       agent: agent1,
       periodicity: "HEBDOMADAIRE",
       collectionDate: "2026-11-13",
@@ -1947,7 +1963,7 @@ function createDemoDataset() {
     })
   );
   const rMokamboReturned = makeReport({
-    project: projects[3],
+    project: projects2[3],
     agent: agent1,
     periodicity: "HEBDOMADAIRE",
     collectionDate: "2026-11-10",
@@ -1968,7 +1984,7 @@ function createDemoDataset() {
   reports.push(rMokamboReturned);
   reports.push(
     makeReport({
-      project: projects[16],
+      project: projects2[16],
       agent: agent1,
       periodicity: "HEBDOMADAIRE",
       collectionDate: "2026-11-14",
@@ -1978,7 +1994,7 @@ function createDemoDataset() {
       prevTef: 40,
       currTef: 45,
       workStatus: "EN_COURS",
-      works: pendingNovRealizationByIdx.get(16) ?? projects[16].latestPeriodRealization,
+      works: pendingNovRealizationByIdx.get(16) ?? projects2[16].latestPeriodRealization,
       skilled: 7,
       laborers: 15,
       engineer: true,
@@ -1987,7 +2003,7 @@ function createDemoDataset() {
   );
   reports.push(
     makeReport({
-      project: projects[4],
+      project: projects2[4],
       agent: agent2,
       periodicity: "HEBDOMADAIRE",
       collectionDate: "2026-11-14",
@@ -1997,7 +2013,7 @@ function createDemoDataset() {
       prevTef: 32,
       currTef: 40,
       workStatus: "EN_COURS",
-      works: pendingNovRealizationByIdx.get(4) ?? projects[4].latestPeriodRealization,
+      works: pendingNovRealizationByIdx.get(4) ?? projects2[4].latestPeriodRealization,
       skilled: 6,
       laborers: 12,
       engineer: true,
@@ -2006,7 +2022,7 @@ function createDemoDataset() {
   );
   reports.push(
     makeReport({
-      project: projects[5],
+      project: projects2[5],
       agent: agent2,
       periodicity: "HEBDOMADAIRE",
       collectionDate: "2026-11-11",
@@ -2026,7 +2042,7 @@ function createDemoDataset() {
   );
   reports.push(
     makeReport({
-      project: projects[10],
+      project: projects2[10],
       agent: agent2,
       periodicity: "JOURNALIER",
       collectionDate: "2026-11-15",
@@ -2045,7 +2061,7 @@ function createDemoDataset() {
   );
   reports.push(
     makeReport({
-      project: projects[21],
+      project: projects2[21],
       agent: agent3,
       periodicity: "HEBDOMADAIRE",
       collectionDate: "2026-11-15",
@@ -2055,7 +2071,7 @@ function createDemoDataset() {
       prevTef: 68,
       currTef: 72,
       workStatus: "EN_COURS",
-      works: pendingNovRealizationByIdx.get(21) ?? projects[21].latestPeriodRealization,
+      works: pendingNovRealizationByIdx.get(21) ?? projects2[21].latestPeriodRealization,
       skilled: 5,
       laborers: 10,
       engineer: true,
@@ -2070,9 +2086,9 @@ function createDemoDataset() {
   const sepAvgTef = Math.round(
     sepValidatedReports.reduce((acc, r) => acc + r.currentTef, 0) / Math.max(1, sepValidatedReports.length) * 10
   ) / 10;
-  const octConsolidatedAvgTep = Math.round(projects.reduce((acc, p) => acc + p.currentTep, 0) / projects.length * 10) / 10;
-  const octConsolidatedAvgTef = Math.round(projects.reduce((acc, p) => acc + p.currentTef, 0) / projects.length * 10) / 10;
-  const generatedReports = [
+  const octConsolidatedAvgTep = Math.round(projects2.reduce((acc, p) => acc + p.currentTep, 0) / projects2.length * 10) / 10;
+  const octConsolidatedAvgTef = Math.round(projects2.reduce((acc, p) => acc + p.currentTef, 0) / projects2.length * 10) / 10;
+  const generatedReports2 = [
     {
       id: "RPT-GEN-2026-001",
       title: "Rapport Mensuel Consolid\xE9 \u2014 Septembre 2026 (Donn\xE9es D\xE9mo)",
@@ -2083,7 +2099,7 @@ function createDemoDataset() {
       filtersSummary: "Toutes provinces \xB7 Fiches valid\xE9es septembre 2026",
       generatedBy: "USR-COORD-DEMO",
       generatedByName: "Jean-Baptiste Mukendi (D\xE9mo)",
-      projectCount: projects.length,
+      projectCount: projects2.length,
       reportCount: sepValidatedReports.length,
       averageTep: sepAvgTep,
       averageTef: sepAvgTef,
@@ -2100,7 +2116,7 @@ function createDemoDataset() {
       filtersSummary: "Grand Katanga & Extension Nationale \u2014 Situation consolid\xE9e",
       generatedBy: "USR-COORD-DEMO",
       generatedByName: "Jean-Baptiste Mukendi (D\xE9mo)",
-      projectCount: projects.length,
+      projectCount: projects2.length,
       reportCount: allValidatedReports.length,
       averageTep: octConsolidatedAvgTep,
       averageTef: octConsolidatedAvgTef,
@@ -2108,7 +2124,7 @@ function createDemoDataset() {
       createdAt: "2026-11-01T10:30:00Z"
     }
   ];
-  const syncLogs = [
+  const syncLogs2 = [
     {
       id: "SYNC-DEMO-001",
       userId: "USR-AGENT-1",
@@ -2128,7 +2144,7 @@ function createDemoDataset() {
       createdAt: "2026-11-15T12:05:00Z"
     }
   ];
-  const auditLogs = [
+  const auditLogs2 = [
     {
       id: "AUD-DEMO-001",
       actorId: "USR-COORD-DEMO",
@@ -2137,7 +2153,7 @@ function createDemoDataset() {
       action: "INITIALISATION_DEMO",
       entityType: "SYSTEME",
       entityId: "REGISTRE-DEMO-2026",
-      details: `Chargement du jeu de donn\xE9es fictives de d\xE9monstration (${projects.length} ouvrages, 3 agents, ${reports.length} fiches).`,
+      details: `Chargement du jeu de donn\xE9es fictives de d\xE9monstration (${projects2.length} ouvrages, 3 agents, ${reports.length} fiches).`,
       createdAt: "2026-08-01T08:00:00Z"
     },
     {
@@ -2175,13 +2191,13 @@ function createDemoDataset() {
     }
   ];
   return {
-    users,
-    projects,
-    assignments,
+    users: users2,
+    projects: projects2,
+    assignments: assignments2,
     reports,
-    generatedReports,
-    syncLogs,
-    auditLogs
+    generatedReports: generatedReports2,
+    syncLogs: syncLogs2,
+    auditLogs: auditLogs2
   };
 }
 
@@ -3522,8 +3538,8 @@ function buildConsolidatedExcelBuffer(ctx) {
   const matrixRows = model.rows.map((row) => {
     const base = consolidatedRowToMatrix21(row);
     const projReports = ctx.reports?.filter((r) => r.projectId === row.projectId) ?? [];
-    const photos = projReports.flatMap((r) => r.receptions?.photos || []);
-    const photoSummary = photos.length > 0 ? photos.map((p, i) => `[Photo ${i + 1}: ${p.fileName}] (${p.dataUrl ? "Miniature base64 dispo" : "Lien absent"})`).join(" ; ") : "Aucune photo jointe";
+    const photos2 = projReports.flatMap((r) => r.receptions?.photos || []);
+    const photoSummary = photos2.length > 0 ? photos2.map((p, i) => `[Photo ${i + 1}: ${p.fileName}] (${p.dataUrl ? "Miniature base64 dispo" : "Lien absent"})`).join(" ; ") : "Aucune photo jointe";
     return [...base, photoSummary];
   });
   const totalRow = buildMatrixTotalRow(model);
@@ -3780,7 +3796,10 @@ function buildConsolidatedExcelBuffer(ctx) {
   };
 }
 function escapeCsvCell(val) {
-  const str = String(val ?? "");
+  let str = String(val ?? "");
+  if (/^[=+@\t\r]/.test(str) || /^-[^0-9.]/.test(str)) {
+    str = `'${str}`;
+  }
   if (str.includes(";") || str.includes('"') || str.includes("\n") || str.includes("\r")) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -4955,9 +4974,2439 @@ Actions requises: ${report.constraints.urgentActionsRequired || "\u2014"}`
   };
 }
 
+// src/server/pgApi.ts
+var import_node_crypto3 = __toESM(require("node:crypto"), 1);
+var import_express = __toESM(require("express"), 1);
+var import_drizzle_orm4 = require("drizzle-orm");
+
+// src/db/client.ts
+var import_serverless = require("@neondatabase/serverless");
+var import_neon_http = require("drizzle-orm/neon-http");
+var import_drizzle_orm = require("drizzle-orm");
+
+// src/db/schema.ts
+var schema_exports = {};
+__export(schema_exports, {
+  assignments: () => assignments,
+  auditLogs: () => auditLogs,
+  fieldReports: () => fieldReports,
+  generatedReports: () => generatedReports,
+  photos: () => photos,
+  projects: () => projects,
+  sessions: () => sessions,
+  syncLogs: () => syncLogs,
+  users: () => users
+});
+var import_pg_core = require("drizzle-orm/pg-core");
+var users = (0, import_pg_core.pgTable)(
+  "users",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    email: (0, import_pg_core.text)("email").notNull(),
+    fullName: (0, import_pg_core.text)("full_name").notNull(),
+    role: (0, import_pg_core.text)("role").notNull(),
+    phone: (0, import_pg_core.text)("phone").notNull().default(""),
+    functionTitle: (0, import_pg_core.text)("function_title").notNull().default(""),
+    provinceScope: (0, import_pg_core.text)("province_scope").notNull().default(""),
+    avatarUrl: (0, import_pg_core.text)("avatar_url"),
+    passwordHash: (0, import_pg_core.text)("password_hash").notNull(),
+    isActive: (0, import_pg_core.boolean)("is_active").notNull().default(true),
+    isDemoData: (0, import_pg_core.boolean)("is_demo_data").notNull().default(false),
+    createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: (0, import_pg_core.timestamp)("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    (0, import_pg_core.uniqueIndex)("users_email_uidx").on(t.email),
+    (0, import_pg_core.index)("users_role_idx").on(t.role),
+    (0, import_pg_core.index)("users_demo_idx").on(t.isDemoData)
+  ]
+);
+var sessions = (0, import_pg_core.pgTable)(
+  "sessions",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    userId: (0, import_pg_core.text)("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: (0, import_pg_core.text)("token_hash").notNull(),
+    expiresAt: (0, import_pg_core.timestamp)("expires_at", { withTimezone: true }).notNull(),
+    createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    (0, import_pg_core.uniqueIndex)("sessions_token_hash_uidx").on(t.tokenHash),
+    (0, import_pg_core.index)("sessions_user_idx").on(t.userId),
+    (0, import_pg_core.index)("sessions_expires_idx").on(t.expiresAt)
+  ]
+);
+var projects = (0, import_pg_core.pgTable)(
+  "projects",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    matrixNumber: (0, import_pg_core.text)("matrix_number").notNull(),
+    contractor: (0, import_pg_core.text)("contractor").notNull(),
+    province: (0, import_pg_core.text)("province").notNull(),
+    territory: (0, import_pg_core.text)("territory").notNull(),
+    infrastructureType: (0, import_pg_core.text)("infrastructure_type").notNull(),
+    projectName: (0, import_pg_core.text)("project_name").notNull(),
+    sectorChiefdom: (0, import_pg_core.text)("sector_chiefdom").notNull(),
+    locality: (0, import_pg_core.text)("locality").notNull().default(""),
+    contractStatus: (0, import_pg_core.text)("contract_status").notNull(),
+    startDate: (0, import_pg_core.text)("start_date").notNull(),
+    definitiveReceptionDeadline: (0, import_pg_core.text)("definitive_reception_deadline").notNull(),
+    referenceLat: (0, import_pg_core.real)("reference_lat").notNull().default(0),
+    referenceLng: (0, import_pg_core.real)("reference_lng").notNull().default(0),
+    baselineDate: (0, import_pg_core.text)("baseline_date").notNull().default(""),
+    baselineStatus: (0, import_pg_core.text)("baseline_status").notNull(),
+    baselineTep: (0, import_pg_core.numeric)("baseline_tep", { precision: 6, scale: 2 }).notNull().default("0"),
+    baselineTef: (0, import_pg_core.numeric)("baseline_tef", { precision: 6, scale: 2 }).notNull().default("0"),
+    currentStatus: (0, import_pg_core.text)("current_status").notNull(),
+    latestPeriodRealization: (0, import_pg_core.text)("latest_period_realization").notNull().default(""),
+    latestExecutionStages: (0, import_pg_core.jsonb)("latest_execution_stages").notNull().$type().default([]),
+    currentTep: (0, import_pg_core.numeric)("current_tep", { precision: 6, scale: 2 }).notNull().default("0"),
+    currentTef: (0, import_pg_core.numeric)("current_tef", { precision: 6, scale: 2 }).notNull().default("0"),
+    currentGap: (0, import_pg_core.numeric)("current_gap", { precision: 6, scale: 2 }).notNull().default("0"),
+    latestConstraintsSummary: (0, import_pg_core.text)("latest_constraints_summary").notNull().default(""),
+    latestConstraintCategories: (0, import_pg_core.jsonb)("latest_constraint_categories").notNull().$type().default([]),
+    hasUnresolvedConstraints: (0, import_pg_core.boolean)("has_unresolved_constraints").notNull().default(false),
+    hasCriticalConstraint: (0, import_pg_core.boolean)("has_critical_constraint").notNull().default(false),
+    latestImpactsSummary: (0, import_pg_core.text)("latest_impacts_summary").notNull().default(""),
+    receptions: (0, import_pg_core.jsonb)("receptions").notNull().$type().default({}),
+    latestObservation: (0, import_pg_core.text)("latest_observation").notNull().default(""),
+    assignedAgentIds: (0, import_pg_core.jsonb)("assigned_agent_ids").notNull().$type().default([]),
+    lastValidatedReportId: (0, import_pg_core.text)("last_validated_report_id"),
+    lastValidatedAt: (0, import_pg_core.timestamp)("last_validated_at", { withTimezone: true }),
+    isDemoData: (0, import_pg_core.boolean)("is_demo_data").notNull().default(false),
+    createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: (0, import_pg_core.timestamp)("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    (0, import_pg_core.uniqueIndex)("projects_matrix_uidx").on(t.matrixNumber),
+    (0, import_pg_core.index)("projects_province_idx").on(t.province),
+    (0, import_pg_core.index)("projects_demo_idx").on(t.isDemoData)
+  ]
+);
+var assignments = (0, import_pg_core.pgTable)(
+  "assignments",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    agentId: (0, import_pg_core.text)("agent_id").notNull().references(() => users.id),
+    agentName: (0, import_pg_core.text)("agent_name").notNull(),
+    projectId: (0, import_pg_core.text)("project_id").notNull().references(() => projects.id),
+    projectMatrixNumber: (0, import_pg_core.text)("project_matrix_number").notNull(),
+    projectName: (0, import_pg_core.text)("project_name").notNull(),
+    startDate: (0, import_pg_core.text)("start_date").notNull(),
+    endDate: (0, import_pg_core.text)("end_date"),
+    status: (0, import_pg_core.text)("status").notNull(),
+    assignedBy: (0, import_pg_core.text)("assigned_by").notNull(),
+    assignedByName: (0, import_pg_core.text)("assigned_by_name").notNull(),
+    notes: (0, import_pg_core.text)("notes").notNull().default(""),
+    reassignedToAgentId: (0, import_pg_core.text)("reassigned_to_agent_id"),
+    isDemoData: (0, import_pg_core.boolean)("is_demo_data").notNull().default(false),
+    createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: (0, import_pg_core.timestamp)("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    (0, import_pg_core.index)("assignments_agent_status_idx").on(t.agentId, t.status),
+    (0, import_pg_core.index)("assignments_project_idx").on(t.projectId)
+  ]
+);
+var fieldReports = (0, import_pg_core.pgTable)(
+  "field_reports",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    projectId: (0, import_pg_core.text)("project_id").notNull().references(() => projects.id),
+    matrixNumber: (0, import_pg_core.text)("matrix_number").notNull(),
+    agentId: (0, import_pg_core.text)("agent_id").notNull().references(() => users.id),
+    agentName: (0, import_pg_core.text)("agent_name").notNull(),
+    assignmentId: (0, import_pg_core.text)("assignment_id").notNull(),
+    status: (0, import_pg_core.text)("status").notNull(),
+    syncStatus: (0, import_pg_core.text)("sync_status").notNull(),
+    syncConflictReason: (0, import_pg_core.text)("sync_conflict_reason"),
+    clientSubmissionId: (0, import_pg_core.text)("client_submission_id"),
+    potentialDuplicateOf: (0, import_pg_core.jsonb)("potential_duplicate_of").notNull().$type().default([]),
+    version: (0, import_pg_core.integer)("version").notNull().default(1),
+    periodKey: (0, import_pg_core.text)("period_key").notNull(),
+    periodicity: (0, import_pg_core.text)("periodicity").notNull(),
+    collectionDate: (0, import_pg_core.text)("collection_date").notNull(),
+    currentTep: (0, import_pg_core.numeric)("current_tep", { precision: 6, scale: 2 }).notNull().default("0"),
+    currentTef: (0, import_pg_core.numeric)("current_tef", { precision: 6, scale: 2 }).notNull().default("0"),
+    identification: (0, import_pg_core.jsonb)("identification").notNull().$type(),
+    progress: (0, import_pg_core.jsonb)("progress").notNull().$type(),
+    constraints: (0, import_pg_core.jsonb)("constraints").notNull().$type(),
+    receptions: (0, import_pg_core.jsonb)("receptions").notNull().$type(),
+    signature: (0, import_pg_core.jsonb)("signature").notNull().$type(),
+    reviews: (0, import_pg_core.jsonb)("reviews").notNull().$type().default([]),
+    versionHistory: (0, import_pg_core.jsonb)("version_history").notNull().$type().default([]),
+    submittedAt: (0, import_pg_core.timestamp)("submitted_at", { withTimezone: true }),
+    validatedAt: (0, import_pg_core.timestamp)("validated_at", { withTimezone: true }),
+    lastSyncedAt: (0, import_pg_core.timestamp)("last_synced_at", { withTimezone: true }),
+    isDemoData: (0, import_pg_core.boolean)("is_demo_data").notNull().default(false),
+    createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: (0, import_pg_core.timestamp)("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    (0, import_pg_core.index)("field_reports_agent_status_idx").on(t.agentId, t.status),
+    (0, import_pg_core.index)("field_reports_project_idx").on(t.projectId),
+    (0, import_pg_core.index)("field_reports_period_idx").on(t.periodKey),
+    (0, import_pg_core.uniqueIndex)("field_reports_client_submission_uidx").on(t.clientSubmissionId)
+  ]
+);
+var photos = (0, import_pg_core.pgTable)(
+  "photos",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    reportId: (0, import_pg_core.text)("report_id"),
+    projectId: (0, import_pg_core.text)("project_id").references(() => projects.id),
+    agentId: (0, import_pg_core.text)("agent_id").notNull().references(() => users.id),
+    fileName: (0, import_pg_core.text)("file_name").notNull(),
+    mimeType: (0, import_pg_core.text)("mime_type").notNull(),
+    sizeBytes: (0, import_pg_core.integer)("size_bytes").notNull().default(0),
+    checksum: (0, import_pg_core.text)("checksum"),
+    blobUrl: (0, import_pg_core.text)("blob_url").notNull(),
+    caption: (0, import_pg_core.text)("caption").notNull().default(""),
+    capturedAt: (0, import_pg_core.text)("captured_at"),
+    uploadedAt: (0, import_pg_core.timestamp)("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+    isDemoData: (0, import_pg_core.boolean)("is_demo_data").notNull().default(false)
+  },
+  (t) => [
+    (0, import_pg_core.index)("photos_report_idx").on(t.reportId),
+    (0, import_pg_core.index)("photos_agent_idx").on(t.agentId),
+    (0, import_pg_core.index)("photos_project_idx").on(t.projectId)
+  ]
+);
+var generatedReports = (0, import_pg_core.pgTable)("generated_reports", {
+  id: (0, import_pg_core.text)("id").primaryKey(),
+  title: (0, import_pg_core.text)("title").notNull(),
+  periodicity: (0, import_pg_core.text)("periodicity").notNull(),
+  periodLabel: (0, import_pg_core.text)("period_label").notNull(),
+  format: (0, import_pg_core.text)("format").notNull(),
+  dataScope: (0, import_pg_core.text)("data_scope").notNull(),
+  filtersSummary: (0, import_pg_core.text)("filters_summary").notNull().default(""),
+  generatedBy: (0, import_pg_core.text)("generated_by").notNull(),
+  generatedByName: (0, import_pg_core.text)("generated_by_name").notNull(),
+  projectCount: (0, import_pg_core.integer)("project_count").notNull().default(0),
+  reportCount: (0, import_pg_core.integer)("report_count").notNull().default(0),
+  averageTep: (0, import_pg_core.numeric)("average_tep", { precision: 6, scale: 2 }).notNull().default("0"),
+  averageTef: (0, import_pg_core.numeric)("average_tef", { precision: 6, scale: 2 }).notNull().default("0"),
+  recipe: (0, import_pg_core.jsonb)("recipe").$type(),
+  blobUrl: (0, import_pg_core.text)("blob_url"),
+  isDemoData: (0, import_pg_core.boolean)("is_demo_data").notNull().default(false),
+  createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow()
+});
+var syncLogs = (0, import_pg_core.pgTable)(
+  "sync_logs",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    userId: (0, import_pg_core.text)("user_id").notNull().references(() => users.id),
+    syncedCount: (0, import_pg_core.integer)("synced_count").notNull().default(0),
+    failedCount: (0, import_pg_core.integer)("failed_count").notNull().default(0),
+    conflictCount: (0, import_pg_core.integer)("conflict_count").notNull().default(0),
+    summary: (0, import_pg_core.text)("summary").notNull().default(""),
+    createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [(0, import_pg_core.index)("sync_logs_user_idx").on(t.userId)]
+);
+var auditLogs = (0, import_pg_core.pgTable)(
+  "audit_logs",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    actorId: (0, import_pg_core.text)("actor_id").notNull(),
+    actorName: (0, import_pg_core.text)("actor_name").notNull(),
+    actorRole: (0, import_pg_core.text)("actor_role").notNull(),
+    action: (0, import_pg_core.text)("action").notNull(),
+    entityType: (0, import_pg_core.text)("entity_type").notNull(),
+    entityId: (0, import_pg_core.text)("entity_id").notNull(),
+    details: (0, import_pg_core.text)("details").notNull().default(""),
+    createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [(0, import_pg_core.index)("audit_logs_created_idx").on(t.createdAt)]
+);
+
+// src/db/client.ts
+var cached = null;
+import_serverless.neonConfig.fetchFunction = (url, options) => {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 9e4);
+  return fetch(url, { ...options, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+};
+function getDb() {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error("DATABASE_URL is required for the Postgres-backed API.");
+  }
+  if (!cached) {
+    const sql = (0, import_serverless.neon)(url);
+    cached = (0, import_neon_http.drizzle)(sql, { schema: schema_exports });
+  }
+  return cached;
+}
+async function warmDb(maxAttempts = 5) {
+  const db = getDb();
+  let lastErr;
+  for (let i = 0; i < maxAttempts; i++) {
+    try {
+      await db.execute(import_drizzle_orm.sql`select 1 as ok`);
+      return { ok: true, attempts: i + 1 };
+    } catch (err) {
+      lastErr = err;
+      const delay = Math.min(2e4, 2e3 * 2 ** i);
+      await new Promise((r) => setTimeout(r, delay));
+    }
+  }
+  return { ok: false, error: lastErr };
+}
+function isTransientNeonError(err) {
+  const msg = err instanceof Error ? `${err.message} ${String(err.cause ?? "")}` : String(err);
+  return /ConnectTimeout|fetch failed|ECONNRESET|ETIMEDOUT|AbortError|Timeout/i.test(msg);
+}
+async function withDbRetry(fn, label = "db") {
+  let lastErr;
+  for (let i = 0; i < 4; i++) {
+    try {
+      if (i > 0) await warmDb(2);
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      if (!isTransientNeonError(err) || i === 3) break;
+      const delay = Math.min(15e3, 1500 * 2 ** i);
+      console.warn(`[neon-retry] ${label} attempt ${i + 1} failed; retry in ${delay}ms`);
+      await new Promise((r) => setTimeout(r, delay));
+    }
+  }
+  throw lastErr;
+}
+
+// src/db/mappers.ts
+function num(v) {
+  if (v == null) return 0;
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+function iso(d) {
+  if (!d) return void 0;
+  if (d instanceof Date) return d.toISOString();
+  return String(d);
+}
+function toUserProfile(row) {
+  return {
+    id: row.id,
+    email: row.email,
+    fullName: row.fullName,
+    role: row.role,
+    phone: row.phone,
+    functionTitle: row.functionTitle,
+    provinceScope: row.provinceScope,
+    avatarUrl: row.avatarUrl ?? void 0,
+    isActive: row.isActive,
+    isDemoData: row.isDemoData,
+    createdAt: iso(row.createdAt),
+    updatedAt: iso(row.updatedAt)
+  };
+}
+function toProject(row) {
+  return {
+    id: row.id,
+    matrixNumber: row.matrixNumber,
+    contractor: row.contractor,
+    province: row.province,
+    territory: row.territory,
+    infrastructureType: row.infrastructureType,
+    projectName: row.projectName,
+    sectorChiefdom: row.sectorChiefdom,
+    locality: row.locality,
+    contractStatus: row.contractStatus,
+    startDate: row.startDate,
+    definitiveReceptionDeadline: row.definitiveReceptionDeadline,
+    referenceCoords: { lat: row.referenceLat, lng: row.referenceLng },
+    baselineDate: row.baselineDate,
+    baselineStatus: row.baselineStatus,
+    baselineTep: num(row.baselineTep),
+    baselineTef: num(row.baselineTef),
+    currentStatus: row.currentStatus,
+    latestPeriodRealization: row.latestPeriodRealization,
+    latestExecutionStages: row.latestExecutionStages ?? [],
+    currentTep: num(row.currentTep),
+    currentTef: num(row.currentTef),
+    currentGap: num(row.currentGap),
+    latestConstraintsSummary: row.latestConstraintsSummary,
+    latestConstraintCategories: row.latestConstraintCategories ?? [],
+    hasUnresolvedConstraints: row.hasUnresolvedConstraints,
+    hasCriticalConstraint: row.hasCriticalConstraint,
+    latestImpactsSummary: row.latestImpactsSummary,
+    receptions: row.receptions ?? {},
+    latestObservation: row.latestObservation,
+    assignedAgentIds: row.assignedAgentIds ?? [],
+    lastValidatedReportId: row.lastValidatedReportId ?? void 0,
+    lastValidatedAt: iso(row.lastValidatedAt),
+    isDemoData: row.isDemoData,
+    createdAt: iso(row.createdAt),
+    updatedAt: iso(row.updatedAt)
+  };
+}
+function toAssignment(row) {
+  return {
+    id: row.id,
+    agentId: row.agentId,
+    agentName: row.agentName,
+    projectId: row.projectId,
+    projectMatrixNumber: row.projectMatrixNumber,
+    projectName: row.projectName,
+    startDate: row.startDate,
+    endDate: row.endDate,
+    status: row.status,
+    assignedBy: row.assignedBy,
+    assignedByName: row.assignedByName,
+    notes: row.notes,
+    reassignedToAgentId: row.reassignedToAgentId ?? void 0,
+    isDemoData: row.isDemoData,
+    createdAt: iso(row.createdAt),
+    updatedAt: iso(row.updatedAt)
+  };
+}
+function toFieldReport(row) {
+  return {
+    id: row.id,
+    projectId: row.projectId,
+    matrixNumber: row.matrixNumber,
+    agentId: row.agentId,
+    agentName: row.agentName,
+    assignmentId: row.assignmentId,
+    status: row.status,
+    syncStatus: row.syncStatus,
+    syncConflictReason: row.syncConflictReason ?? void 0,
+    clientSubmissionId: row.clientSubmissionId ?? void 0,
+    potentialDuplicateOf: row.potentialDuplicateOf ?? [],
+    version: row.version,
+    periodKey: row.periodKey,
+    periodicity: row.periodicity,
+    collectionDate: row.collectionDate,
+    currentTep: num(row.currentTep),
+    currentTef: num(row.currentTef),
+    identification: row.identification,
+    progress: row.progress,
+    constraints: row.constraints,
+    receptions: row.receptions,
+    signature: row.signature,
+    reviews: row.reviews ?? [],
+    versionHistory: row.versionHistory ?? [],
+    createdAt: iso(row.createdAt),
+    updatedAt: iso(row.updatedAt),
+    submittedAt: iso(row.submittedAt),
+    validatedAt: iso(row.validatedAt),
+    lastSyncedAt: iso(row.lastSyncedAt),
+    isDemoData: row.isDemoData
+  };
+}
+function projectToInsert(p) {
+  return {
+    id: p.id,
+    matrixNumber: p.matrixNumber,
+    contractor: p.contractor,
+    province: p.province,
+    territory: p.territory,
+    infrastructureType: p.infrastructureType,
+    projectName: p.projectName,
+    sectorChiefdom: p.sectorChiefdom,
+    locality: p.locality,
+    contractStatus: p.contractStatus,
+    startDate: p.startDate,
+    definitiveReceptionDeadline: p.definitiveReceptionDeadline,
+    referenceLat: p.referenceCoords.lat,
+    referenceLng: p.referenceCoords.lng,
+    baselineDate: p.baselineDate,
+    baselineStatus: p.baselineStatus,
+    baselineTep: String(p.baselineTep),
+    baselineTef: String(p.baselineTef),
+    currentStatus: p.currentStatus,
+    latestPeriodRealization: p.latestPeriodRealization,
+    latestExecutionStages: p.latestExecutionStages,
+    currentTep: String(p.currentTep),
+    currentTef: String(p.currentTef),
+    currentGap: String(p.currentGap),
+    latestConstraintsSummary: p.latestConstraintsSummary,
+    latestConstraintCategories: p.latestConstraintCategories,
+    hasUnresolvedConstraints: p.hasUnresolvedConstraints,
+    hasCriticalConstraint: p.hasCriticalConstraint,
+    latestImpactsSummary: p.latestImpactsSummary,
+    receptions: p.receptions,
+    latestObservation: p.latestObservation,
+    assignedAgentIds: p.assignedAgentIds,
+    lastValidatedReportId: p.lastValidatedReportId ?? null,
+    lastValidatedAt: p.lastValidatedAt ? new Date(p.lastValidatedAt) : null,
+    isDemoData: p.isDemoData,
+    createdAt: new Date(p.createdAt),
+    updatedAt: new Date(p.updatedAt)
+  };
+}
+function assignmentToInsert(a) {
+  return {
+    id: a.id,
+    agentId: a.agentId,
+    agentName: a.agentName,
+    projectId: a.projectId,
+    projectMatrixNumber: a.projectMatrixNumber,
+    projectName: a.projectName,
+    startDate: a.startDate,
+    endDate: a.endDate,
+    status: a.status,
+    assignedBy: a.assignedBy,
+    assignedByName: a.assignedByName,
+    notes: a.notes,
+    reassignedToAgentId: a.reassignedToAgentId ?? null,
+    isDemoData: a.isDemoData,
+    createdAt: new Date(a.createdAt),
+    updatedAt: new Date(a.updatedAt)
+  };
+}
+function fieldReportToInsert(r) {
+  return {
+    id: r.id,
+    projectId: r.projectId,
+    matrixNumber: r.matrixNumber,
+    agentId: r.agentId,
+    agentName: r.agentName,
+    assignmentId: r.assignmentId,
+    status: r.status,
+    syncStatus: r.syncStatus,
+    syncConflictReason: r.syncConflictReason ?? null,
+    clientSubmissionId: r.clientSubmissionId ?? null,
+    potentialDuplicateOf: r.potentialDuplicateOf,
+    version: r.version,
+    periodKey: r.periodKey,
+    periodicity: r.periodicity,
+    collectionDate: r.collectionDate,
+    currentTep: String(r.currentTep),
+    currentTef: String(r.currentTef),
+    identification: r.identification,
+    progress: r.progress,
+    constraints: r.constraints,
+    receptions: r.receptions,
+    signature: r.signature,
+    reviews: r.reviews,
+    versionHistory: r.versionHistory,
+    submittedAt: r.submittedAt ? new Date(r.submittedAt) : null,
+    validatedAt: r.validatedAt ? new Date(r.validatedAt) : null,
+    lastSyncedAt: r.lastSyncedAt ? new Date(r.lastSyncedAt) : null,
+    isDemoData: r.isDemoData,
+    createdAt: new Date(r.createdAt),
+    updatedAt: new Date(r.updatedAt)
+  };
+}
+function toSyncLog(row) {
+  return {
+    id: row.id,
+    userId: row.userId,
+    syncedCount: row.syncedCount,
+    failedCount: row.failedCount,
+    conflictCount: row.conflictCount,
+    summary: row.summary,
+    createdAt: row.createdAt.toISOString()
+  };
+}
+function toAuditLog(row) {
+  return {
+    id: row.id,
+    actorId: row.actorId,
+    actorName: row.actorName,
+    actorRole: row.actorRole,
+    action: row.action,
+    entityType: row.entityType,
+    entityId: row.entityId,
+    details: row.details,
+    createdAt: row.createdAt.toISOString()
+  };
+}
+function toGeneratedReport(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    periodicity: row.periodicity,
+    periodLabel: row.periodLabel,
+    format: row.format,
+    dataScope: row.dataScope,
+    filtersSummary: row.filtersSummary,
+    generatedBy: row.generatedBy,
+    generatedByName: row.generatedByName,
+    projectCount: row.projectCount,
+    reportCount: row.reportCount,
+    averageTep: num(row.averageTep),
+    averageTef: num(row.averageTef),
+    isDemoData: row.isDemoData,
+    createdAt: row.createdAt.toISOString()
+  };
+}
+
+// src/server/auth.ts
+var import_bcryptjs = __toESM(require("bcryptjs"), 1);
+var import_node_crypto = __toESM(require("node:crypto"), 1);
+var import_drizzle_orm2 = require("drizzle-orm");
+
+// src/server/env.ts
+function getAppEnv() {
+  const appRaw = (process.env.APP_ENV || "").trim().toLowerCase();
+  if (appRaw === "production") return "production";
+  if (appRaw === "staging") return "staging";
+  if (appRaw === "development" || appRaw === "dev" || appRaw === "test") return "development";
+  if (appRaw) {
+    throw new Error(
+      `Invalid APP_ENV="${process.env.APP_ENV}". Allowed: production | staging | development.`
+    );
+  }
+  const nodeRaw = (process.env.NODE_ENV || "").trim().toLowerCase();
+  if (nodeRaw === "production") return "production";
+  return "development";
+}
+function isStagingLike() {
+  return getAppEnv() === "staging";
+}
+function allowsDemoSeed() {
+  const env = getAppEnv();
+  return env === "staging" || env === "development";
+}
+function isProduction() {
+  return getAppEnv() === "production";
+}
+function isDemoEmail(email) {
+  return email.trim().toLowerCase().endsWith("@pd145t.test");
+}
+function assertProductionRuntimeGuards() {
+  if (!isProduction()) return;
+  if (!process.env.DATABASE_URL) {
+    throw new Error("PRODUCTION_GUARD: DATABASE_URL is required (memory demo adapter forbidden).");
+  }
+  if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+    throw new Error("PRODUCTION_GUARD: SESSION_SECRET must be set (\u226532 characters).");
+  }
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    throw new Error("PRODUCTION_GUARD: BLOB_READ_WRITE_TOKEN is required (private Blob only).");
+  }
+  if (process.env.STAGING_SEED_SECRET) {
+    throw new Error("PRODUCTION_GUARD: STAGING_SEED_SECRET must be unset in production.");
+  }
+  if (process.env.DEMO_SESSION_SECRET) {
+    throw new Error("PRODUCTION_GUARD: DEMO_SESSION_SECRET must be unset in production.");
+  }
+}
+
+// src/server/auth.ts
+var SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
+var BCRYPT_ROUNDS = 10;
+var GENERIC_AUTH_ERROR = "Identifiants incorrects.";
+var TIMING_DUMMY_HASH = "$2b$10$k.3Cv/GlaEgdctOprfgD6.hMimWJeYDkqjlOGlpqztdnH0yFT.6Ce";
+function hashToken(token) {
+  return import_node_crypto.default.createHash("sha256").update(token).digest("hex");
+}
+async function hashPassword(password) {
+  return import_bcryptjs.default.hash(password, BCRYPT_ROUNDS);
+}
+async function verifyPassword(password, passwordHash) {
+  return import_bcryptjs.default.compare(password, passwordHash);
+}
+function mintSessionToken() {
+  return import_node_crypto.default.randomBytes(32).toString("base64url");
+}
+async function createSession(userId) {
+  const db = getDb();
+  const token = mintSessionToken();
+  const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
+  await db.insert(sessions).values({
+    id: generateUniqueId("SES"),
+    userId,
+    tokenHash: hashToken(token),
+    expiresAt
+  });
+  return { token, expiresAt };
+}
+async function revokeSession(token) {
+  const db = getDb();
+  await db.delete(sessions).where((0, import_drizzle_orm2.eq)(sessions.tokenHash, hashToken(token)));
+}
+async function revokeAllSessionsForUser(userId) {
+  const db = getDb();
+  await db.delete(sessions).where((0, import_drizzle_orm2.eq)(sessions.userId, userId));
+}
+async function resolveUserFromBearer(authHeader) {
+  if (!authHeader?.startsWith("Bearer ")) return null;
+  const token = authHeader.slice(7).trim();
+  if (!token) return null;
+  const db = getDb();
+  const rows = await db.select({ user: users, session: sessions }).from(sessions).innerJoin(users, (0, import_drizzle_orm2.eq)(sessions.userId, users.id)).where((0, import_drizzle_orm2.and)((0, import_drizzle_orm2.eq)(sessions.tokenHash, hashToken(token)), (0, import_drizzle_orm2.gt)(sessions.expiresAt, /* @__PURE__ */ new Date()))).limit(1);
+  const row = rows[0];
+  if (!row || !row.user.isActive) return null;
+  if (isProduction() && (row.user.isDemoData || isDemoEmail(row.user.email))) return null;
+  return toUserProfile(row.user);
+}
+async function authenticateEmailPassword(emailRaw, password) {
+  const email = emailRaw.trim().toLowerCase();
+  const fail = (status = 401) => ({
+    status,
+    error: GENERIC_AUTH_ERROR
+  });
+  if (!email || !password) return fail();
+  if (isProduction() && isDemoEmail(email)) {
+    return fail(401);
+  }
+  const db = getDb();
+  const found = await db.select().from(users).where((0, import_drizzle_orm2.eq)(users.email, email)).limit(1);
+  const row = found[0];
+  const hash = row?.passwordHash ?? TIMING_DUMMY_HASH;
+  const ok = await verifyPassword(password, hash);
+  if (!row || !ok) return fail();
+  if (isProduction() && row.isDemoData) return fail();
+  if (!row.isActive) return fail();
+  const { token } = await createSession(row.id);
+  return { user: toUserProfile(row), token };
+}
+
+// src/server/blobStore.ts
+var import_blob = require("@vercel/blob");
+var ALLOWED_MIME = /* @__PURE__ */ new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+var MAX_BYTES = Math.floor(4.5 * 1024 * 1024);
+function detectImageKind(buffer) {
+  if (buffer.length >= 3 && buffer[0] === 255 && buffer[1] === 216 && buffer[2] === 255) {
+    return "jpeg";
+  }
+  if (buffer.length >= 8 && buffer[0] === 137 && buffer[1] === 80 && buffer[2] === 78 && buffer[3] === 71) {
+    return "png";
+  }
+  if (buffer.length >= 12 && buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP") {
+    return "webp";
+  }
+  return null;
+}
+function mimeForKind(kind) {
+  if (kind === "png") return "image/png";
+  if (kind === "webp") return "image/webp";
+  return "image/jpeg";
+}
+function stripJpegExif(buffer) {
+  if (buffer.length < 4 || buffer[0] !== 255 || buffer[1] !== 216) return buffer;
+  const out = [255, 216];
+  let i = 2;
+  while (i < buffer.length - 1) {
+    if (buffer[i] !== 255) {
+      for (let j = i; j < buffer.length; j++) out.push(buffer[j]);
+      break;
+    }
+    while (i < buffer.length && buffer[i] === 255) i++;
+    if (i >= buffer.length) break;
+    const marker = buffer[i];
+    i++;
+    if (marker === 217 || marker === 1 || marker >= 208 && marker <= 215) {
+      out.push(255, marker);
+      continue;
+    }
+    if (i + 1 >= buffer.length) break;
+    const segLen = buffer[i] << 8 | buffer[i + 1];
+    if (segLen < 2 || i + segLen > buffer.length) break;
+    const drop = marker >= 224 && marker <= 239 || marker === 254;
+    if (!drop) {
+      out.push(255, marker);
+      for (let j = 0; j < segLen; j++) out.push(buffer[i + j]);
+    }
+    i += segLen;
+    if (marker === 218) {
+      for (let j = i; j < buffer.length; j++) out.push(buffer[j]);
+      break;
+    }
+  }
+  return Buffer.from(out);
+}
+async function storeImageDataUrl(opts) {
+  const base64Idx = opts.dataUrl.indexOf("base64,");
+  if (base64Idx < 0) {
+    throw Object.assign(new Error("Encodage image base64 manquant."), { status: 400 });
+  }
+  if (!opts.dataUrl.startsWith("data:image/")) {
+    throw Object.assign(new Error("Type de m\xE9dia non autoris\xE9."), { status: 400 });
+  }
+  const declared = (opts.contentType || "").toLowerCase();
+  if (declared && !ALLOWED_MIME.has(declared) && !declared.startsWith("image/")) {
+    throw Object.assign(new Error("Type de fichier non autoris\xE9."), { status: 400 });
+  }
+  const buffer = Buffer.from(opts.dataUrl.slice(base64Idx + 7), "base64");
+  if (buffer.byteLength === 0 || buffer.byteLength > MAX_BYTES) {
+    throw Object.assign(new Error("Taille image invalide (maximum ~4,5 Mo)."), { status: 400 });
+  }
+  const kind = detectImageKind(buffer);
+  if (!kind) {
+    throw Object.assign(new Error("Contenu image invalide (JPEG, PNG ou WebP requis)."), {
+      status: 400
+    });
+  }
+  const contentType = mimeForKind(kind);
+  const sanitized = kind === "jpeg" ? stripJpegExif(buffer) : buffer;
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    if (isProduction()) {
+      throw Object.assign(
+        new Error("PRODUCTION_GUARD: BLOB_READ_WRITE_TOKEN requis (stockage priv\xE9 uniquement)."),
+        { status: 503 }
+      );
+    }
+    const b64 = sanitized.toString("base64");
+    return {
+      storageUrl: `data:${contentType};base64,${b64}`,
+      pathname: opts.pathname,
+      sizeBytes: sanitized.byteLength,
+      contentType,
+      kind,
+      access: "local-data-url"
+    };
+  }
+  const blob = await (0, import_blob.put)(opts.pathname, sanitized, {
+    access: "private",
+    contentType,
+    token: process.env.BLOB_READ_WRITE_TOKEN,
+    // Idempotent retry after Blob success + DB insert failure (same pathname).
+    allowOverwrite: true
+  });
+  return {
+    storageUrl: blob.url,
+    pathname: blob.pathname,
+    sizeBytes: sanitized.byteLength,
+    contentType,
+    kind,
+    access: "private"
+  };
+}
+async function readPrivateBlob(storageUrlOrPath) {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
+  if (storageUrlOrPath.startsWith("data:")) return null;
+  let lastErr;
+  for (let i = 0; i < 4; i++) {
+    try {
+      const result = await (0, import_blob.get)(storageUrlOrPath, {
+        access: "private",
+        token: process.env.BLOB_READ_WRITE_TOKEN
+      });
+      if (!result?.stream) return null;
+      return {
+        stream: result.stream,
+        contentType: result.blob.contentType || "application/octet-stream"
+      };
+    } catch (err) {
+      lastErr = err;
+      const msg = err instanceof Error ? `${err.message} ${String(err.cause ?? "")}` : String(err);
+      if (!/ConnectTimeout|fetch failed|ECONNRESET|ETIMEDOUT|UND_ERR/i.test(msg) || i === 3) break;
+      await new Promise((r) => setTimeout(r, 1500 * 2 ** i));
+    }
+  }
+  throw lastErr;
+}
+
+// src/server/photoAccess.ts
+var import_node_crypto2 = __toESM(require("node:crypto"), 1);
+function secret() {
+  const primary = process.env.SESSION_SECRET;
+  if (primary && primary.length >= 16) return primary;
+  if (isProduction()) {
+    throw new Error("PRODUCTION_GUARD: SESSION_SECRET required for photo access tokens.");
+  }
+  return process.env.STAGING_SEED_SECRET || "dev-photo-access-secret";
+}
+function mintPhotoAccessToken(photoId, userId, ttlMs = 15 * 60 * 1e3) {
+  const exp = Date.now() + ttlMs;
+  const payload = `${photoId}.${userId}.${exp}`;
+  const sig = import_node_crypto2.default.createHmac("sha256", secret()).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+function verifyPhotoAccessToken(token, photoId) {
+  const parts = token.split(".");
+  if (parts.length !== 4) return { ok: false };
+  const [pid, userId, expStr, sig] = parts;
+  if (pid !== photoId) return { ok: false };
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp < Date.now()) return { ok: false };
+  const payload = `${pid}.${userId}.${expStr}`;
+  let expected;
+  try {
+    expected = import_node_crypto2.default.createHmac("sha256", secret()).update(payload).digest("base64url");
+  } catch {
+    return { ok: false };
+  }
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !import_node_crypto2.default.timingSafeEqual(a, b)) return { ok: false };
+  return { ok: true, userId };
+}
+function signedPhotoContentPath(photoId, userId) {
+  const t = mintPhotoAccessToken(photoId, userId);
+  return `/api/v1/photos/${encodeURIComponent(photoId)}/content?t=${encodeURIComponent(t)}`;
+}
+
+// src/server/rateLimit.ts
+var buckets = /* @__PURE__ */ new Map();
+function checkRateLimit(opts) {
+  const now = Date.now();
+  const existing = buckets.get(opts.key);
+  if (!existing || existing.resetAt <= now) {
+    buckets.set(opts.key, { count: 1, resetAt: now + opts.windowMs });
+    return { ok: true };
+  }
+  if (existing.count >= opts.limit) {
+    return { ok: false, retryAfterSec: Math.max(1, Math.ceil((existing.resetAt - now) / 1e3)) };
+  }
+  existing.count += 1;
+  return { ok: true };
+}
+function clientKeyFromRequest(req) {
+  if (req.ip && req.ip !== "::ffff:127.0.0.1") return req.ip;
+  const vercel = req.headers["x-vercel-forwarded-for"];
+  if (typeof vercel === "string" && vercel.trim()) return vercel.split(",")[0].trim();
+  const xf = req.headers["x-forwarded-for"];
+  const forwarded = typeof xf === "string" ? xf.split(",")[0]?.trim() : "";
+  return forwarded || req.ip || "unknown";
+}
+
+// src/server/reportSanitize.ts
+function stripEmbeddedPhotoDataUrls(report) {
+  const photos2 = (report.receptions?.photos ?? []).map((p) => ({
+    ...p,
+    dataUrl: ""
+  }));
+  return {
+    ...report,
+    receptions: {
+      ...report.receptions,
+      photos: photos2
+    }
+  };
+}
+
+// src/server/seedStaging.ts
+var import_drizzle_orm3 = require("drizzle-orm");
+var DEFAULT_DEMO_PASSWORDS = {
+  "coordinateur.demo@pd145t.test": "Demo2026!",
+  "agent1.demo@pd145t.test": "Demo2026!",
+  "agent2.demo@pd145t.test": "Demo2026!",
+  "agent3.demo@pd145t.test": "Demo2026!"
+};
+async function seedStagingDemoData() {
+  if (!allowsDemoSeed()) {
+    throw Object.assign(new Error("Le seed d\xE9mo est interdit hors staging/development."), {
+      status: 403
+    });
+  }
+  const db = getDb();
+  const dataset = createDemoDataset();
+  await db.delete(fieldReports).where((0, import_drizzle_orm3.eq)(fieldReports.isDemoData, true));
+  await db.delete(assignments).where((0, import_drizzle_orm3.eq)(assignments.isDemoData, true));
+  await db.delete(projects).where((0, import_drizzle_orm3.eq)(projects.isDemoData, true));
+  await db.delete(generatedReports).where((0, import_drizzle_orm3.eq)(generatedReports.isDemoData, true));
+  await db.delete(users).where((0, import_drizzle_orm3.eq)(users.isDemoData, true));
+  const passwordHash = await hashPassword("Demo2026!");
+  for (const u of dataset.users) {
+    const email = u.email.toLowerCase();
+    const pwd = DEFAULT_DEMO_PASSWORDS[email] ?? "Demo2026!";
+    const hash = pwd === "Demo2026!" ? passwordHash : await hashPassword(pwd);
+    await db.insert(users).values({
+      id: u.id,
+      email,
+      fullName: u.fullName,
+      role: u.role,
+      phone: u.phone,
+      functionTitle: u.functionTitle,
+      provinceScope: u.provinceScope,
+      avatarUrl: u.avatarUrl ?? null,
+      passwordHash: hash,
+      isActive: u.isActive,
+      isDemoData: true,
+      createdAt: new Date(u.createdAt),
+      updatedAt: new Date(u.updatedAt)
+    });
+  }
+  for (const p of dataset.projects) {
+    await db.insert(projects).values({ ...projectToInsert({ ...p, isDemoData: true }) });
+  }
+  for (const a of dataset.assignments) {
+    await db.insert(assignments).values({ ...assignmentToInsert({ ...a, isDemoData: true }) });
+  }
+  for (const r of dataset.reports) {
+    await db.insert(fieldReports).values({
+      ...fieldReportToInsert({ ...r, isDemoData: true }),
+      clientSubmissionId: r.clientSubmissionId || null
+    });
+  }
+  for (const g of dataset.generatedReports) {
+    await db.insert(generatedReports).values({
+      id: g.id,
+      title: g.title,
+      periodicity: g.periodicity,
+      periodLabel: g.periodLabel,
+      format: g.format,
+      dataScope: g.dataScope,
+      filtersSummary: g.filtersSummary,
+      generatedBy: g.generatedBy,
+      generatedByName: g.generatedByName,
+      projectCount: g.projectCount,
+      reportCount: g.reportCount,
+      averageTep: String(g.averageTep),
+      averageTef: String(g.averageTef),
+      isDemoData: true,
+      createdAt: new Date(g.createdAt)
+    });
+  }
+  for (const s of dataset.syncLogs) {
+    await db.insert(syncLogs).values({
+      id: s.id,
+      userId: s.userId,
+      syncedCount: s.syncedCount,
+      failedCount: s.failedCount,
+      conflictCount: s.conflictCount,
+      summary: s.summary,
+      createdAt: new Date(s.createdAt)
+    });
+  }
+  for (const a of dataset.auditLogs) {
+    await db.insert(auditLogs).values({
+      id: a.id || generateUniqueId("AUD"),
+      actorId: a.actorId,
+      actorName: a.actorName,
+      actorRole: a.actorRole,
+      action: a.action,
+      entityType: a.entityType,
+      entityId: a.entityId,
+      details: a.details,
+      createdAt: new Date(a.createdAt)
+    });
+  }
+  return {
+    users: dataset.users.length,
+    projects: dataset.projects.length,
+    assignments: dataset.assignments.length,
+    reports: dataset.reports.length
+  };
+}
+
+// src/server/pgApi.ts
+var PHOTO_ID_RE = /^[A-Za-z0-9_-]{2,128}$/;
+var MIN_AGENT_PASSWORD_LEN = 10;
+function normalizeReportingParams(raw) {
+  return {
+    periodicity: raw.periodicity === "HEBDOMADAIRE" || raw.periodicity === "JOURNALIER" ? raw.periodicity : "MENSUEL",
+    periodKeyFilter: typeof raw.periodKeyFilter === "string" ? raw.periodKeyFilter : "",
+    periodLabel: typeof raw.periodLabel === "string" ? raw.periodLabel : void 0,
+    dataScope: raw.dataScope === "SOUMIS_ET_VALIDES" ? "SOUMIS_ET_VALIDES" : "VALIDES_UNIQUEMENT",
+    province: typeof raw.province === "string" ? raw.province : "",
+    territory: typeof raw.territory === "string" ? raw.territory : "",
+    infrastructureType: raw.infrastructureType || "",
+    contractor: typeof raw.contractor === "string" ? raw.contractor : "",
+    workStatus: raw.workStatus || "",
+    contractStatus: raw.contractStatus || "",
+    referenceDate: typeof raw.referenceDate === "string" ? raw.referenceDate : void 0
+  };
+}
+function publicUserProfile(user) {
+  const avatarUrl = user.avatarUrl;
+  if (!avatarUrl) return user;
+  if (avatarUrl.startsWith("data:")) return user;
+  if (avatarUrl.startsWith("/api/")) return user;
+  return {
+    ...user,
+    avatarUrl: `/api/v1/account/avatar?userId=${encodeURIComponent(user.id)}`
+  };
+}
+async function requireAuth(req, res, next) {
+  try {
+    const user = await resolveUserFromBearer(req.headers.authorization);
+    if (!user) {
+      res.status(401).json({ error: "Authentification requise." });
+      return;
+    }
+    req.user = user;
+    next();
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Erreur d\u2019authentification." });
+  }
+}
+function requireCoordinator(req, res, next) {
+  if (req.user?.role !== "COORDINATEUR") {
+    res.status(403).json({ error: "Op\xE9ration r\xE9serv\xE9e au Coordonnateur." });
+    return;
+  }
+  next();
+}
+async function appendAudit(actor, action, entityType, entityId, details) {
+  const db = getDb();
+  await db.insert(auditLogs).values({
+    id: generateUniqueId("AUD"),
+    actorId: actor.id,
+    actorName: actor.fullName,
+    actorRole: actor.role,
+    action,
+    entityType,
+    entityId,
+    details
+  });
+}
+function createPostgresApiApp() {
+  if (isProduction()) {
+    assertProductionRuntimeGuards();
+  }
+  const app = (0, import_express.default)();
+  app.disable("x-powered-by");
+  app.set("trust proxy", 1);
+  app.use(import_express.default.json({ limit: "4.5mb" }));
+  app.use((req, res, next) => {
+    const incoming = req.headers["x-request-id"];
+    const requestId = typeof incoming === "string" && incoming.trim().length > 0 && incoming.length <= 128 ? incoming.trim() : import_node_crypto3.default.randomUUID();
+    res.setHeader("X-Request-Id", requestId);
+    req.requestId = requestId;
+    next();
+  });
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
+    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+    if (isProduction()) {
+      res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
+    next();
+  });
+  app.use((req, res, next) => {
+    if (isProduction() && req.path.startsWith("/api/demo")) {
+      res.status(404).json({ error: "Not found." });
+      return;
+    }
+    next();
+  });
+  app.get("/api/health", (_req, res) => {
+    res.json({
+      ok: true,
+      env: isProduction() ? "production" : isStagingLike() ? "staging" : "development",
+      store: "neon"
+    });
+  });
+  const handleLogin = async (req, res) => {
+    const email = String(req.body?.email ?? "").trim().toLowerCase();
+    const ipKey = clientKeyFromRequest(req);
+    const limited = checkRateLimit({
+      key: `login:${ipKey}:${email || "empty"}`,
+      limit: 10,
+      windowMs: 15 * 60 * 1e3
+    });
+    if (!limited.ok) {
+      res.setHeader("Retry-After", String(limited.retryAfterSec));
+      res.status(429).json({ error: "Trop de tentatives. R\xE9essayez plus tard." });
+      return;
+    }
+    const result = await authenticateEmailPassword(email, String(req.body?.password ?? ""));
+    if ("error" in result) {
+      res.status(result.status).json({ error: result.error });
+      return;
+    }
+    await appendAudit(result.user, "CONNEXION", "USER", result.user.id, "Connexion API.");
+    res.json({
+      adapter: "NEON_POSTGRES",
+      token: result.token,
+      user: publicUserProfile(result.user)
+    });
+  };
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      await handleLogin(req, res);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: "\xC9chec de connexion." });
+    }
+  });
+  app.post("/api/auth/logout", requireAuth, async (req, res) => {
+    const header = req.headers.authorization;
+    if (header?.startsWith("Bearer ")) {
+      await revokeSession(header.slice(7));
+    }
+    res.json({ ok: true });
+  });
+  app.get("/api/auth/me", requireAuth, (req, res) => {
+    res.json({ adapter: "NEON_POSTGRES", user: publicUserProfile(req.user) });
+  });
+  app.post("/api/demo/auth/login", (req, res) => {
+    void handleLogin(req, res).catch((err) => {
+      console.error(err);
+      res.status(500).json({ error: "\xC9chec de connexion." });
+    });
+  });
+  app.get("/api/demo/auth/me", requireAuth, (req, res) => {
+    res.json({ adapter: "NEON_POSTGRES", user: publicUserProfile(req.user) });
+  });
+  const patchProfile = async (req, res) => {
+    const user = req.user;
+    const db = getDb();
+    const body = req.body ?? {};
+    const patch = { updatedAt: /* @__PURE__ */ new Date() };
+    if (body.fullName !== void 0) {
+      const fullName = String(body.fullName ?? "").trim();
+      if (fullName.length < 2 || fullName.length > 120) {
+        res.status(400).json({ error: "Le nom complet doit contenir entre 2 et 120 caract\xE8res." });
+        return;
+      }
+      patch.fullName = fullName;
+    }
+    if (body.phone !== void 0) patch.phone = String(body.phone ?? "").trim().slice(0, 40);
+    if (body.functionTitle !== void 0) {
+      patch.functionTitle = String(body.functionTitle ?? "").trim().slice(0, 120);
+    }
+    if (body.avatarUrl !== void 0) {
+      if (body.avatarUrl === null || body.avatarUrl === "") {
+        patch.avatarUrl = null;
+      } else {
+        const dataUrl = String(body.avatarUrl);
+        if (!dataUrl.startsWith("data:image/")) {
+          res.status(400).json({ error: "Photo de profil invalide." });
+          return;
+        }
+        const stored = await storeImageDataUrl({
+          dataUrl,
+          pathname: `avatars/${user.id}-${Date.now()}.jpg`
+        });
+        patch.avatarUrl = stored.storageUrl;
+      }
+    }
+    await db.update(users).set(patch).where((0, import_drizzle_orm4.eq)(users.id, user.id));
+    const rows = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, user.id)).limit(1);
+    const updated = publicUserProfile(toUserProfile(rows[0]));
+    await appendAudit(updated, "MAJ_PROFIL_COMPTE", "USER", updated.id, "Mise \xE0 jour profil.");
+    res.json({ adapter: "NEON_POSTGRES", user: updated });
+  };
+  const serveAccountAvatar = async (req, res) => {
+    const self = req.user;
+    const requestedId = typeof req.query.userId === "string" ? req.query.userId.trim() : self.id;
+    if (self.role !== "COORDINATEUR" && requestedId !== self.id) {
+      res.status(403).json({ error: "Acc\xE8s avatar non autoris\xE9." });
+      return;
+    }
+    const db = getDb();
+    const rows = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, requestedId)).limit(1);
+    const row = rows[0];
+    if (!row?.avatarUrl) {
+      res.status(404).json({ error: "Avatar introuvable." });
+      return;
+    }
+    if (row.avatarUrl.startsWith("data:")) {
+      const base64Idx = row.avatarUrl.indexOf("base64,");
+      const buf = Buffer.from(row.avatarUrl.slice(base64Idx + 7), "base64");
+      res.setHeader("Content-Type", "image/jpeg");
+      res.setHeader("Cache-Control", "private, max-age=3600");
+      res.status(200).send(buf);
+      return;
+    }
+    const privateBlob = await readPrivateBlob(row.avatarUrl);
+    if (!privateBlob) {
+      res.status(404).json({ error: "Contenu avatar indisponible." });
+      return;
+    }
+    res.setHeader("Content-Type", privateBlob.contentType || "image/jpeg");
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    const reader = privateBlob.stream.getReader();
+    const chunks = [];
+    for (; ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) chunks.push(value);
+    }
+    res.status(200).send(Buffer.concat(chunks.map((c) => Buffer.from(c))));
+  };
+  app.get("/api/v1/account/avatar", requireAuth, (req, res) => {
+    void serveAccountAvatar(req, res).catch((err) => {
+      console.error(err);
+      res.status(500).json({ error: "\xC9chec lecture avatar." });
+    });
+  });
+  app.get("/api/demo/account/avatar", requireAuth, (req, res) => {
+    void serveAccountAvatar(req, res).catch((err) => {
+      console.error(err);
+      res.status(500).json({ error: "\xC9chec lecture avatar." });
+    });
+  });
+  app.patch("/api/v1/account/profile", requireAuth, (req, res) => {
+    void patchProfile(req, res).catch((err) => {
+      console.error(err);
+      res.status(500).json({ error: "\xC9chec mise \xE0 jour profil." });
+    });
+  });
+  app.patch("/api/demo/account/profile", requireAuth, (req, res) => {
+    void patchProfile(req, res).catch((err) => {
+      console.error(err);
+      res.status(500).json({ error: "\xC9chec mise \xE0 jour profil." });
+    });
+  });
+  const changePassword = async (req, res) => {
+    const user = req.user;
+    const ipKey = clientKeyFromRequest(req);
+    const limited = checkRateLimit({
+      key: `pwd:${ipKey}:${user.id}`,
+      limit: 10,
+      windowMs: 15 * 60 * 1e3
+    });
+    if (!limited.ok) {
+      res.setHeader("Retry-After", String(limited.retryAfterSec));
+      res.status(429).json({ error: "Trop de tentatives. R\xE9essayez plus tard." });
+      return;
+    }
+    const currentPassword = String(req.body?.currentPassword ?? "");
+    const newPassword = String(req.body?.newPassword ?? "");
+    const db = getDb();
+    const rows = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, user.id)).limit(1);
+    const row = rows[0];
+    if (!row) {
+      res.status(404).json({ error: "Compte introuvable." });
+      return;
+    }
+    if (!await verifyPassword(currentPassword, row.passwordHash)) {
+      res.status(401).json({ error: "Mot de passe actuel incorrect." });
+      return;
+    }
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      res.status(400).json({ error: "Le nouveau mot de passe doit contenir entre 8 et 128 caract\xE8res." });
+      return;
+    }
+    await db.update(users).set({ passwordHash: await hashPassword(newPassword), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm4.eq)(users.id, user.id));
+    await revokeAllSessionsForUser(user.id);
+    await appendAudit(user, "CHANGEMENT_MOT_DE_PASSE", "USER", user.id, "Mot de passe modifi\xE9; sessions r\xE9voqu\xE9es.");
+    res.json({ ok: true, reauthRequired: true });
+  };
+  app.post("/api/v1/account/password", requireAuth, (req, res) => {
+    void changePassword(req, res).catch((err) => {
+      console.error(err);
+      res.status(500).json({ error: "\xC9chec changement mot de passe." });
+    });
+  });
+  app.post("/api/demo/account/password", requireAuth, (req, res) => {
+    void changePassword(req, res).catch((err) => {
+      console.error(err);
+      res.status(500).json({ error: "\xC9chec changement mot de passe." });
+    });
+  });
+  const bootstrap = async (req, res) => {
+    const user = req.user;
+    const db = getDb();
+    if (user.role === "COORDINATEUR") {
+      const [uRows, pRows2, aRows2, rRows2, gRows, sRows2, audRows] = await withDbRetry(
+        () => Promise.all([
+          db.select().from(users).orderBy(users.fullName),
+          db.select().from(projects).orderBy(projects.matrixNumber),
+          db.select().from(assignments).orderBy((0, import_drizzle_orm4.desc)(assignments.updatedAt)),
+          db.select().from(fieldReports).orderBy((0, import_drizzle_orm4.desc)(fieldReports.updatedAt)),
+          db.select().from(generatedReports).orderBy((0, import_drizzle_orm4.desc)(generatedReports.createdAt)),
+          db.select().from(syncLogs).orderBy((0, import_drizzle_orm4.desc)(syncLogs.createdAt)).limit(200),
+          db.select().from(auditLogs).orderBy((0, import_drizzle_orm4.desc)(auditLogs.createdAt)).limit(300)
+        ]),
+        "bootstrap-coord"
+      );
+      res.json({
+        adapter: "NEON_POSTGRES",
+        users: uRows.map((r) => publicUserProfile(toUserProfile(r))),
+        projects: pRows2.map(toProject),
+        assignments: aRows2.map(toAssignment),
+        reports: rRows2.map(toFieldReport),
+        generatedReports: gRows.map(toGeneratedReport),
+        syncLogs: sRows2.map(toSyncLog),
+        auditLogs: audRows.map(toAuditLog)
+      });
+      return;
+    }
+    const aRows = await withDbRetry(
+      () => db.select().from(assignments).where((0, import_drizzle_orm4.eq)(assignments.agentId, user.id)),
+      "bootstrap-agent-assign"
+    );
+    const projectIds = [...new Set(aRows.map((a) => a.projectId))];
+    const pRows = projectIds.length > 0 ? await withDbRetry(
+      () => db.select().from(projects).where((0, import_drizzle_orm4.inArray)(projects.id, projectIds)),
+      "bootstrap-agent-projects"
+    ) : [];
+    const rRows = await withDbRetry(
+      () => db.select().from(fieldReports).where((0, import_drizzle_orm4.eq)(fieldReports.agentId, user.id)),
+      "bootstrap-agent-reports"
+    );
+    const sRows = await db.select().from(syncLogs).where((0, import_drizzle_orm4.eq)(syncLogs.userId, user.id)).orderBy((0, import_drizzle_orm4.desc)(syncLogs.createdAt)).limit(100);
+    res.json({
+      adapter: "NEON_POSTGRES",
+      users: [publicUserProfile(user)],
+      projects: pRows.map(toProject),
+      assignments: aRows.map(toAssignment),
+      reports: rRows.map(toFieldReport),
+      generatedReports: [],
+      syncLogs: sRows.map(toSyncLog),
+      auditLogs: []
+    });
+  };
+  app.get("/api/v1/bootstrap", requireAuth, (req, res) => {
+    void bootstrap(req, res).catch((err) => {
+      console.error(err);
+      res.status(500).json({ error: "\xC9chec bootstrap." });
+    });
+  });
+  app.get("/api/demo/bootstrap", requireAuth, (req, res) => {
+    void bootstrap(req, res).catch((err) => {
+      console.error(err);
+      res.status(500).json({ error: "\xC9chec bootstrap." });
+    });
+  });
+  const createAgent = async (req, res) => {
+    const coord = req.user;
+    const email = String(req.body?.email ?? "").trim().toLowerCase();
+    const fullName = String(req.body?.fullName ?? "").trim();
+    const phone = String(req.body?.phone ?? "").trim();
+    const functionTitle = String(req.body?.functionTitle ?? "Agent Enqu\xEAteur Terrain").trim();
+    const provinceScope = String(req.body?.provinceScope ?? "").trim();
+    const password = String(req.body?.password ?? "").trim();
+    if (!email || !fullName) {
+      res.status(400).json({ error: "Nom et e-mail obligatoires." });
+      return;
+    }
+    if (password.length < MIN_AGENT_PASSWORD_LEN || password.length > 128) {
+      res.status(400).json({
+        error: `Mot de passe obligatoire (${MIN_AGENT_PASSWORD_LEN}\u2013128 caract\xE8res). Aucun mot de passe par d\xE9faut.`
+      });
+      return;
+    }
+    if (isProduction() && email.endsWith("@pd145t.test")) {
+      res.status(400).json({ error: "E-mail de d\xE9monstration interdit en production." });
+      return;
+    }
+    const db = getDb();
+    const existing = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.email, email)).limit(1);
+    if (existing[0]) {
+      res.status(409).json({ error: "Un compte existe d\xE9j\xE0 avec cet e-mail." });
+      return;
+    }
+    const id = generateUniqueId("USR");
+    const now = /* @__PURE__ */ new Date();
+    await db.insert(users).values({
+      id,
+      email,
+      fullName,
+      role: "AGENT_TERRAIN",
+      phone,
+      functionTitle,
+      provinceScope,
+      passwordHash: await hashPassword(password),
+      isActive: true,
+      isDemoData: false,
+      createdAt: now,
+      updatedAt: now
+    });
+    const row = (await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, id)).limit(1))[0];
+    const agent = toUserProfile(row);
+    await appendAudit(coord, "CREATION_AGENT", "USER", agent.id, `Cr\xE9ation agent ${agent.fullName}`);
+    res.status(201).json({ agent });
+  };
+  app.post("/api/v1/agents", requireAuth, requireCoordinator, (req, res) => {
+    void createAgent(req, res).catch((err) => {
+      console.error(err);
+      res.status(500).json({ error: "\xC9chec cr\xE9ation agent." });
+    });
+  });
+  app.post("/api/demo/agents", requireAuth, requireCoordinator, (req, res) => {
+    void createAgent(req, res).catch((err) => {
+      console.error(err);
+      res.status(500).json({ error: "\xC9chec cr\xE9ation agent." });
+    });
+  });
+  const updateAgent = async (req, res) => {
+    const coord = req.user;
+    const agentId = String(req.params.agentId);
+    const db = getDb();
+    const found = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, agentId)).limit(1);
+    if (!found[0] || found[0].role !== "AGENT_TERRAIN") {
+      res.status(404).json({ error: "Agent introuvable." });
+      return;
+    }
+    const body = req.body ?? {};
+    const patch = { updatedAt: /* @__PURE__ */ new Date() };
+    if (body.fullName !== void 0) patch.fullName = String(body.fullName).trim();
+    if (body.phone !== void 0) patch.phone = String(body.phone).trim();
+    if (body.functionTitle !== void 0) patch.functionTitle = String(body.functionTitle).trim();
+    if (body.provinceScope !== void 0) patch.provinceScope = String(body.provinceScope).trim();
+    if (body.isActive !== void 0) patch.isActive = Boolean(body.isActive);
+    await db.update(users).set(patch).where((0, import_drizzle_orm4.eq)(users.id, agentId));
+    const row = (await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, agentId)).limit(1))[0];
+    const agent = toUserProfile(row);
+    await appendAudit(coord, "MAJ_AGENT", "USER", agent.id, `Mise \xE0 jour agent ${agent.fullName}`);
+    res.json({ agent });
+  };
+  app.patch("/api/v1/agents/:agentId", requireAuth, requireCoordinator, (req, res) => {
+    void updateAgent(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec mise \xE0 jour agent." });
+    });
+  });
+  app.patch("/api/demo/agents/:agentId", requireAuth, requireCoordinator, (req, res) => {
+    void updateAgent(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec mise \xE0 jour agent." });
+    });
+  });
+  const importProjects = async (req, res) => {
+    const user = req.user;
+    const incoming = Array.isArray(req.body?.projects) ? req.body.projects : [];
+    if (!incoming.length) {
+      res.status(400).json({ error: "Aucun ouvrage fourni." });
+      return;
+    }
+    const db = getDb();
+    const existing = await db.select({ matrixNumber: projects.matrixNumber }).from(projects);
+    const existingMatrix = new Set(existing.map((p) => p.matrixNumber));
+    const added = [];
+    let rejectedCount = 0;
+    for (const p of incoming) {
+      const matrixNumber = String(p?.matrixNumber ?? "").trim();
+      if (!matrixNumber || existingMatrix.has(matrixNumber)) {
+        rejectedCount += 1;
+        continue;
+      }
+      const sanitized = {
+        ...p,
+        id: p.id && /^[a-zA-Z0-9_-]{2,128}$/.test(p.id) ? p.id : generateUniqueId("PRJ"),
+        matrixNumber,
+        currentGap: calculateTepTefGap(Number(p.currentTep ?? 0), Number(p.currentTef ?? 0)),
+        assignedAgentIds: [],
+        isDemoData: false,
+        createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+        updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      await db.insert(projects).values(projectToInsert(sanitized));
+      existingMatrix.add(matrixNumber);
+      added.push(sanitized);
+    }
+    if (!added.length) {
+      res.status(400).json({ error: "Importation rejet\xE9e.", rejectedCount });
+      return;
+    }
+    await appendAudit(user, "IMPORT_AUDIT_MATRICE", "PROJECT", "BATCH", `Import ${added.length} ouvrages`);
+    res.json({ addedCount: added.length, rejectedCount, projects: added });
+  };
+  app.post("/api/v1/projects/import", requireAuth, requireCoordinator, (req, res) => {
+    void importProjects(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec import." });
+    });
+  });
+  app.post("/api/demo/projects/import", requireAuth, requireCoordinator, (req, res) => {
+    void importProjects(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec import." });
+    });
+  });
+  const createAssignments = async (req, res) => {
+    const coord = req.user;
+    const agentId = String(req.body?.agentId ?? "");
+    const projectIds = Array.isArray(req.body?.projectIds) ? req.body.projectIds.map(String) : [];
+    const startDate = String(req.body?.startDate ?? (/* @__PURE__ */ new Date()).toISOString().slice(0, 10));
+    const notes = String(req.body?.notes ?? "");
+    const db = getDb();
+    const agentRows = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, agentId)).limit(1);
+    const agent = agentRows[0];
+    if (!agent || agent.role !== "AGENT_TERRAIN") {
+      res.status(404).json({ error: "Agent introuvable." });
+      return;
+    }
+    const created = [];
+    for (const projectId of projectIds) {
+      const pRows = await db.select().from(projects).where((0, import_drizzle_orm4.eq)(projects.id, projectId)).limit(1);
+      const project = pRows[0];
+      if (!project) continue;
+      const id = generateUniqueId("ASG");
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      const assignment = {
+        id,
+        agentId: agent.id,
+        agentName: agent.fullName,
+        projectId: project.id,
+        projectMatrixNumber: project.matrixNumber,
+        projectName: project.projectName,
+        startDate,
+        endDate: null,
+        status: "ACTIVE",
+        assignedBy: coord.id,
+        assignedByName: coord.fullName,
+        notes,
+        isDemoData: false,
+        createdAt: now,
+        updatedAt: now
+      };
+      await db.insert(assignments).values(assignmentToInsert(assignment));
+      const agentIds = Array.from(/* @__PURE__ */ new Set([...project.assignedAgentIds ?? [], agent.id]));
+      await db.update(projects).set({ assignedAgentIds: agentIds, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm4.eq)(projects.id, project.id));
+      created.push(assignment);
+    }
+    await appendAudit(coord, "AFFECTATION", "ASSIGNMENT", "BATCH", `${created.length} affectation(s)`);
+    res.status(201).json({ assignments: created });
+  };
+  app.post("/api/v1/assignments", requireAuth, requireCoordinator, (req, res) => {
+    void createAssignments(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec affectations." });
+    });
+  });
+  app.post("/api/demo/assignments", requireAuth, requireCoordinator, (req, res) => {
+    void createAssignments(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec affectations." });
+    });
+  });
+  const endAssignment = async (req, res) => {
+    const coord = req.user;
+    const assignmentId = String(req.params.assignmentId);
+    const notes = String(req.body?.notes ?? "");
+    const db = getDb();
+    const rows = await db.select().from(assignments).where((0, import_drizzle_orm4.eq)(assignments.id, assignmentId)).limit(1);
+    if (!rows[0]) {
+      res.status(404).json({ error: "Affectation introuvable." });
+      return;
+    }
+    const now = /* @__PURE__ */ new Date();
+    await db.update(assignments).set({
+      status: "TERMINEE",
+      endDate: now.toISOString().slice(0, 10),
+      notes: notes || rows[0].notes,
+      updatedAt: now
+    }).where((0, import_drizzle_orm4.eq)(assignments.id, assignmentId));
+    const updated = toAssignment(
+      (await db.select().from(assignments).where((0, import_drizzle_orm4.eq)(assignments.id, assignmentId)).limit(1))[0]
+    );
+    const pRows = await db.select().from(projects).where((0, import_drizzle_orm4.eq)(projects.id, updated.projectId)).limit(1);
+    if (pRows[0]) {
+      const ids = (pRows[0].assignedAgentIds ?? []).filter((id) => id !== updated.agentId);
+      await db.update(projects).set({ assignedAgentIds: ids, updatedAt: now }).where((0, import_drizzle_orm4.eq)(projects.id, updated.projectId));
+    }
+    await appendAudit(coord, "CLOTURE_AFFECTATION", "ASSIGNMENT", assignmentId, notes);
+    res.json({ assignment: updated });
+  };
+  app.post("/api/v1/assignments/:assignmentId/end", requireAuth, requireCoordinator, (req, res) => {
+    void endAssignment(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec cl\xF4ture." });
+    });
+  });
+  app.post("/api/demo/assignments/:assignmentId/end", requireAuth, requireCoordinator, (req, res) => {
+    void endAssignment(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec cl\xF4ture." });
+    });
+  });
+  const reassignAssignment = async (req, res) => {
+    const coord = req.user;
+    const assignmentId = String(req.params.assignmentId);
+    const targetAgentId = String(req.body?.targetAgentId ?? "");
+    const notes = String(req.body?.notes ?? "");
+    const db = getDb();
+    const rows = await db.select().from(assignments).where((0, import_drizzle_orm4.eq)(assignments.id, assignmentId)).limit(1);
+    if (!rows[0] || rows[0].status !== "ACTIVE") {
+      res.status(404).json({ error: "Affectation active introuvable." });
+      return;
+    }
+    const agentRows = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, targetAgentId)).limit(1);
+    if (!agentRows[0] || agentRows[0].role !== "AGENT_TERRAIN") {
+      res.status(404).json({ error: "Agent cible introuvable." });
+      return;
+    }
+    if (!agentRows[0].isActive) {
+      res.status(400).json({ error: "Agent cible inactif." });
+      return;
+    }
+    const now = /* @__PURE__ */ new Date();
+    await db.update(assignments).set({
+      status: "REAFFECTEE",
+      endDate: now.toISOString().slice(0, 10),
+      reassignedToAgentId: targetAgentId,
+      notes: notes || rows[0].notes,
+      updatedAt: now
+    }).where((0, import_drizzle_orm4.eq)(assignments.id, assignmentId));
+    const closed = toAssignment(
+      (await db.select().from(assignments).where((0, import_drizzle_orm4.eq)(assignments.id, assignmentId)).limit(1))[0]
+    );
+    const project = (await db.select().from(projects).where((0, import_drizzle_orm4.eq)(projects.id, closed.projectId)).limit(1))[0];
+    const newId = generateUniqueId("ASG");
+    const newAssignment = {
+      id: newId,
+      agentId: agentRows[0].id,
+      agentName: agentRows[0].fullName,
+      projectId: project.id,
+      projectMatrixNumber: project.matrixNumber,
+      projectName: project.projectName,
+      startDate: now.toISOString().slice(0, 10),
+      endDate: null,
+      status: "ACTIVE",
+      assignedBy: coord.id,
+      assignedByName: coord.fullName,
+      notes,
+      isDemoData: false,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString()
+    };
+    await db.insert(assignments).values(assignmentToInsert(newAssignment));
+    const agentIds = Array.from(
+      /* @__PURE__ */ new Set([
+        ...(project.assignedAgentIds ?? []).filter((id) => id !== closed.agentId),
+        agentRows[0].id
+      ])
+    );
+    await db.update(projects).set({ assignedAgentIds: agentIds, updatedAt: now }).where((0, import_drizzle_orm4.eq)(projects.id, project.id));
+    await appendAudit(coord, "REAFFECTATION", "ASSIGNMENT", newId, notes);
+    res.json({ closedAssignment: closed, newAssignment });
+  };
+  app.post("/api/v1/assignments/:assignmentId/reassign", requireAuth, requireCoordinator, (req, res) => {
+    void reassignAssignment(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec r\xE9affectation." });
+    });
+  });
+  app.post("/api/demo/assignments/:assignmentId/reassign", requireAuth, requireCoordinator, (req, res) => {
+    void reassignAssignment(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec r\xE9affectation." });
+    });
+  });
+  const uploadPhoto = async (req, res) => {
+    const user = req.user;
+    const photoId = String(req.body?.photoId ?? req.body?.id ?? "").trim();
+    const reportId = String(req.body?.reportId ?? "").trim();
+    const projectId = String(req.body?.projectId ?? "").trim();
+    const fileName = String(req.body?.fileName ?? "photo.jpg").trim();
+    const mimeType = String(req.body?.mimeType ?? "image/jpeg").trim().toLowerCase();
+    const dataUrl = String(req.body?.dataUrl ?? "");
+    const checksum = typeof req.body?.checksum === "string" ? req.body.checksum : void 0;
+    if (!photoId || !PHOTO_ID_RE.test(photoId) || !dataUrl.startsWith("data:image/")) {
+      res.status(400).json({ error: "Photo invalide." });
+      return;
+    }
+    const db = getDb();
+    if (user.role !== "COORDINATEUR") {
+      if (!projectId) {
+        res.status(403).json({ error: "Projet requis pour l\u2019upload photo." });
+        return;
+      }
+      const active = await db.select().from(assignments).where(
+        (0, import_drizzle_orm4.and)(
+          (0, import_drizzle_orm4.eq)(assignments.agentId, user.id),
+          (0, import_drizzle_orm4.eq)(assignments.projectId, projectId),
+          (0, import_drizzle_orm4.eq)(assignments.status, "ACTIVE")
+        )
+      ).limit(1);
+      if (!active[0]) {
+        res.status(403).json({ error: "Upload refus\xE9 : aucune affectation active sur cet ouvrage." });
+        return;
+      }
+    }
+    const existing = await db.select().from(photos).where((0, import_drizzle_orm4.eq)(photos.id, photoId)).limit(1);
+    if (existing[0]) {
+      if (user.role !== "COORDINATEUR" && existing[0].agentId !== user.id) {
+        res.status(403).json({ error: "Acc\xE8s photo non autoris\xE9." });
+        return;
+      }
+      res.json({
+        photoId: existing[0].id,
+        remoteUrl: signedPhotoContentPath(existing[0].id, user.id),
+        uploadedAt: existing[0].uploadedAt.toISOString(),
+        deduplicated: true,
+        access: existing[0].blobUrl.startsWith("data:") ? "local-data-url" : "private"
+      });
+      return;
+    }
+    const stored = await storeImageDataUrl({
+      dataUrl,
+      pathname: `field-photos/${user.id}/${photoId}`,
+      contentType: mimeType.startsWith("image/") ? mimeType : "image/jpeg"
+    });
+    const uploadedAt = /* @__PURE__ */ new Date();
+    const clientUrl = signedPhotoContentPath(photoId, user.id);
+    await withDbRetry(async () => {
+      await warmDb(2);
+      const again = await db.select().from(photos).where((0, import_drizzle_orm4.eq)(photos.id, photoId)).limit(1);
+      if (again[0]) return;
+      await db.insert(photos).values({
+        id: photoId,
+        reportId: reportId || null,
+        projectId: projectId || null,
+        agentId: user.id,
+        fileName,
+        mimeType: stored.contentType,
+        sizeBytes: stored.sizeBytes,
+        checksum: checksum ?? null,
+        blobUrl: stored.storageUrl,
+        caption: String(req.body?.caption ?? ""),
+        capturedAt: String(req.body?.capturedAt ?? "") || null,
+        uploadedAt,
+        isDemoData: false
+      });
+    }, "photo-insert");
+    res.status(201).json({
+      photoId,
+      remoteUrl: clientUrl,
+      uploadedAt: uploadedAt.toISOString(),
+      deduplicated: false,
+      access: stored.access
+    });
+  };
+  app.post("/api/v1/uploads/photos", requireAuth, (req, res) => {
+    void uploadPhoto(req, res).catch((e) => {
+      console.error(e);
+      const status = typeof e?.status === "number" ? e.status : 500;
+      res.status(status).json({ error: e instanceof Error ? e.message : "\xC9chec upload." });
+    });
+  });
+  app.post("/api/demo/uploads/photos", requireAuth, (req, res) => {
+    void uploadPhoto(req, res).catch((e) => {
+      console.error(e);
+      const status = typeof e?.status === "number" ? e.status : 500;
+      res.status(status).json({ error: e instanceof Error ? e.message : "\xC9chec upload." });
+    });
+  });
+  const servePhotoContent = async (req, res) => {
+    const photoId = String(req.params.photoId ?? "").trim();
+    const queryToken = typeof req.query.t === "string" ? req.query.t : "";
+    const db = getDb();
+    const rows = await withDbRetry(
+      () => db.select().from(photos).where((0, import_drizzle_orm4.eq)(photos.id, photoId)).limit(1),
+      "photo-meta"
+    );
+    const row = rows[0];
+    if (!row) {
+      res.status(404).json({ error: "Photo introuvable." });
+      return;
+    }
+    let authorizedUser = req.user;
+    if (!authorizedUser && queryToken) {
+      const verified = verifyPhotoAccessToken(queryToken, photoId);
+      if (verified.ok) {
+        const uRows = await withDbRetry(
+          () => db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, verified.userId)).limit(1),
+          "photo-token-user"
+        );
+        if (uRows[0]?.isActive && !(isProduction() && (uRows[0].isDemoData || uRows[0].email.endsWith("@pd145t.test")))) {
+          authorizedUser = toUserProfile(uRows[0]);
+        }
+      }
+    }
+    if (!authorizedUser) {
+      res.status(401).json({ error: "Authentification requise." });
+      return;
+    }
+    if (authorizedUser.role !== "COORDINATEUR" && row.agentId !== authorizedUser.id) {
+      if (!row.projectId) {
+        res.status(403).json({ error: "Acc\xE8s photo non autoris\xE9." });
+        return;
+      }
+      const active = await withDbRetry(
+        () => db.select().from(assignments).where(
+          (0, import_drizzle_orm4.and)(
+            (0, import_drizzle_orm4.eq)(assignments.agentId, authorizedUser.id),
+            (0, import_drizzle_orm4.eq)(assignments.projectId, row.projectId),
+            (0, import_drizzle_orm4.eq)(assignments.status, "ACTIVE")
+          )
+        ).limit(1),
+        "photo-assignment"
+      );
+      if (!active[0]) {
+        res.status(403).json({ error: "Acc\xE8s photo non autoris\xE9." });
+        return;
+      }
+    }
+    if (row.blobUrl.startsWith("data:")) {
+      const base64Idx = row.blobUrl.indexOf("base64,");
+      const buf = Buffer.from(row.blobUrl.slice(base64Idx + 7), "base64");
+      res.setHeader("Content-Type", row.mimeType || "image/jpeg");
+      res.setHeader("Cache-Control", "private, no-store");
+      res.status(200).send(buf);
+      return;
+    }
+    const privateBlob = await readPrivateBlob(row.blobUrl);
+    if (!privateBlob) {
+      res.status(404).json({ error: "Contenu photo indisponible." });
+      return;
+    }
+    res.setHeader("Content-Type", privateBlob.contentType || row.mimeType || "image/jpeg");
+    res.setHeader("Cache-Control", "private, no-store");
+    const reader = privateBlob.stream.getReader();
+    const chunks = [];
+    for (; ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) chunks.push(value);
+    }
+    res.status(200).send(Buffer.concat(chunks.map((c) => Buffer.from(c))));
+  };
+  app.get("/api/v1/photos/:photoId/content", async (req, res, next) => {
+    try {
+      const user = await resolveUserFromBearer(req.headers.authorization);
+      if (user) req.user = user;
+      await servePhotoContent(req, res);
+    } catch (e) {
+      next(e);
+    }
+  });
+  app.get("/api/demo/photos/:photoId/content", async (req, res, next) => {
+    try {
+      const user = await resolveUserFromBearer(req.headers.authorization);
+      if (user) req.user = user;
+      await servePhotoContent(req, res);
+    } catch (e) {
+      next(e);
+    }
+  });
+  const submitReport = async (req, res) => {
+    const user = req.user;
+    const report = req.body?.report;
+    if (!report?.id || !report.projectId) {
+      res.status(400).json({ error: "Fiche invalide." });
+      return;
+    }
+    const db = getDb();
+    if (report.clientSubmissionId) {
+      const prior = await db.select().from(fieldReports).where((0, import_drizzle_orm4.eq)(fieldReports.clientSubmissionId, report.clientSubmissionId)).limit(1);
+      if (prior[0]) {
+        const priorReport2 = toFieldReport(prior[0]);
+        if (user.role !== "COORDINATEUR" && priorReport2.agentId !== user.id) {
+          res.status(403).json({ error: "Soumission refus\xE9e : identifiant client d\xE9j\xE0 utilis\xE9." });
+          return;
+        }
+        res.json({
+          report: priorReport2,
+          conflictDetected: false,
+          duplicates: [],
+          idempotentReplay: true
+        });
+        return;
+      }
+    }
+    if (user.role !== "COORDINATEUR") {
+      const active = await db.select().from(assignments).where(
+        (0, import_drizzle_orm4.and)(
+          (0, import_drizzle_orm4.eq)(assignments.agentId, user.id),
+          (0, import_drizzle_orm4.eq)(assignments.projectId, report.projectId),
+          (0, import_drizzle_orm4.eq)(assignments.status, "ACTIVE")
+        )
+      ).limit(1);
+      if (!active[0]) {
+        res.status(409).json({
+          error: "Affectation inactive ou r\xE9assign\xE9e sur le serveur. La fiche locale est conserv\xE9e \u2014 contactez le Coordonnateur.",
+          conflictDetected: true
+        });
+        return;
+      }
+      if (report.assignmentId && report.assignmentId !== active[0].id) {
+        res.status(409).json({
+          error: "L\u2019affectation locale ne correspond plus \xE0 l\u2019affectation active serveur. Soumission bloqu\xE9e sans perte de donn\xE9es locales.",
+          conflictDetected: true
+        });
+        return;
+      }
+    }
+    const validationErrors = validateFieldReportForSubmission(report);
+    if (validationErrors.length > 0) {
+      res.status(400).json({
+        error: validationErrors.map((e) => e.message).join("; ") || "Validation \xE9chou\xE9e."
+      });
+      return;
+    }
+    const siblings = await db.select().from(fieldReports).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(fieldReports.projectId, report.projectId), (0, import_drizzle_orm4.eq)(fieldReports.agentId, user.id)));
+    const duplicates = detectPotentialDuplicates(
+      report,
+      siblings.map(toFieldReport)
+    );
+    const existing = await db.select().from(fieldReports).where((0, import_drizzle_orm4.eq)(fieldReports.id, report.id)).limit(1);
+    if (existing[0]) {
+      const prior = toFieldReport(existing[0]);
+      if (prior.status === "VALIDE") {
+        res.status(409).json({
+          error: "Fiche d\xE9j\xE0 valid\xE9e : historique pr\xE9serv\xE9, \xE9crasement interdit.",
+          report: prior,
+          conflictDetected: true,
+          duplicates: [],
+          idempotentReplay: false
+        });
+        return;
+      }
+      if (prior.status === "SOUMIS" || prior.status === "EN_COURS_VERIFICATION") {
+        res.status(409).json({
+          error: "Fiche d\xE9j\xE0 en cours de v\xE9rification. Attendez la d\xE9cision du Coordonnateur ou une demande de correction.",
+          report: prior,
+          conflictDetected: true,
+          duplicates: [],
+          idempotentReplay: false
+        });
+        return;
+      }
+      if (prior.agentId !== user.id && user.role !== "COORDINATEUR") {
+        res.status(403).json({ error: "Soumission refus\xE9e : fiche appartenant \xE0 un autre agent." });
+        return;
+      }
+    }
+    const projectRows = await db.select().from(projects).where((0, import_drizzle_orm4.eq)(projects.id, report.projectId)).limit(1);
+    const projectRow = projectRows[0] ? toProject(projectRows[0]) : null;
+    const now = (/* @__PURE__ */ new Date()).toISOString();
+    const priorReport = existing[0] ? toFieldReport(existing[0]) : null;
+    const nextVersion = priorReport ? priorReport.version + 1 : report.version || 1;
+    const versionHistory = priorReport ? [
+      ...priorReport.versionHistory ?? [],
+      {
+        version: priorReport.version,
+        savedAt: now,
+        statusAtSnapshot: priorReport.status,
+        currentTep: priorReport.currentTep,
+        currentTef: priorReport.currentTef,
+        workStatus: priorReport.progress.workStatus,
+        summary: `Resoumission agent ${user.id}`
+      }
+    ] : [];
+    const ownerAgentId = priorReport?.agentId ?? (user.role === "COORDINATEUR" ? report.agentId : user.id);
+    const ownerAgentName = priorReport?.agentName ?? (user.role === "COORDINATEUR" ? report.agentName : user.fullName);
+    const lockedIdentification = projectRow ? {
+      ...report.identification,
+      matrixNumber: projectRow.matrixNumber,
+      province: projectRow.province,
+      territory: projectRow.territory,
+      sectorChiefdom: projectRow.sectorChiefdom,
+      infrastructureType: projectRow.infrastructureType,
+      projectName: projectRow.projectName,
+      contractor: projectRow.contractor,
+      contractStatus: projectRow.contractStatus,
+      startDate: projectRow.startDate,
+      definitiveReceptionDeadline: projectRow.definitiveReceptionDeadline
+    } : report.identification;
+    const toSave = stripEmbeddedPhotoDataUrls({
+      ...report,
+      identification: lockedIdentification,
+      agentId: ownerAgentId || user.id,
+      agentName: ownerAgentName || user.fullName,
+      reviews: priorReport?.reviews ?? [],
+      validatedAt: priorReport?.validatedAt,
+      createdAt: priorReport?.createdAt ?? report.createdAt ?? now,
+      status: "SOUMIS",
+      syncStatus: "SYNCHRONISE",
+      potentialDuplicateOf: duplicates,
+      version: nextVersion,
+      versionHistory,
+      submittedAt: now,
+      lastSyncedAt: now,
+      updatedAt: now,
+      isDemoData: false
+    });
+    if (existing[0]) {
+      await db.update(fieldReports).set(fieldReportToInsert(toSave)).where((0, import_drizzle_orm4.eq)(fieldReports.id, report.id));
+    } else {
+      await db.insert(fieldReports).values({
+        ...fieldReportToInsert(toSave),
+        clientSubmissionId: toSave.clientSubmissionId || null
+      });
+    }
+    await appendAudit(user, "SOUMISSION_FICHE", "REPORT", toSave.id, `Soumission ${toSave.matrixNumber}`);
+    res.status(201).json({
+      report: toSave,
+      conflictDetected: false,
+      duplicates,
+      idempotentReplay: false
+    });
+  };
+  app.post("/api/v1/reports", requireAuth, (req, res) => {
+    void submitReport(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec soumission." });
+    });
+  });
+  app.post("/api/demo/reports", requireAuth, (req, res) => {
+    void submitReport(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec soumission." });
+    });
+  });
+  const reviewReport = async (req, res) => {
+    const coord = req.user;
+    const reportId = String(req.params.reportId);
+    const decision = String(req.body?.decision ?? "");
+    const comment = String(req.body?.comment ?? "");
+    if (!["EN_COURS_VERIFICATION", "VALIDE", "RETOURNE"].includes(decision)) {
+      res.status(400).json({ error: "D\xE9cision invalide." });
+      return;
+    }
+    const db = getDb();
+    const rows = await db.select().from(fieldReports).where((0, import_drizzle_orm4.eq)(fieldReports.id, reportId)).limit(1);
+    if (!rows[0]) {
+      res.status(404).json({ error: "Fiche introuvable." });
+      return;
+    }
+    const report = toFieldReport(rows[0]);
+    const review = {
+      id: generateUniqueId("REV"),
+      reportId,
+      reportVersion: report.version,
+      reviewerId: coord.id,
+      reviewerName: coord.fullName,
+      decision,
+      comment,
+      createdAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const updated = {
+      ...report,
+      status: decision,
+      reviews: [...report.reviews, review],
+      validatedAt: decision === "VALIDE" ? (/* @__PURE__ */ new Date()).toISOString() : report.validatedAt,
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    await db.update(fieldReports).set(fieldReportToInsert(updated)).where((0, import_drizzle_orm4.eq)(fieldReports.id, reportId));
+    let project;
+    if (decision === "VALIDE") {
+      const pRows = await db.select().from(projects).where((0, import_drizzle_orm4.eq)(projects.id, report.projectId)).limit(1);
+      if (pRows[0]) {
+        project = toProject(pRows[0]);
+        project = {
+          ...project,
+          currentStatus: report.progress.workStatus,
+          currentTep: report.currentTep,
+          currentTef: report.currentTef,
+          currentGap: calculateTepTefGap(report.currentTep, report.currentTef),
+          latestPeriodRealization: report.progress.periodWorksExecuted,
+          latestExecutionStages: report.progress.executionStages,
+          lastValidatedReportId: report.id,
+          lastValidatedAt: updated.validatedAt,
+          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+        };
+        await db.update(projects).set(projectToInsert(project)).where((0, import_drizzle_orm4.eq)(projects.id, project.id));
+      }
+    }
+    await appendAudit(coord, "REVUE_FICHE", "REPORT", reportId, `D\xE9cision ${decision}`);
+    res.json({ report: updated, review, project });
+  };
+  app.post("/api/v1/reports/:reportId/review", requireAuth, requireCoordinator, (req, res) => {
+    void reviewReport(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec revue." });
+    });
+  });
+  app.post("/api/demo/reports/:reportId/review", requireAuth, requireCoordinator, (req, res) => {
+    void reviewReport(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec revue." });
+    });
+  });
+  const postSyncLog = async (req, res) => {
+    const user = req.user;
+    const db = getDb();
+    const id = generateUniqueId("SYN");
+    const createdAt = /* @__PURE__ */ new Date();
+    await db.insert(syncLogs).values({
+      id,
+      userId: user.id,
+      syncedCount: Number(req.body?.syncedCount ?? 0),
+      failedCount: Number(req.body?.failedCount ?? 0),
+      conflictCount: Number(req.body?.conflictCount ?? 0),
+      summary: String(req.body?.summary ?? ""),
+      createdAt
+    });
+    res.status(201).json({
+      syncLog: {
+        id,
+        userId: user.id,
+        syncedCount: Number(req.body?.syncedCount ?? 0),
+        failedCount: Number(req.body?.failedCount ?? 0),
+        conflictCount: Number(req.body?.conflictCount ?? 0),
+        summary: String(req.body?.summary ?? ""),
+        createdAt: createdAt.toISOString()
+      }
+    });
+  };
+  app.post("/api/v1/sync-logs", requireAuth, (req, res) => {
+    void postSyncLog(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec sync log." });
+    });
+  });
+  app.post("/api/demo/sync-logs", requireAuth, (req, res) => {
+    void postSyncLog(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec sync log." });
+    });
+  });
+  const recordGenerated = async (req, res) => {
+    const coord = req.user;
+    const body = req.body;
+    const id = generateUniqueId("RPT-GEN");
+    const createdAt = /* @__PURE__ */ new Date();
+    const record = {
+      id,
+      title: String(body.title ?? "Rapport consolid\xE9 BCECO / PDL-145T"),
+      periodicity: body.periodicity ?? "MENSUEL",
+      periodLabel: String(body.periodLabel ?? ""),
+      format: body.format ?? "PDF",
+      dataScope: body.dataScope ?? "VALIDES_UNIQUEMENT",
+      filtersSummary: String(body.filtersSummary ?? "P\xE9rim\xE8tre national"),
+      generatedBy: coord.id,
+      generatedByName: coord.fullName,
+      projectCount: Number(body.projectCount ?? 0),
+      reportCount: Number(body.reportCount ?? 0),
+      averageTep: Number(body.averageTep ?? 0),
+      averageTef: Number(body.averageTef ?? 0),
+      isDemoData: false,
+      createdAt: createdAt.toISOString()
+    };
+    const db = getDb();
+    await db.insert(generatedReports).values({
+      id: record.id,
+      title: record.title,
+      periodicity: record.periodicity,
+      periodLabel: record.periodLabel,
+      format: record.format,
+      dataScope: record.dataScope,
+      filtersSummary: record.filtersSummary,
+      generatedBy: record.generatedBy,
+      generatedByName: record.generatedByName,
+      projectCount: record.projectCount,
+      reportCount: record.reportCount,
+      averageTep: String(record.averageTep),
+      averageTef: String(record.averageTef),
+      isDemoData: false,
+      createdAt
+    });
+    await appendAudit(
+      coord,
+      "GENERATION_RAPPORT",
+      "GENERATED_REPORT",
+      record.id,
+      `Export ${record.format} (${record.periodicity} \u2014 ${record.periodLabel}) sur ${record.projectCount} ouvrages.`
+    );
+    res.status(201).json({ generatedReport: record });
+  };
+  app.post("/api/v1/generated-reports", requireAuth, requireCoordinator, (req, res) => {
+    void recordGenerated(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec enregistrement rapport." });
+    });
+  });
+  app.post("/api/demo/generated-reports", requireAuth, requireCoordinator, (req, res) => {
+    void recordGenerated(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec enregistrement rapport." });
+    });
+  });
+  const reportingPreview = async (req, res) => {
+    const db = getDb();
+    const [pRows, rRows] = await Promise.all([
+      db.select().from(projects),
+      db.select().from(fieldReports)
+    ]);
+    const params = normalizeReportingParams(
+      req.body?.params ?? req.body ?? {}
+    );
+    const model = buildConsolidatedReportModel(
+      pRows.map(toProject),
+      rRows.map(toFieldReport),
+      params
+    );
+    res.json({ model });
+  };
+  app.post("/api/v1/reporting/preview", requireAuth, requireCoordinator, (req, res) => {
+    void reportingPreview(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec aper\xE7u reporting." });
+    });
+  });
+  app.post("/api/demo/reporting/preview", requireAuth, requireCoordinator, (req, res) => {
+    void reportingPreview(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec aper\xE7u reporting." });
+    });
+  });
+  const reportingExport = async (req, res) => {
+    const coord = req.user;
+    const format = String(req.body?.format ?? "PDF").toUpperCase();
+    const csvVariant = req.body?.csvVariant ?? "MATRICE_21";
+    const isRoadmap = Boolean(req.body?.isRoadmap);
+    if (!["EXCEL", "CSV", "PDF"].includes(format)) {
+      res.status(400).json({ error: "Format d\u2019export invalide (formats autoris\xE9s : EXCEL, CSV, PDF)." });
+      return;
+    }
+    const params = normalizeReportingParams(req.body?.params ?? {});
+    const db = getDb();
+    const [pRows, rRows] = await withDbRetry(async () => {
+      await warmDb(2);
+      return Promise.all([db.select().from(projects), db.select().from(fieldReports)]);
+    }, "export-read");
+    const model = buildConsolidatedReportModel(
+      pRows.map(toProject),
+      rRows.map(toFieldReport),
+      params
+    );
+    if (model.rows.length === 0) {
+      res.status(400).json({
+        error: "Aucun ouvrage ne correspond aux filtres s\xE9lectionn\xE9s. \xC9largissez le p\xE9rim\xE8tre avant d\u2019exporter."
+      });
+      return;
+    }
+    const now = /* @__PURE__ */ new Date();
+    const ctx = {
+      model,
+      generatedByName: coord.fullName,
+      generatedAt: now.toISOString(),
+      isDemoData: false
+    };
+    let artifact;
+    if (format === "EXCEL") {
+      artifact = buildConsolidatedExcelBuffer(ctx);
+    } else if (format === "CSV") {
+      artifact = buildConsolidatedCsvBuffer(ctx, csvVariant);
+    } else if (isRoadmap) {
+      artifact = buildMultiSiteRoadmapPdfBuffer(ctx);
+    } else {
+      artifact = buildConsolidatedPdfBuffer(ctx);
+    }
+    const title = isRoadmap ? `Annexe Terrain \u2014 Feuille de Route Multi-Chantiers (${params.province || "National"})` : format === "CSV" && csvVariant !== "MATRICE_21" ? `${model.title} \u2014 Annexe CSV (${csvVariant})` : model.title;
+    const id = generateUniqueId("RPT-GEN");
+    const recipe = {
+      format,
+      csvVariant: format === "CSV" ? csvVariant : void 0,
+      isRoadmap: format === "PDF" ? isRoadmap : void 0,
+      params: model.params
+    };
+    await withDbRetry(async () => {
+      await db.insert(generatedReports).values({
+        id,
+        title: title.slice(0, 220),
+        periodicity: model.params.periodicity,
+        periodLabel: model.params.periodLabel.slice(0, 80),
+        format,
+        dataScope: model.params.dataScope,
+        filtersSummary: model.filtersSummary,
+        generatedBy: coord.id,
+        generatedByName: coord.fullName,
+        projectCount: model.kpis.totalProjects,
+        reportCount: model.kpis.reportsCount,
+        averageTep: String(model.kpis.averageTep),
+        averageTef: String(model.kpis.averageTef),
+        recipe,
+        isDemoData: false,
+        createdAt: now
+      });
+    }, "export-archive");
+    await withDbRetry(
+      () => appendAudit(
+        coord,
+        "GENERATION_RAPPORT",
+        "GENERATED_REPORT",
+        id,
+        `Export serveur ${format}${isRoadmap ? " (Feuille de Route)" : ""} (${model.params.periodicity} \u2014 ${model.params.periodLabel}) sur ${model.kpis.totalProjects} ouvrages.`
+      ),
+      "export-audit"
+    );
+    res.setHeader("Content-Type", artifact.mimeType);
+    res.setHeader("Content-Disposition", `attachment; filename="${artifact.fileName}"`);
+    res.setHeader("X-Generated-Report-Id", id);
+    res.setHeader("X-Export-Filename", artifact.fileName);
+    res.setHeader(
+      "X-Validation-Status",
+      model.hasCheckFailures ? "FAIL" : model.allChecksPassed ? "PASS" : "WARNING"
+    );
+    res.status(200).send(Buffer.from(artifact.bytes));
+  };
+  app.post("/api/v1/reporting/export", requireAuth, requireCoordinator, (req, res) => {
+    void reportingExport(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec export reporting." });
+    });
+  });
+  app.post("/api/demo/reporting/export", requireAuth, requireCoordinator, (req, res) => {
+    void reportingExport(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec export reporting." });
+    });
+  });
+  const downloadArchived = async (req, res) => {
+    const coord = req.user;
+    const reportId = String(req.params.reportId ?? "").trim();
+    const db = getDb();
+    const rows = await db.select().from(generatedReports).where((0, import_drizzle_orm4.eq)(generatedReports.id, reportId)).limit(1);
+    const row = rows[0];
+    if (!row) {
+      res.status(404).json({ error: "Archive de rapport introuvable." });
+      return;
+    }
+    const recipe = row.recipe ?? {
+      format: row.format,
+      isRoadmap: row.title.toLowerCase().includes("feuille de route"),
+      params: {
+        periodicity: row.periodicity,
+        periodLabel: row.periodLabel,
+        dataScope: row.dataScope
+      }
+    };
+    const [pRows, rRows] = await Promise.all([
+      db.select().from(projects),
+      db.select().from(fieldReports)
+    ]);
+    const model = buildConsolidatedReportModel(
+      pRows.map(toProject),
+      rRows.map(toFieldReport),
+      recipe.params
+    );
+    const ctx = {
+      model,
+      generatedByName: row.generatedByName || coord.fullName,
+      generatedAt: row.createdAt.toISOString(),
+      isDemoData: row.isDemoData
+    };
+    let artifact;
+    if (recipe.format === "EXCEL") {
+      artifact = buildConsolidatedExcelBuffer(ctx);
+    } else if (recipe.format === "CSV") {
+      artifact = buildConsolidatedCsvBuffer(ctx, recipe.csvVariant ?? "MATRICE_21");
+    } else if (recipe.isRoadmap) {
+      artifact = buildMultiSiteRoadmapPdfBuffer(ctx);
+    } else {
+      artifact = buildConsolidatedPdfBuffer(ctx);
+    }
+    res.setHeader("Content-Type", artifact.mimeType);
+    res.setHeader("Content-Disposition", `attachment; filename="${artifact.fileName}"`);
+    res.setHeader("X-Export-Filename", artifact.fileName);
+    res.status(200).send(Buffer.from(artifact.bytes));
+  };
+  app.get("/api/v1/generated-reports/:reportId/download", requireAuth, requireCoordinator, (req, res) => {
+    void downloadArchived(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec t\xE9l\xE9chargement archive." });
+    });
+  });
+  app.get("/api/demo/generated-reports/:reportId/download", requireAuth, requireCoordinator, (req, res) => {
+    void downloadArchived(req, res).catch((e) => {
+      console.error(e);
+      res.status(500).json({ error: "\xC9chec t\xE9l\xE9chargement archive." });
+    });
+  });
+  app.post("/api/staging/seed", async (req, res) => {
+    if (!isStagingLike()) {
+      res.status(403).json({ error: "Seed interdit hors staging." });
+      return;
+    }
+    const secret2 = process.env.STAGING_SEED_SECRET;
+    if (!secret2 || req.headers["x-staging-seed-secret"] !== secret2) {
+      res.status(401).json({ error: "Secret de seed invalide." });
+      return;
+    }
+    try {
+      const counts = await seedStagingDemoData();
+      res.json({ ok: true, ...counts });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: err instanceof Error ? err.message : "Seed \xE9chou\xE9." });
+    }
+  });
+  app.use("/api", (_req, res) => {
+    res.status(404).json({ error: "Endpoint API introuvable." });
+  });
+  app.use((err, _req, res, _next) => {
+    const status = typeof err === "object" && err && "status" in err && typeof err.status === "number" ? err.status : 500;
+    const message = err instanceof Error ? err.message : "Erreur interne API.";
+    console.error(`[api-error] status=${status} message=${message.slice(0, 200)}`);
+    res.status(status >= 400 && status < 600 ? status : 500).json({
+      error: status >= 500 ? "Erreur interne API." : message
+    });
+  });
+  return app;
+}
+
 // server.ts
 var import_meta = {};
-var PORT = 3e3;
+var PORT = Number(process.env.PORT) || 3e3;
 var STORE_PATH = "/tmp/bceco-pdl145t-demo-store-v2.json";
 var PHOTOS_DIR = "/tmp/bceco-pdl145t-demo-photos";
 var SESSION_SECRET = process.env.DEMO_SESSION_SECRET || "bceco-pdl145t-isolated-demo-adapter-2026";
@@ -4982,7 +7431,7 @@ var DEFAULT_SEEDED_RECIPES = {
     }
   }
 };
-var DEFAULT_DEMO_PASSWORDS = {
+var DEFAULT_DEMO_PASSWORDS2 = {
   "coordinateur.demo@pd145t.test": "Demo2026!",
   "agent1.demo@pd145t.test": "Demo2026!",
   "agent2.demo@pd145t.test": "Demo2026!",
@@ -4997,7 +7446,7 @@ function loadStore() {
         if (!parsed.generatedReportRecipes) {
           parsed.generatedReportRecipes = { ...DEFAULT_SEEDED_RECIPES };
         }
-        parsed.demoPasswords = { ...DEFAULT_DEMO_PASSWORDS, ...parsed.demoPasswords || {} };
+        parsed.demoPasswords = { ...DEFAULT_DEMO_PASSWORDS2, ...parsed.demoPasswords || {} };
         return parsed;
       }
     }
@@ -5008,7 +7457,7 @@ function loadStore() {
     ...createDemoDataset(),
     uploadedPhotos: {},
     generatedReportRecipes: { ...DEFAULT_SEEDED_RECIPES },
-    demoPasswords: { ...DEFAULT_DEMO_PASSWORDS }
+    demoPasswords: { ...DEFAULT_DEMO_PASSWORDS2 }
   };
   saveStore(fresh);
   return fresh;
@@ -5023,16 +7472,16 @@ function saveStore(data) {
 var store = loadStore();
 function signToken(payload) {
   const encoded = Buffer.from(JSON.stringify({ ...payload, iat: Date.now() })).toString("base64url");
-  const sig = import_node_crypto.default.createHmac("sha256", SESSION_SECRET).update(encoded).digest("base64url");
+  const sig = import_node_crypto4.default.createHmac("sha256", SESSION_SECRET).update(encoded).digest("base64url");
   return `${encoded}.${sig}`;
 }
 function verifyToken(token) {
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
-  const expected = import_node_crypto.default.createHmac("sha256", SESSION_SECRET).update(encoded).digest("base64url");
+  const expected = import_node_crypto4.default.createHmac("sha256", SESSION_SECRET).update(encoded).digest("base64url");
   if (sig.length !== expected.length) return null;
-  if (!import_node_crypto.default.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  if (!import_node_crypto4.default.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   try {
     const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf-8"));
     if (typeof parsed.userId !== "string" || typeof parsed.role !== "string" || typeof parsed.email !== "string" || typeof parsed.iat !== "number" || !Number.isFinite(parsed.iat)) {
@@ -5048,13 +7497,13 @@ function verifyToken(token) {
   }
 }
 function signPhotoAccess(photoId) {
-  return import_node_crypto.default.createHmac("sha256", SESSION_SECRET).update(`photo:${photoId}`).digest("base64url");
+  return import_node_crypto4.default.createHmac("sha256", SESSION_SECRET).update(`photo:${photoId}`).digest("base64url");
 }
 function verifyPhotoSignature(photoId, sig) {
   if (!sig) return false;
   const expected = signPhotoAccess(photoId);
   if (sig.length !== expected.length) return false;
-  return import_node_crypto.default.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
+  return import_node_crypto4.default.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
 }
 function requireDemoAuth(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -5075,7 +7524,7 @@ function requireDemoAuth(req, res, next) {
   req.demoUser = user;
   next();
 }
-function requireCoordinator(req, res, next) {
+function requireCoordinator2(req, res, next) {
   if (!req.demoUser || req.demoUser.role !== "COORDINATEUR") {
     res.status(403).json({
       error: "Acc\xE8s refus\xE9 (HTTP 403) : op\xE9ration r\xE9serv\xE9e exclusivement au Coordonnateur."
@@ -5084,7 +7533,7 @@ function requireCoordinator(req, res, next) {
   }
   next();
 }
-function appendAudit(actor, action, entityType, entityId, details) {
+function appendAudit2(actor, action, entityType, entityId, details) {
   const entry = {
     id: generateUniqueId("AUD"),
     actorId: actor.id,
@@ -5110,14 +7559,14 @@ function recomputeProjectAssignedAgents(projectId) {
   project.assignedAgentIds = activeAgentIds;
   project.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
 }
-function createApiApp() {
-  const app = (0, import_express.default)();
-  app.use(import_express.default.json({ limit: "15mb" }));
+function createMemoryDemoApiApp() {
+  const app = (0, import_express2.default)();
+  app.use(import_express2.default.json({ limit: "15mb" }));
   app.post("/api/demo/auth/login", (req, res) => {
     const email = String(req.body?.email ?? "").trim().toLowerCase();
     const password = String(req.body?.password ?? "");
     const user = store.users.find((u) => u.email.toLowerCase() === email);
-    const expectedPassword = store.demoPasswords?.[email] ?? DEFAULT_DEMO_PASSWORDS[email] ?? "Demo2026!";
+    const expectedPassword = store.demoPasswords?.[email] ?? DEFAULT_DEMO_PASSWORDS2[email] ?? "Demo2026!";
     if (!user || password !== expectedPassword) {
       res.status(401).json({
         error: "Identifiants de d\xE9monstration incorrects. V\xE9rifiez l\u2019adresse e-mail et le mot de passe (Demo2026!)."
@@ -5131,7 +7580,7 @@ function createApiApp() {
       return;
     }
     const token = signToken({ userId: user.id, role: user.role, email: user.email });
-    appendAudit(user, "CONNEXION_DEMO", "USER", user.id, `Connexion via adaptateur d\xE9mo (${user.role}).`);
+    appendAudit2(user, "CONNEXION_DEMO", "USER", user.id, `Connexion via adaptateur d\xE9mo (${user.role}).`);
     saveStore(store);
     res.json({
       adapter: "ISOLATED_DEMO_ADAPTER",
@@ -5141,6 +7590,77 @@ function createApiApp() {
   });
   app.get("/api/demo/auth/me", requireDemoAuth, (req, res) => {
     res.json({ adapter: "ISOLATED_DEMO_ADAPTER", user: req.demoUser });
+  });
+  app.patch("/api/demo/account/profile", requireDemoAuth, (req, res) => {
+    const user = req.demoUser;
+    const idx = store.users.findIndex((u) => u.id === user.id);
+    if (idx < 0) {
+      res.status(404).json({ error: "Compte utilisateur introuvable." });
+      return;
+    }
+    const body = req.body ?? {};
+    const next = { ...store.users[idx] };
+    if (body.fullName !== void 0) {
+      const fullName = String(body.fullName ?? "").trim();
+      if (fullName.length < 2 || fullName.length > 120) {
+        res.status(400).json({ error: "Le nom complet doit contenir entre 2 et 120 caract\xE8res." });
+        return;
+      }
+      next.fullName = fullName;
+    }
+    if (body.phone !== void 0) {
+      next.phone = String(body.phone ?? "").trim().slice(0, 40);
+    }
+    if (body.functionTitle !== void 0) {
+      next.functionTitle = String(body.functionTitle ?? "").trim().slice(0, 120);
+    }
+    if (body.avatarUrl !== void 0) {
+      if (body.avatarUrl === null || body.avatarUrl === "") {
+        delete next.avatarUrl;
+      } else {
+        const avatarUrl = String(body.avatarUrl);
+        if (!avatarUrl.startsWith("data:image/")) {
+          res.status(400).json({ error: "La photo de profil doit \xEAtre une image (data URL image/*)." });
+          return;
+        }
+        if (avatarUrl.length > 45e4) {
+          res.status(400).json({
+            error: "Photo de profil trop volumineuse. R\xE9duisez l\u2019image (max. ~300 Ko apr\xE8s compression)."
+          });
+          return;
+        }
+        next.avatarUrl = avatarUrl;
+      }
+    }
+    next.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+    store.users[idx] = next;
+    appendAudit2(next, "MAJ_PROFIL_COMPTE", "USER", next.id, "Mise \xE0 jour du profil compte (param\xE8tres utilisateur).");
+    saveStore(store);
+    res.json({ adapter: "ISOLATED_DEMO_ADAPTER", user: next });
+  });
+  app.post("/api/demo/account/password", requireDemoAuth, (req, res) => {
+    const user = req.demoUser;
+    const currentPassword = String(req.body?.currentPassword ?? "");
+    const newPassword = String(req.body?.newPassword ?? "");
+    const email = user.email.toLowerCase();
+    const expected = store.demoPasswords?.[email] ?? DEFAULT_DEMO_PASSWORDS2[email] ?? "Demo2026!";
+    if (!currentPassword || currentPassword !== expected) {
+      res.status(401).json({ error: "Mot de passe actuel incorrect." });
+      return;
+    }
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      res.status(400).json({ error: "Le nouveau mot de passe doit contenir entre 8 et 128 caract\xE8res." });
+      return;
+    }
+    if (newPassword === currentPassword) {
+      res.status(400).json({ error: "Le nouveau mot de passe doit \xEAtre diff\xE9rent de l\u2019actuel." });
+      return;
+    }
+    if (!store.demoPasswords) store.demoPasswords = { ...DEFAULT_DEMO_PASSWORDS2 };
+    store.demoPasswords[email] = newPassword;
+    appendAudit2(user, "CHANGEMENT_MOT_DE_PASSE", "USER", user.id, "Changement du mot de passe du compte (adaptateur d\xE9mo).");
+    saveStore(store);
+    res.json({ adapter: "ISOLATED_DEMO_ADAPTER", ok: true });
   });
   app.get("/api/demo/bootstrap", requireDemoAuth, (req, res) => {
     const user = req.demoUser;
@@ -5185,7 +7705,7 @@ function createApiApp() {
     }
     res.json({ project });
   });
-  app.post("/api/demo/projects/import", requireDemoAuth, requireCoordinator, (req, res) => {
+  app.post("/api/demo/projects/import", requireDemoAuth, requireCoordinator2, (req, res) => {
     const user = req.demoUser;
     const incomingProjects = Array.isArray(req.body?.projects) ? req.body.projects : [];
     if (incomingProjects.length === 0) {
@@ -5239,7 +7759,7 @@ function createApiApp() {
       });
       return;
     }
-    appendAudit(
+    appendAudit2(
       user,
       "IMPORT_AUDIT_MATRICE",
       "PROJECT",
@@ -5249,7 +7769,7 @@ function createApiApp() {
     saveStore(store);
     res.json({ addedCount: added.length, rejectedCount, projects: added });
   });
-  app.post("/api/demo/agents", requireDemoAuth, requireCoordinator, (req, res) => {
+  app.post("/api/demo/agents", requireDemoAuth, requireCoordinator2, (req, res) => {
     const coord = req.demoUser;
     const email = String(req.body?.email ?? "").trim().toLowerCase();
     const fullName = String(req.body?.fullName ?? "").trim();
@@ -5287,14 +7807,14 @@ function createApiApp() {
       createdAt: now,
       updatedAt: now
     };
-    if (!store.demoPasswords) store.demoPasswords = { ...DEFAULT_DEMO_PASSWORDS };
+    if (!store.demoPasswords) store.demoPasswords = { ...DEFAULT_DEMO_PASSWORDS2 };
     store.demoPasswords[email] = password;
     store.users.push(newAgent);
-    appendAudit(coord, "CREATION_AGENT", "USER", newAgent.id, `Cr\xE9ation du compte agent terrain ${newAgent.fullName} (${newAgent.email}).`);
+    appendAudit2(coord, "CREATION_AGENT", "USER", newAgent.id, `Cr\xE9ation du compte agent terrain ${newAgent.fullName} (${newAgent.email}).`);
     saveStore(store);
     res.status(201).json({ agent: newAgent });
   });
-  app.patch("/api/demo/agents/:agentId", requireDemoAuth, requireCoordinator, (req, res) => {
+  app.patch("/api/demo/agents/:agentId", requireDemoAuth, requireCoordinator2, (req, res) => {
     const coord = req.demoUser;
     const agent = store.users.find((u) => u.id === req.params.agentId && u.role === "AGENT_TERRAIN");
     if (!agent) {
@@ -5317,7 +7837,7 @@ function createApiApp() {
       agent.isActive = req.body.isActive;
     }
     agent.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-    appendAudit(
+    appendAudit2(
       coord,
       "MISE_A_JOUR_AGENT",
       "USER",
@@ -5327,7 +7847,7 @@ function createApiApp() {
     saveStore(store);
     res.json({ agent });
   });
-  app.post("/api/demo/assignments", requireDemoAuth, requireCoordinator, (req, res) => {
+  app.post("/api/demo/assignments", requireDemoAuth, requireCoordinator2, (req, res) => {
     const coord = req.demoUser;
     const agentId = String(req.body?.agentId ?? "");
     const projectIds = Array.isArray(req.body?.projectIds) ? req.body.projectIds : [];
@@ -5376,7 +7896,7 @@ function createApiApp() {
       recomputeProjectAssignedAgents(project.id);
       created.push(assignment);
     }
-    appendAudit(
+    appendAudit2(
       coord,
       "AFFECTATION_OUVRAGES",
       "AGENT_ASSIGNMENT",
@@ -5386,7 +7906,7 @@ function createApiApp() {
     saveStore(store);
     res.status(201).json({ assignments: created });
   });
-  app.post("/api/demo/assignments/:assignmentId/reassign", requireDemoAuth, requireCoordinator, (req, res) => {
+  app.post("/api/demo/assignments/:assignmentId/reassign", requireDemoAuth, requireCoordinator2, (req, res) => {
     const coord = req.demoUser;
     const current = store.assignments.find((a) => a.id === req.params.assignmentId);
     if (!current || current.status !== "ACTIVE") {
@@ -5434,7 +7954,7 @@ function createApiApp() {
     };
     store.assignments.unshift(newAssignment);
     recomputeProjectAssignedAgents(current.projectId);
-    appendAudit(
+    appendAudit2(
       coord,
       "REAFFECTATION_OUVRAGE",
       "AGENT_ASSIGNMENT",
@@ -5444,7 +7964,7 @@ function createApiApp() {
     saveStore(store);
     res.json({ closedAssignment: current, newAssignment });
   });
-  app.post("/api/demo/assignments/:assignmentId/end", requireDemoAuth, requireCoordinator, (req, res) => {
+  app.post("/api/demo/assignments/:assignmentId/end", requireDemoAuth, requireCoordinator2, (req, res) => {
     const coord = req.demoUser;
     const current = store.assignments.find((a) => a.id === req.params.assignmentId);
     if (!current || current.status !== "ACTIVE") {
@@ -5458,7 +7978,7 @@ function createApiApp() {
     if (reason) current.notes = `${current.notes} | Cl\xF4ture: ${reason}`;
     current.updatedAt = now;
     recomputeProjectAssignedAgents(current.projectId);
-    appendAudit(
+    appendAudit2(
       coord,
       "CLOTURE_AFFECTATION",
       "AGENT_ASSIGNMENT",
@@ -5756,7 +8276,7 @@ function createApiApp() {
         isDemoData: true
       };
       store.reports[existingIdx] = updated;
-      appendAudit(
+      appendAudit2(
         user,
         "RESOUMISSION_FICHE",
         "FIELD_REPORT",
@@ -5817,7 +8337,7 @@ function createApiApp() {
       isDemoData: true
     };
     store.reports.unshift(created);
-    appendAudit(
+    appendAudit2(
       user,
       conflictDetected ? "SYNCHRO_CONFLIT_AFFECTATION" : "SOUMISSION_FICHE",
       "FIELD_REPORT",
@@ -5827,7 +8347,7 @@ function createApiApp() {
     saveStore(store);
     res.status(201).json({ report: created, conflictDetected, duplicates });
   });
-  app.post("/api/demo/reports/:reportId/review", requireDemoAuth, requireCoordinator, (req, res) => {
+  app.post("/api/demo/reports/:reportId/review", requireDemoAuth, requireCoordinator2, (req, res) => {
     const coord = req.demoUser;
     const report = store.reports.find((r) => r.id === req.params.reportId);
     if (!report) {
@@ -5893,7 +8413,7 @@ function createApiApp() {
         project.updatedAt = now;
       }
     }
-    appendAudit(
+    appendAudit2(
       coord,
       decision === "VALIDE" ? "VALIDATION_FICHE" : decision === "RETOURNE" ? "RETOUR_FICHE" : "VERIFICATION_FICHE",
       "FIELD_REPORT",
@@ -5928,7 +8448,7 @@ function createApiApp() {
     res.setHeader("Content-Disposition", `attachment; filename="${artifact.fileName}"`);
     res.send(Buffer.from(artifact.bytes));
   });
-  app.post("/api/demo/generated-reports", requireDemoAuth, requireCoordinator, (req, res) => {
+  app.post("/api/demo/generated-reports", requireDemoAuth, requireCoordinator2, (req, res) => {
     const coord = req.demoUser;
     const body = req.body;
     const record = {
@@ -5949,7 +8469,7 @@ function createApiApp() {
       createdAt: (/* @__PURE__ */ new Date()).toISOString()
     };
     store.generatedReports.unshift(record);
-    appendAudit(
+    appendAudit2(
       coord,
       "GENERATION_RAPPORT",
       "GENERATED_REPORT",
@@ -5959,7 +8479,7 @@ function createApiApp() {
     saveStore(store);
     res.status(201).json({ generatedReport: record });
   });
-  app.post("/api/demo/reporting/preview", requireDemoAuth, requireCoordinator, (req, res) => {
+  app.post("/api/demo/reporting/preview", requireDemoAuth, requireCoordinator2, (req, res) => {
     const params = req.body?.params ?? req.body ?? {};
     const normalized = {
       periodicity: params.periodicity === "HEBDOMADAIRE" || params.periodicity === "JOURNALIER" ? params.periodicity : "MENSUEL",
@@ -5977,7 +8497,7 @@ function createApiApp() {
     const model = buildConsolidatedReportModel(store.projects, store.reports, normalized);
     res.json({ model });
   });
-  app.post("/api/demo/reporting/export", requireDemoAuth, requireCoordinator, (req, res) => {
+  app.post("/api/demo/reporting/export", requireDemoAuth, requireCoordinator2, (req, res) => {
     const coord = req.demoUser;
     const format = String(req.body?.format ?? "PDF").toUpperCase();
     const csvVariant = req.body?.csvVariant ?? "MATRICE_21";
@@ -6050,7 +8570,7 @@ function createApiApp() {
       isRoadmap: format === "PDF" ? isRoadmap : void 0,
       params: model.params
     };
-    appendAudit(
+    appendAudit2(
       coord,
       "GENERATION_RAPPORT",
       "GENERATED_REPORT",
@@ -6065,7 +8585,7 @@ function createApiApp() {
     res.setHeader("X-Validation-Status", model.hasCheckFailures ? "FAIL" : model.allChecksPassed ? "PASS" : "WARNING");
     res.status(200).send(Buffer.from(artifact.bytes));
   });
-  app.get("/api/demo/generated-reports/:reportId/download", requireDemoAuth, requireCoordinator, (req, res) => {
+  app.get("/api/demo/generated-reports/:reportId/download", requireDemoAuth, requireCoordinator2, (req, res) => {
     const coord = req.demoUser;
     const reportId = String(req.params.reportId ?? "").trim();
     const record = store.generatedReports.find((g) => g.id === reportId);
@@ -6119,12 +8639,12 @@ function createApiApp() {
     saveStore(store);
     res.status(201).json({ syncLog: log });
   });
-  app.post("/api/demo/reset", requireDemoAuth, requireCoordinator, (_req, res) => {
+  app.post("/api/demo/reset", requireDemoAuth, requireCoordinator2, (_req, res) => {
     store = {
       ...createDemoDataset(),
       uploadedPhotos: {},
       generatedReportRecipes: { ...DEFAULT_SEEDED_RECIPES },
-      demoPasswords: { ...DEFAULT_DEMO_PASSWORDS }
+      demoPasswords: { ...DEFAULT_DEMO_PASSWORDS2 }
     };
     try {
       if (import_node_fs.default.existsSync(PHOTOS_DIR)) {
@@ -6160,8 +8680,24 @@ function createApiApp() {
   });
   return app;
 }
+function createApiApp() {
+  if (isProduction()) {
+    assertProductionRuntimeGuards();
+  }
+  if (process.env.DATABASE_URL) {
+    return createPostgresApiApp();
+  }
+  if (isProduction()) {
+    throw new Error("PRODUCTION_GUARD: DATABASE_URL required \u2014 memory demo adapter forbidden.");
+  }
+  return createMemoryDemoApiApp();
+}
 async function startServer() {
+  const { config: config2 } = await import("dotenv");
+  config2({ path: ".env.local", override: true });
+  config2();
   const app = createApiApp();
+  const mode = process.env.DATABASE_URL ? "neon-postgres" : "memory-demo";
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
@@ -6171,13 +8707,13 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = import_node_path.default.resolve(process.cwd(), "dist");
-    app.use(import_express.default.static(distPath));
+    app.use(import_express2.default.static(distPath));
     app.get("*", (_req, res) => {
       res.sendFile(import_node_path.default.join(distPath, "index.html"));
     });
   }
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`BCECO / PDL-145T Assistant de Fiche Terrain actif sur http://0.0.0.0:${PORT}`);
+    console.log(`BCECO / PDL-145T actif sur http://0.0.0.0:${PORT} [${mode}]`);
   });
 }
 var isDirectRun = Boolean(process.argv[1]) && import_meta.url === (0, import_node_url.pathToFileURL)(import_node_path.default.resolve(process.argv[1])).href;
@@ -6186,4 +8722,6 @@ if (isDirectRun && !process.env.VERCEL) {
 }
 
 // vercel-api.cts
+(0, import_dotenv.config)({ path: ".env.local", override: true });
+(0, import_dotenv.config)();
 module.exports = createApiApp();

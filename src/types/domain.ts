@@ -53,7 +53,7 @@ export type SyncState =
 
 export type AssignmentStatus = 'ACTIVE' | 'TERMINEE' | 'REAFFECTEE';
 
-export type AuthProviderMode = 'DEMO_ADAPTER' | 'FIREBASE_AUTH';
+export type AuthProviderMode = 'DEMO_ADAPTER' | 'NEON_POSTGRES' | 'FIREBASE_AUTH';
 
 export interface UserProfile {
   id: string;
@@ -63,6 +63,8 @@ export interface UserProfile {
   phone: string;
   functionTitle: string;
   provinceScope: string;
+  /** Optional profile picture (data URL or served URL). */
+  avatarUrl?: string;
   isActive: boolean;
   isDemoData: boolean;
   createdAt: string;

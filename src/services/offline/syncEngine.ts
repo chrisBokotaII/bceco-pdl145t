@@ -28,7 +28,10 @@ function isAssignmentPermissionConflict(message: string): boolean {
     lower.includes('permission') ||
     lower.includes('affecté') ||
     lower.includes('affectation') ||
-    lower.includes('403')
+    lower.includes('réassign') ||
+    lower.includes('reassign') ||
+    lower.includes('403') ||
+    lower.includes('409')
   );
 }
 
@@ -248,12 +251,35 @@ export async function synchronizeSingleQueuedItem(
       clientSubmissionId: item.clientSubmissionId,
     });
 
-    // ONLY remove from syncQueue after explicit backend acknowledgement!
+    // Never discard local work on an explicit server conflict — keep queue for coordinator arbitration.
+    if (res.conflictDetected) {
+      await offlineStorage.updateSyncQueueItem({
+        ...item,
+        status: 'CONFLICT',
+        retryCount: item.retryCount + 1,
+        lastAttemptAt: attemptAt,
+        conflictDetected: true,
+        conflictReason:
+          res.report?.syncConflictReason ||
+          "Conflit serveur détecté. Travail et photos conservés dans IndexedDB sans perte.",
+        lastError: res.report?.syncConflictReason || 'Conflit serveur',
+        report: { ...enrichedReport, syncStatus: 'CONFLIT_AFFECTATION' },
+      });
+      return {
+        outcome: 'CONFLICT_SERVER',
+        photosUploaded,
+        photosFailed: 0,
+        idempotentReplay: Boolean(res.idempotentReplay),
+        duplicates: res.duplicates || [],
+      };
+    }
+
+    // ONLY remove from syncQueue after explicit successful backend acknowledgement.
     await offlineStorage.removeSyncQueueItem(item.id);
     await offlineStorage.deleteLocalDraft(item.id).catch(() => undefined);
 
     return {
-      outcome: res.conflictDetected ? 'CONFLICT_SERVER' : 'SYNCED',
+      outcome: 'SYNCED',
       photosUploaded,
       photosFailed: 0,
       idempotentReplay: Boolean(res.idempotentReplay),
@@ -337,10 +363,7 @@ export async function runFullOfflineSynchronization(
 
     if (result.outcome === 'SYNCED') {
       synced += 1;
-    } else if (result.outcome === 'CONFLICT_SERVER') {
-      synced += 1;
-      conflicts += 1;
-    } else if (result.outcome === 'CONFLICT_LOCAL') {
+    } else if (result.outcome === 'CONFLICT_SERVER' || result.outcome === 'CONFLICT_LOCAL') {
       conflicts += 1;
     } else {
       failed += 1;

@@ -1,0 +1,267 @@
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+
+/** Application users (profile + credentials). */
+export const users = pgTable(
+  'users',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    fullName: text('full_name').notNull(),
+    role: text('role').notNull(),
+    phone: text('phone').notNull().default(''),
+    functionTitle: text('function_title').notNull().default(''),
+    provinceScope: text('province_scope').notNull().default(''),
+    avatarUrl: text('avatar_url'),
+    passwordHash: text('password_hash').notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    isDemoData: boolean('is_demo_data').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('users_email_uidx').on(t.email),
+    index('users_role_idx').on(t.role),
+    index('users_demo_idx').on(t.isDemoData),
+  ]
+);
+
+/** Opaque API sessions (Bearer token). */
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('sessions_token_hash_uidx').on(t.tokenHash),
+    index('sessions_user_idx').on(t.userId),
+    index('sessions_expires_idx').on(t.expiresAt),
+  ]
+);
+
+/** Official project register (Matrice Unique). */
+export const projects = pgTable(
+  'projects',
+  {
+    id: text('id').primaryKey(),
+    matrixNumber: text('matrix_number').notNull(),
+    contractor: text('contractor').notNull(),
+    province: text('province').notNull(),
+    territory: text('territory').notNull(),
+    infrastructureType: text('infrastructure_type').notNull(),
+    projectName: text('project_name').notNull(),
+    sectorChiefdom: text('sector_chiefdom').notNull(),
+    locality: text('locality').notNull().default(''),
+    contractStatus: text('contract_status').notNull(),
+    startDate: text('start_date').notNull(),
+    definitiveReceptionDeadline: text('definitive_reception_deadline').notNull(),
+    referenceLat: real('reference_lat').notNull().default(0),
+    referenceLng: real('reference_lng').notNull().default(0),
+    baselineDate: text('baseline_date').notNull().default(''),
+    baselineStatus: text('baseline_status').notNull(),
+    baselineTep: numeric('baseline_tep', { precision: 6, scale: 2 }).notNull().default('0'),
+    baselineTef: numeric('baseline_tef', { precision: 6, scale: 2 }).notNull().default('0'),
+    currentStatus: text('current_status').notNull(),
+    latestPeriodRealization: text('latest_period_realization').notNull().default(''),
+    latestExecutionStages: jsonb('latest_execution_stages').notNull().$type<string[]>().default([]),
+    currentTep: numeric('current_tep', { precision: 6, scale: 2 }).notNull().default('0'),
+    currentTef: numeric('current_tef', { precision: 6, scale: 2 }).notNull().default('0'),
+    currentGap: numeric('current_gap', { precision: 6, scale: 2 }).notNull().default('0'),
+    latestConstraintsSummary: text('latest_constraints_summary').notNull().default(''),
+    latestConstraintCategories: jsonb('latest_constraint_categories')
+      .notNull()
+      .$type<string[]>()
+      .default([]),
+    hasUnresolvedConstraints: boolean('has_unresolved_constraints').notNull().default(false),
+    hasCriticalConstraint: boolean('has_critical_constraint').notNull().default(false),
+    latestImpactsSummary: text('latest_impacts_summary').notNull().default(''),
+    receptions: jsonb('receptions').notNull().$type<Record<string, unknown>>().default({}),
+    latestObservation: text('latest_observation').notNull().default(''),
+    assignedAgentIds: jsonb('assigned_agent_ids').notNull().$type<string[]>().default([]),
+    lastValidatedReportId: text('last_validated_report_id'),
+    lastValidatedAt: timestamp('last_validated_at', { withTimezone: true }),
+    isDemoData: boolean('is_demo_data').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('projects_matrix_uidx').on(t.matrixNumber),
+    index('projects_province_idx').on(t.province),
+    index('projects_demo_idx').on(t.isDemoData),
+  ]
+);
+
+export const assignments = pgTable(
+  'assignments',
+  {
+    id: text('id').primaryKey(),
+    agentId: text('agent_id')
+      .notNull()
+      .references(() => users.id),
+    agentName: text('agent_name').notNull(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id),
+    projectMatrixNumber: text('project_matrix_number').notNull(),
+    projectName: text('project_name').notNull(),
+    startDate: text('start_date').notNull(),
+    endDate: text('end_date'),
+    status: text('status').notNull(),
+    assignedBy: text('assigned_by').notNull(),
+    assignedByName: text('assigned_by_name').notNull(),
+    notes: text('notes').notNull().default(''),
+    reassignedToAgentId: text('reassigned_to_agent_id'),
+    isDemoData: boolean('is_demo_data').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('assignments_agent_status_idx').on(t.agentId, t.status),
+    index('assignments_project_idx').on(t.projectId),
+  ]
+);
+
+export const fieldReports = pgTable(
+  'field_reports',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id),
+    matrixNumber: text('matrix_number').notNull(),
+    agentId: text('agent_id')
+      .notNull()
+      .references(() => users.id),
+    agentName: text('agent_name').notNull(),
+    assignmentId: text('assignment_id').notNull(),
+    status: text('status').notNull(),
+    syncStatus: text('sync_status').notNull(),
+    syncConflictReason: text('sync_conflict_reason'),
+    clientSubmissionId: text('client_submission_id'),
+    potentialDuplicateOf: jsonb('potential_duplicate_of').notNull().$type<string[]>().default([]),
+    version: integer('version').notNull().default(1),
+    periodKey: text('period_key').notNull(),
+    periodicity: text('periodicity').notNull(),
+    collectionDate: text('collection_date').notNull(),
+    currentTep: numeric('current_tep', { precision: 6, scale: 2 }).notNull().default('0'),
+    currentTef: numeric('current_tef', { precision: 6, scale: 2 }).notNull().default('0'),
+    identification: jsonb('identification').notNull().$type<Record<string, unknown>>(),
+    progress: jsonb('progress').notNull().$type<Record<string, unknown>>(),
+    constraints: jsonb('constraints').notNull().$type<Record<string, unknown>>(),
+    receptions: jsonb('receptions').notNull().$type<Record<string, unknown>>(),
+    signature: jsonb('signature').notNull().$type<Record<string, unknown>>(),
+    reviews: jsonb('reviews').notNull().$type<unknown[]>().default([]),
+    versionHistory: jsonb('version_history').notNull().$type<unknown[]>().default([]),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    validatedAt: timestamp('validated_at', { withTimezone: true }),
+    lastSyncedAt: timestamp('last_synced_at', { withTimezone: true }),
+    isDemoData: boolean('is_demo_data').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('field_reports_agent_status_idx').on(t.agentId, t.status),
+    index('field_reports_project_idx').on(t.projectId),
+    index('field_reports_period_idx').on(t.periodKey),
+    uniqueIndex('field_reports_client_submission_uidx').on(t.clientSubmissionId),
+  ]
+);
+
+export const photos = pgTable(
+  'photos',
+  {
+    id: text('id').primaryKey(),
+    reportId: text('report_id'),
+    projectId: text('project_id').references(() => projects.id),
+    agentId: text('agent_id')
+      .notNull()
+      .references(() => users.id),
+    fileName: text('file_name').notNull(),
+    mimeType: text('mime_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull().default(0),
+    checksum: text('checksum'),
+    blobUrl: text('blob_url').notNull(),
+    caption: text('caption').notNull().default(''),
+    capturedAt: text('captured_at'),
+    uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow(),
+    isDemoData: boolean('is_demo_data').notNull().default(false),
+  },
+  (t) => [
+    index('photos_report_idx').on(t.reportId),
+    index('photos_agent_idx').on(t.agentId),
+    index('photos_project_idx').on(t.projectId),
+  ]
+);
+
+export const generatedReports = pgTable('generated_reports', {
+  id: text('id').primaryKey(),
+  title: text('title').notNull(),
+  periodicity: text('periodicity').notNull(),
+  periodLabel: text('period_label').notNull(),
+  format: text('format').notNull(),
+  dataScope: text('data_scope').notNull(),
+  filtersSummary: text('filters_summary').notNull().default(''),
+  generatedBy: text('generated_by').notNull(),
+  generatedByName: text('generated_by_name').notNull(),
+  projectCount: integer('project_count').notNull().default(0),
+  reportCount: integer('report_count').notNull().default(0),
+  averageTep: numeric('average_tep', { precision: 6, scale: 2 }).notNull().default('0'),
+  averageTef: numeric('average_tef', { precision: 6, scale: 2 }).notNull().default('0'),
+  recipe: jsonb('recipe').$type<Record<string, unknown>>(),
+  blobUrl: text('blob_url'),
+  isDemoData: boolean('is_demo_data').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const syncLogs = pgTable(
+  'sync_logs',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    syncedCount: integer('synced_count').notNull().default(0),
+    failedCount: integer('failed_count').notNull().default(0),
+    conflictCount: integer('conflict_count').notNull().default(0),
+    summary: text('summary').notNull().default(''),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('sync_logs_user_idx').on(t.userId)]
+);
+
+export const auditLogs = pgTable(
+  'audit_logs',
+  {
+    id: text('id').primaryKey(),
+    actorId: text('actor_id').notNull(),
+    actorName: text('actor_name').notNull(),
+    actorRole: text('actor_role').notNull(),
+    action: text('action').notNull(),
+    entityType: text('entity_type').notNull(),
+    entityId: text('entity_id').notNull(),
+    details: text('details').notNull().default(''),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('audit_logs_created_idx').on(t.createdAt)]
+);
+
+export type DbUser = typeof users.$inferSelect;
+export type DbProject = typeof projects.$inferSelect;
+export type DbAssignment = typeof assignments.$inferSelect;
+export type DbFieldReport = typeof fieldReports.$inferSelect;

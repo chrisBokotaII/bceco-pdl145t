@@ -48,6 +48,7 @@ import type {
   Project,
   WorkStatus,
 } from '../../types/domain';
+import { PageHeader } from '../common/PageHeader';
 import { AssignmentStatusText, ReportStatusText, WorkStatusText } from '../common/StatusBadge';
 
 interface Props {
@@ -296,58 +297,47 @@ export const ProjectRegisterView: React.FC<Props> = ({
   }, [selectedProject, assignments]);
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Registre Officiel des Ouvrages
-          </h2>
-        </div>
+    <div className="ui-page">
+      <PageHeader
+        eyebrow="Coordonnateur"
+        title="Registre officiel des ouvrages"
+        subtitle={`${projects.length} ouvrage(s) · recherche, filtres et densité de table adaptés au volume.`}
+        actions={
+          <>
+            <button type="button" onClick={() => setFullMatrixMode((v) => !v)} className="ui-btn-secondary">
+              <Columns className="w-4 h-4" aria-hidden />
+              {fullMatrixMode ? 'Vue synthétique' : '21 colonnes'}
+            </button>
+            <button type="button" onClick={() => setNewProjectModalOpen(true)} className="ui-btn-accent">
+              <Plus className="w-4 h-4" aria-hidden />
+              Nouvel ouvrage
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuditResult(null);
+                setAuditModalOpen(true);
+              }}
+              className="ui-btn-primary"
+            >
+              <FileSpreadsheet className="w-4 h-4" aria-hidden />
+              Audit &amp; Import
+            </button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setFullMatrixMode((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 min-h-[38px]"
-          >
-            <Columns className="w-4 h-4 text-slate-500" />
-            <span>{fullMatrixMode ? 'Vue synthétique' : 'Afficher les 21 colonnes'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setNewProjectModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 rounded-md hover:bg-emerald-800 min-h-[38px] shadow-xs"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ Nouvel Ouvrage</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setAuditResult(null);
-              setAuditModalOpen(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F2544] rounded-md hover:bg-[#16325B] min-h-[38px]"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            <span>Audit &amp; Import Excel / CSV</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Search & Filters */}
-      <div className="bg-white border border-slate-200 rounded-lg p-3.5 flex flex-wrap items-center gap-3">
+      <search className="ui-card ui-card-pad flex flex-wrap items-center gap-3" aria-label="Recherche registre">
         <div className="relative flex-1 min-w-[240px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-app-muted-fg absolute left-3 top-1/2 -translate-y-1/2" aria-hidden />
           <input
-            type="text"
+            type="search"
+            name="q"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Rechercher par N° Matrice, nom d’ouvrage, entreprise, territoire, secteur…"
-            className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400"
+            className="ui-input pl-9 text-xs"
+            aria-label="Rechercher un ouvrage"
           />
         </div>
 
@@ -355,7 +345,7 @@ export const ProjectRegisterView: React.FC<Props> = ({
           aria-label="Filtrer par province"
           value={provinceFilter}
           onChange={(e) => setProvinceFilter(e.target.value)}
-          className="px-3 py-2 text-xs bg-white border border-slate-300 rounded-md text-slate-900"
+          className="ui-select text-xs w-auto min-w-[10rem]"
         >
           <option value="">Toutes les provinces ({provinces.length})</option>
           {provinces.map((p) => (
@@ -369,7 +359,7 @@ export const ProjectRegisterView: React.FC<Props> = ({
           aria-label="Filtrer par statut"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 text-xs bg-white border border-slate-300 rounded-md text-slate-900"
+          className="ui-select text-xs w-auto min-w-[10rem]"
         >
           <option value="">Tous les statuts</option>
           <option value="ACHEVE">1) Achevé</option>
@@ -378,135 +368,178 @@ export const ProjectRegisterView: React.FC<Props> = ({
           <option value="NON_DEMARRE">4) Non démarré</option>
         </select>
 
-        <div className="text-xs font-mono text-slate-600 ml-auto">
+        <div className="text-xs font-mono text-app-secondary ml-auto">
           {filteredProjects.length} / {projects.length} ouvrage(s)
         </div>
+      </search>
+
+      {/* Mobile card register — prioritizes name, location, contractor, status, progress */}
+      <div className="md:hidden space-y-3" aria-label="Registre mobile">
+        {filteredProjects.length === 0 ? (
+          <div className="ui-empty text-sm text-app-secondary">
+            Aucun ouvrage ne correspond aux critères de recherche.
+          </div>
+        ) : (
+          filteredProjects.map((p) => {
+            const agentsLabel =
+              p.assignedAgentIds.length === 0
+                ? 'Non affecté'
+                : p.assignedAgentIds.map((id) => userNameMap.get(id) ?? id).join(', ');
+            return (
+              <article key={p.id} className="ui-card ui-card-pad space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-mono text-xs font-bold text-app-brand dark:text-app-accent">{p.matrixNumber}</p>
+                    <h3 className="text-sm font-semibold text-app-primary leading-snug mt-0.5">
+                      {p.projectName}
+                    </h3>
+                    <p className="text-[11px] text-app-muted-fg mt-1">
+                      {INFRASTRUCTURE_TYPE_SHORT[p.infrastructureType]} · {p.contractor}
+                    </p>
+                  </div>
+                  <WorkStatusText status={p.currentStatus} />
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs border-t border-app-border pt-2">
+                  <div>
+                    <span className="text-app-muted-fg block">Localisation</span>
+                    <span className="text-app-primary font-medium">
+                      {p.province} · {p.territory}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-app-muted-fg block">TEP / TEF</span>
+                    <span className="font-mono font-semibold text-app-primary">
+                      {formatPercentFr(p.currentTep, 0)} / {formatPercentFr(p.currentTef, 0)}
+                    </span>
+                    <span
+                      className={`block text-[11px] font-semibold ${
+                        Math.abs(p.currentGap) > 10 ? 'text-app-error' : 'text-app-muted-fg'
+                      }`}
+                    >
+                      Écart {formatSignedGapFr(p.currentGap)}
+                    </span>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-app-muted-fg block">Agent(s)</span>
+                    <span className="text-app-secondary">{agentsLabel}</span>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-app-muted-fg block">Réceptions</span>
+                    <span className="font-mono text-[11px] text-app-secondary">
+                      RT {formatReceptionCell(p.receptions.rt)} · RP {formatReceptionCell(p.receptions.rp)} · RD{' '}
+                      {formatReceptionCell(p.receptions.rd)}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1 border-t border-app-border">
+                  <button type="button" onClick={() => setSelectedProject(p)} className="ui-btn-secondary flex-1">
+                    <Eye className="w-3.5 h-3.5" aria-hidden />
+                    Dossier
+                  </button>
+                  {onAssignProject ? (
+                    <button
+                      type="button"
+                      onClick={() => onAssignProject(p.id)}
+                      className="ui-btn-primary flex-1"
+                    >
+                      Affecter
+                    </button>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })
+        )}
       </div>
 
-      {/* Official Register Table — scroll X for colonnes, scroll Y for lignes */}
-      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <div className="overflow-auto max-h-[min(70vh,640px)] overscroll-contain">
+      {/* Desktop / tablet tables — dense, tokenized */}
+      <div className="hidden md:block ui-card overflow-hidden">
+        <div
+          className="ui-table-wrap"
+          tabIndex={0}
+          role="region"
+          aria-label="Tableau du registre officiel des ouvrages"
+        >
           {fullMatrixMode ? (
-            <table className="w-full text-left border-collapse text-xs min-w-[2150px]">
+            <table className="ui-table min-w-[2150px]">
               <thead className="sticky top-0 z-20">
-                {/* Grouped Header matching official Matrice Unique workbook */}
                 <tr>
-                  <th
-                    colSpan={9}
-                    className="bg-[#0F2544] text-white py-2 px-3 text-[11px] font-bold tracking-wider uppercase border-r border-white/20"
-                  >
+                  <th colSpan={9} className="ui-table-head-brand border-r border-white/20">
                     <span className="inline-flex items-center gap-1.5">
-                      <Lock className="w-3.5 h-3.5 text-blue-200" />
-                      IDENTIFICATION
+                      <Lock className="w-3.5 h-3.5 text-blue-200" aria-hidden />
+                      Identification
                     </span>
                   </th>
                   <th
                     colSpan={12}
-                    className="bg-slate-700 text-white py-2 px-3 text-[11px] font-bold tracking-wider uppercase border-r border-white/20"
+                    className="ui-table-head-brand border-r border-white/20"
+                    style={{ background: 'color-mix(in srgb, var(--brand-navy) 88%, #64748b)' }}
                   >
-                    SITUATION CONSOLIDÉE TERRAIN (issue des fiches validées Coordonnateur)
+                    Situation consolidée terrain
                   </th>
-                  <th className="bg-slate-800 text-white py-2 px-3 text-[11px] font-bold uppercase text-center">
+                  <th
+                    className="ui-table-head-brand text-center"
+                    style={{ background: 'color-mix(in srgb, var(--brand-navy) 75%, #0f172a)' }}
+                  >
                     Actions
                   </th>
                 </tr>
-                <tr className="bg-slate-100 border-b border-slate-300 text-slate-700 text-[11px]">
+                <tr>
                   {MATRICE_UNIQUE_HEADERS.map((header, idx) => (
                     <th
                       key={header}
-                      className={`py-2.5 px-2.5 font-semibold whitespace-nowrap border-r border-slate-200 bg-slate-100 ${
-                        idx === 0 ? 'sticky left-0 z-30 shadow-[2px_0_4px_rgba(15,37,68,0.08)]' : ''
-                      } ${idx === 12 || idx === 13 || idx === 14 ? 'text-right' : ''}`}
+                      className={`${idx === 0 ? 'sticky left-0 z-30 bg-app-card' : ''} ${
+                        idx === 12 || idx === 13 || idx === 14 ? 'text-right' : ''
+                      }`}
                     >
-                      <span className="font-mono text-[10px] text-slate-400 mr-1">{idx + 1}.</span>
+                      <span className="font-mono text-[10px] text-app-muted-fg mr-1">{idx + 1}.</span>
                       {header}
                     </th>
                   ))}
-                  <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap bg-slate-100">
-                    Détails
-                  </th>
+                  <th className="text-center">Détails</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody>
                 {filteredProjects.map((p) => (
-                  <tr key={p.id} className="hover:bg-blue-50/40 transition-colors">
-                    {/* Cols 1-9: Contractual Identification */}
-                    <td className="py-2.5 px-2.5 font-mono font-bold text-[#0F2544] whitespace-nowrap border-r border-slate-100 bg-slate-50 sticky left-0 z-10 shadow-[2px_0_4px_rgba(15,37,68,0.06)]">
+                  <tr key={p.id}>
+                    <td className="font-mono font-bold text-app-brand dark:text-app-accent whitespace-nowrap sticky left-0 z-10 bg-app-card border-r border-app-border">
                       {p.matrixNumber}
                     </td>
-                    <td className="py-2.5 px-2.5 text-slate-800 max-w-[180px] border-r border-slate-100 bg-slate-50/40">
-                      {p.contractor}
-                    </td>
-                    <td className="py-2.5 px-2.5 text-slate-800 whitespace-nowrap border-r border-slate-100 bg-slate-50/40">
-                      {p.province}
-                    </td>
-                    <td className="py-2.5 px-2.5 text-slate-800 whitespace-nowrap border-r border-slate-100 bg-slate-50/40">
-                      {p.territory}
-                    </td>
-                    <td className="py-2.5 px-2.5 text-slate-700 whitespace-nowrap border-r border-slate-100 bg-slate-50/40">
-                      {INFRASTRUCTURE_TYPE_LABELS[p.infrastructureType]}
-                    </td>
-                    <td className="py-2.5 px-2.5 font-semibold text-slate-900 max-w-[230px] border-r border-slate-100 bg-slate-50/40">
-                      {p.projectName}
-                    </td>
-                    <td className="py-2.5 px-2.5 text-slate-700 whitespace-nowrap border-r border-slate-100 bg-slate-50/40">
-                      {p.sectorChiefdom}
-                    </td>
-                    <td className="py-2.5 px-2.5 font-mono text-slate-700 whitespace-nowrap border-r border-slate-100 bg-slate-50/40">
-                      {formatDateFr(p.startDate)}
-                    </td>
-                    <td className="py-2.5 px-2.5 font-mono text-slate-700 whitespace-nowrap border-r border-slate-300 bg-slate-50/40">
-                      {formatDateFr(p.definitiveReceptionDeadline)}
-                    </td>
-
-                    {/* Cols 10-21: Field Consolidated State */}
-                    <td className="py-2.5 px-2.5 whitespace-nowrap border-r border-slate-100">
+                    <td className="max-w-[180px]">{p.contractor}</td>
+                    <td className="whitespace-nowrap">{p.province}</td>
+                    <td className="whitespace-nowrap">{p.territory}</td>
+                    <td className="whitespace-nowrap">{INFRASTRUCTURE_TYPE_LABELS[p.infrastructureType]}</td>
+                    <td className="font-semibold max-w-[230px]">{p.projectName}</td>
+                    <td className="whitespace-nowrap">{p.sectorChiefdom}</td>
+                    <td className="font-mono whitespace-nowrap">{formatDateFr(p.startDate)}</td>
+                    <td className="font-mono whitespace-nowrap">{formatDateFr(p.definitiveReceptionDeadline)}</td>
+                    <td className="whitespace-nowrap">
                       <WorkStatusText status={p.currentStatus} />
                     </td>
-                    <td className="py-2.5 px-2.5 text-slate-700 max-w-[240px] border-r border-slate-100">
-                      {p.latestPeriodRealization || '—'}
-                    </td>
-                    <td className="py-2.5 px-2.5 text-slate-700 max-w-[200px] border-r border-slate-100">
-                      {formatExecutionStagesShort(p.latestExecutionStages)}
-                    </td>
-                    <td className="py-2.5 px-2.5 text-right font-mono font-semibold tabular-nums text-slate-900 whitespace-nowrap border-r border-slate-100">
+                    <td className="max-w-[240px]">{p.latestPeriodRealization || '—'}</td>
+                    <td className="max-w-[200px]">{formatExecutionStagesShort(p.latestExecutionStages)}</td>
+                    <td className="text-right font-mono font-semibold tabular-nums whitespace-nowrap">
                       {formatPercentFr(p.currentTep, 0)}
                     </td>
-                    <td className="py-2.5 px-2.5 text-right font-mono font-semibold tabular-nums text-slate-900 whitespace-nowrap border-r border-slate-100">
+                    <td className="text-right font-mono font-semibold tabular-nums whitespace-nowrap">
                       {formatPercentFr(p.currentTef, 0)}
                     </td>
                     <td
-                      className={`py-2.5 px-2.5 text-right font-mono font-bold tabular-nums whitespace-nowrap border-r border-slate-100 ${
-                        Math.abs(p.currentGap) > 10 ? 'text-red-700 bg-red-50/60' : 'text-slate-700'
+                      className={`text-right font-mono font-bold tabular-nums whitespace-nowrap ${
+                        Math.abs(p.currentGap) > 10 ? 'text-app-error bg-[var(--status-error-bg)]' : ''
                       }`}
                     >
                       {formatSignedGapFr(p.currentGap)}
                     </td>
-                    <td className="py-2.5 px-2.5 text-slate-700 max-w-[220px] border-r border-slate-100">
-                      {p.latestConstraintsSummary || 'Aucune'}
-                    </td>
-                    <td className="py-2.5 px-2.5 text-slate-700 max-w-[200px] border-r border-slate-100">
-                      {p.latestImpactsSummary || 'Aucun'}
-                    </td>
-                    <td className="py-2.5 px-2.5 font-mono text-[11px] text-slate-700 whitespace-nowrap border-r border-slate-100">
-                      {formatReceptionCell(p.receptions.rt)}
-                    </td>
-                    <td className="py-2.5 px-2.5 font-mono text-[11px] text-slate-700 whitespace-nowrap border-r border-slate-100">
-                      {formatReceptionCell(p.receptions.rp)}
-                    </td>
-                    <td className="py-2.5 px-2.5 font-mono text-[11px] text-slate-700 whitespace-nowrap border-r border-slate-100">
-                      {formatReceptionCell(p.receptions.rd)}
-                    </td>
-                    <td className="py-2.5 px-2.5 text-slate-700 max-w-[240px] border-r border-slate-100">
-                      {p.latestObservation || '—'}
-                    </td>
-                    <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedProject(p)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-800 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
+                    <td className="max-w-[220px]">{p.latestConstraintsSummary || 'Aucune'}</td>
+                    <td className="max-w-[200px]">{p.latestImpactsSummary || 'Aucun'}</td>
+                    <td className="font-mono text-[11px] whitespace-nowrap">{formatReceptionCell(p.receptions.rt)}</td>
+                    <td className="font-mono text-[11px] whitespace-nowrap">{formatReceptionCell(p.receptions.rp)}</td>
+                    <td className="font-mono text-[11px] whitespace-nowrap">{formatReceptionCell(p.receptions.rd)}</td>
+                    <td className="max-w-[240px]">{p.latestObservation || '—'}</td>
+                    <td className="text-center whitespace-nowrap">
+                      <button type="button" onClick={() => setSelectedProject(p)} className="ui-btn-secondary !min-h-0 !py-1">
+                        <Eye className="w-3.5 h-3.5" aria-hidden />
                         Consulter
                       </button>
                     </td>
@@ -515,66 +548,64 @@ export const ProjectRegisterView: React.FC<Props> = ({
               </tbody>
             </table>
           ) : (
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="ui-table">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider text-[11px]">
-                  <th className="py-3 px-4 font-semibold">N° &amp; Ouvrage</th>
-                  <th className="py-3 px-3 font-semibold">Localisation</th>
-                  <th className="py-3 px-3 font-semibold">Statut</th>
-                  <th className="py-3 px-3 font-semibold text-right">TEP / TEF</th>
-                  <th className="py-3 px-3 font-semibold">Agent(s) affecté(s)</th>
-                  <th className="py-3 px-3 font-semibold">Réceptions</th>
-                  <th className="py-3 px-4 font-semibold text-right">Action</th>
+                <tr>
+                  <th>N° &amp; Ouvrage</th>
+                  <th>Localisation</th>
+                  <th>Statut</th>
+                  <th className="text-right">TEP / TEF</th>
+                  <th>Agent(s)</th>
+                  <th>Réceptions</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {filteredProjects.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50">
-                    <td className="py-3 px-4">
-                      <div className="font-semibold text-slate-900">
-                        <span className="font-mono text-blue-800 mr-1.5">{p.matrixNumber}</span>
+                  <tr key={p.id}>
+                    <td>
+                      <div className="font-semibold text-app-primary">
+                        <span className="font-mono text-app-accent mr-1.5">{p.matrixNumber}</span>
                         {p.projectName}
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">
+                      <div className="text-[11px] text-app-muted-fg mt-0.5">
                         {INFRASTRUCTURE_TYPE_SHORT[p.infrastructureType]} · {p.contractor}
                       </div>
                     </td>
-                    <td className="py-3 px-3 text-slate-700 whitespace-nowrap">
-                      <div className="font-medium text-slate-900">{p.province}</div>
-                      <div className="text-[11px] text-slate-500">{p.territory} · {p.sectorChiefdom}</div>
+                    <td className="whitespace-nowrap">
+                      <div className="font-medium">{p.province}</div>
+                      <div className="text-[11px] text-app-muted-fg">
+                        {p.territory} · {p.sectorChiefdom}
+                      </div>
                     </td>
-                    <td className="py-3 px-3">
+                    <td>
                       <WorkStatusText status={p.currentStatus} />
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums whitespace-nowrap">
-                      <div className="font-semibold text-slate-900">
+                    <td className="text-right font-mono tabular-nums whitespace-nowrap">
+                      <div className="font-semibold">
                         {formatPercentFr(p.currentTep, 0)} / {formatPercentFr(p.currentTef, 0)}
                       </div>
                       <div
                         className={`text-[11px] font-semibold ${
-                          Math.abs(p.currentGap) > 10 ? 'text-red-700' : 'text-slate-500'
+                          Math.abs(p.currentGap) > 10 ? 'text-app-error' : 'text-app-muted-fg'
                         }`}
                       >
                         Écart {formatSignedGapFr(p.currentGap)}
                       </div>
                     </td>
-                    <td className="py-3 px-3 text-slate-700">
+                    <td>
                       {p.assignedAgentIds.length === 0 ? (
-                        <span className="text-slate-400">Non affecté</span>
+                        <span className="text-app-muted-fg">Non affecté</span>
                       ) : (
                         p.assignedAgentIds.map((id) => userNameMap.get(id) ?? id).join(', ')
                       )}
                     </td>
-                    <td className="py-3 px-3 font-mono text-[11px] text-slate-700 whitespace-nowrap">
+                    <td className="font-mono text-[11px] whitespace-nowrap">
                       RT:{p.receptions.rt.status} · RP:{p.receptions.rp.status} · RD:{p.receptions.rd.status}
                     </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedProject(p)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-800 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
+                    <td className="text-right whitespace-nowrap">
+                      <button type="button" onClick={() => setSelectedProject(p)} className="ui-btn-secondary !min-h-0 !py-1">
+                        <Eye className="w-3.5 h-3.5" aria-hidden />
                         Dossier
                       </button>
                     </td>
@@ -586,7 +617,7 @@ export const ProjectRegisterView: React.FC<Props> = ({
         </div>
 
         {filteredProjects.length === 0 && (
-          <div className="p-8 text-center text-sm text-slate-500">
+          <div className="p-8 text-center text-sm text-app-muted-fg">
             Aucun ouvrage ne correspond aux critères de recherche.
           </div>
         )}
@@ -595,13 +626,13 @@ export const ProjectRegisterView: React.FC<Props> = ({
       {/* Project Dossier Modal */}
       {selectedProject && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+          className="ui-dialog-overlay"
           role="dialog"
           aria-modal="true"
           aria-label={`Dossier ouvrage ${selectedProject.matrixNumber}`}
         >
-          <div className="bg-white rounded-lg shadow-xl border border-slate-200 max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-5 py-4 bg-[#0F2544] text-white flex items-start justify-between gap-4">
+          <div className="ui-dialog-panel max-w-4xl">
+            <div className="ui-dialog-header">
               <div>
                 <p className="text-[11px] font-mono text-blue-200 uppercase tracking-wider">
                   {selectedProject.matrixNumber} · {INFRASTRUCTURE_TYPE_LABELS[selectedProject.infrastructureType]}
@@ -614,53 +645,52 @@ export const ProjectRegisterView: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setSelectedProject(null)}
-                className="p-1.5 text-slate-200 hover:text-white rounded"
+                className="p-1.5 text-white/80 hover:text-white rounded min-h-[44px] min-w-[44px] flex items-center justify-center"
                 aria-label="Fermer le dossier"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-5 text-xs">
-              {/* Section A: Locked Contractual Identity */}
-              <div className="bg-slate-50 border border-slate-200 rounded-md p-4">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#0F2544] mb-3">
-                  <Lock className="w-3.5 h-3.5" />
+            <div className="p-5 overflow-y-auto space-y-5 text-xs bg-app-card text-app-primary">
+              <div className="bg-app-muted border border-app-border rounded-md p-4">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-app-brand mb-3">
+                  <Lock className="w-3.5 h-3.5" aria-hidden />
                   <span>Données contractuelles de référence (immuables pour les agents)</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <span className="text-slate-500 block">Entreprise / PME</span>
-                    <span className="font-semibold text-slate-900">{selectedProject.contractor}</span>
+                    <span className="text-app-muted-fg block">Entreprise / PME</span>
+                    <span className="font-semibold text-app-primary">{selectedProject.contractor}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Statut contractuel</span>
-                    <span className="font-semibold text-slate-900">
+                    <span className="text-app-muted-fg block">Statut contractuel</span>
+                    <span className="font-semibold text-app-primary">
                       {CONTRACT_STATUS_LABELS[selectedProject.contractStatus]}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Localité / Coordonnées réf.</span>
-                    <span className="font-mono text-slate-900">
+                    <span className="text-app-muted-fg block">Localité / Coordonnées réf.</span>
+                    <span className="font-mono text-app-primary">
                       {selectedProject.locality} ({selectedProject.referenceCoords.lat.toFixed(4)},{' '}
                       {selectedProject.referenceCoords.lng.toFixed(4)})
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Date de démarrage</span>
-                    <span className="font-mono font-semibold text-slate-900">
+                    <span className="text-app-muted-fg block">Date de démarrage</span>
+                    <span className="font-mono font-semibold text-app-primary">
                       {formatDateFr(selectedProject.startDate)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Échéance réception définitive</span>
-                    <span className="font-mono font-semibold text-slate-900">
+                    <span className="text-app-muted-fg block">Échéance réception définitive</span>
+                    <span className="font-mono font-semibold text-app-primary">
                       {formatDateFr(selectedProject.definitiveReceptionDeadline)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Référence figée ({formatDateFr(selectedProject.baselineDate)})</span>
-                    <span className="font-mono text-slate-800">
+                    <span className="text-app-muted-fg block">Référence figée ({formatDateFr(selectedProject.baselineDate)})</span>
+                    <span className="font-mono text-app-secondary">
                       TEP {selectedProject.baselineTep}% · TEF {selectedProject.baselineTef}% ·{' '}
                       {WORK_STATUS_LABELS[selectedProject.baselineStatus]}
                     </span>
@@ -669,40 +699,40 @@ export const ProjectRegisterView: React.FC<Props> = ({
               </div>
 
               {/* Section B: Consolidated Current State */}
-              <div className="border border-slate-200 rounded-md p-4 space-y-3">
+              <div className="border border-app-border rounded-md p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="font-bold text-slate-900 uppercase text-[11px] tracking-wider">
+                  <h4 className="font-bold text-app-primary uppercase text-[11px] tracking-wider">
                     Situation terrain consolidée actuelle
                   </h4>
                   <WorkStatusText status={selectedProject.currentStatus} />
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                  <div className="p-2.5 bg-slate-50 rounded border border-slate-200">
-                    <span className="text-[11px] text-slate-500 block">TEP actuel</span>
-                    <span className="text-base font-bold font-mono text-slate-900">
+                  <div className="p-2.5 bg-app-muted rounded border border-app-border">
+                    <span className="text-[11px] text-app-muted-fg block">TEP actuel</span>
+                    <span className="text-base font-bold font-mono text-app-primary">
                       {formatPercentFr(selectedProject.currentTep)}
                     </span>
                   </div>
-                  <div className="p-2.5 bg-slate-50 rounded border border-slate-200">
-                    <span className="text-[11px] text-slate-500 block">TEF actuel</span>
-                    <span className="text-base font-bold font-mono text-slate-900">
+                  <div className="p-2.5 bg-app-muted rounded border border-app-border">
+                    <span className="text-[11px] text-app-muted-fg block">TEF actuel</span>
+                    <span className="text-base font-bold font-mono text-app-primary">
                       {formatPercentFr(selectedProject.currentTef)}
                     </span>
                   </div>
-                  <div className="p-2.5 bg-slate-50 rounded border border-slate-200">
-                    <span className="text-[11px] text-slate-500 block">Écart TEP − TEF</span>
+                  <div className="p-2.5 bg-app-muted rounded border border-app-border">
+                    <span className="text-[11px] text-app-muted-fg block">Écart TEP − TEF</span>
                     <span
                       className={`text-base font-bold font-mono ${
-                        Math.abs(selectedProject.currentGap) > 10 ? 'text-red-700' : 'text-slate-900'
+                        Math.abs(selectedProject.currentGap) > 10 ? 'text-red-700' : 'text-app-primary'
                       }`}
                     >
                       {formatSignedGapFr(selectedProject.currentGap)}
                     </span>
                   </div>
-                  <div className="p-2.5 bg-slate-50 rounded border border-slate-200">
-                    <span className="text-[11px] text-slate-500 block">Dernière validation</span>
-                    <span className="text-xs font-mono font-semibold text-slate-900">
+                  <div className="p-2.5 bg-app-muted rounded border border-app-border">
+                    <span className="text-[11px] text-app-muted-fg block">Dernière validation</span>
+                    <span className="text-xs font-mono font-semibold text-app-primary">
                       {formatDateTimeFr(selectedProject.lastValidatedAt)}
                     </span>
                   </div>
@@ -710,49 +740,49 @@ export const ProjectRegisterView: React.FC<Props> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div>
-                    <span className="text-slate-500 block">Niveau d’exécution atteint</span>
-                    <span className="text-slate-900 font-medium">
+                    <span className="text-app-muted-fg block">Niveau d’exécution atteint</span>
+                    <span className="text-app-primary font-medium">
                       {formatExecutionStagesLabel(selectedProject.latestExecutionStages)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Dernière réalisation enregistrée</span>
-                    <span className="text-slate-900">{selectedProject.latestPeriodRealization}</span>
+                    <span className="text-app-muted-fg block">Dernière réalisation enregistrée</span>
+                    <span className="text-app-primary">{selectedProject.latestPeriodRealization}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Contraintes &amp; Alertes</span>
-                    <span className="text-slate-900">
+                    <span className="text-app-muted-fg block">Contraintes &amp; Alertes</span>
+                    <span className="text-app-primary">
                       {selectedProject.latestConstraintsSummary || 'Aucune contrainte active'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Impacts &amp; Observations</span>
-                    <span className="text-slate-900">
+                    <span className="text-app-muted-fg block">Impacts &amp; Observations</span>
+                    <span className="text-app-primary">
                       {selectedProject.latestImpactsSummary || 'Aucun impact'} — {selectedProject.latestObservation}
                     </span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100 font-mono text-[11px]">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-app-border font-mono text-[11px]">
                   <div>
-                    <span className="text-slate-500">RT : </span>
-                    <span className="text-slate-900">{formatReceptionCell(selectedProject.receptions.rt)}</span>
+                    <span className="text-app-muted-fg">RT : </span>
+                    <span className="text-app-primary">{formatReceptionCell(selectedProject.receptions.rt)}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500">RP : </span>
-                    <span className="text-slate-900">{formatReceptionCell(selectedProject.receptions.rp)}</span>
+                    <span className="text-app-muted-fg">RP : </span>
+                    <span className="text-app-primary">{formatReceptionCell(selectedProject.receptions.rp)}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500">RD : </span>
-                    <span className="text-slate-900">{formatReceptionCell(selectedProject.receptions.rd)}</span>
+                    <span className="text-app-muted-fg">RD : </span>
+                    <span className="text-app-primary">{formatReceptionCell(selectedProject.receptions.rd)}</span>
                   </div>
                 </div>
               </div>
 
               {/* Section C: Assignment History */}
-              <div className="border border-slate-200 rounded-md p-4">
+              <div className="border border-app-border rounded-md p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                  <h4 className="font-bold text-slate-900 text-xs">
+                  <h4 className="font-bold text-app-primary text-xs">
                     Historique des affectations ({projectAssignments.length})
                   </h4>
                   {onAssignProject && (
@@ -763,7 +793,7 @@ export const ProjectRegisterView: React.FC<Props> = ({
                         setSelectedProject(null);
                         onAssignProject(targetId);
                       }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-blue-800 bg-blue-50 border border-blue-200 rounded hover:bg-blue-100"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-app-brand bg-app-muted border border-app-border rounded hover:bg-app-muted"
                     >
                       <ClipboardList className="w-3.5 h-3.5" />
                       Gérer l’affectation
@@ -771,18 +801,18 @@ export const ProjectRegisterView: React.FC<Props> = ({
                   )}
                 </div>
                 {projectAssignments.length === 0 ? (
-                  <p className="text-slate-500">Aucune affectation enregistrée pour cet ouvrage.</p>
+                  <p className="text-app-muted-fg">Aucune affectation enregistrée pour cet ouvrage.</p>
                 ) : (
-                  <div className="divide-y divide-slate-100">
+                  <div className="divide-y divide-app-border">
                     {projectAssignments.map((a) => (
                       <div key={a.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <span className="font-semibold text-slate-900">{a.agentName}</span>
-                          <span className="text-slate-500 ml-2 font-mono">
+                          <span className="font-semibold text-app-primary">{a.agentName}</span>
+                          <span className="text-app-muted-fg ml-2 font-mono">
                             Du {formatDateFr(a.startDate)}
                             {a.endDate ? ` au ${formatDateFr(a.endDate)}` : ' (en cours)'}
                           </span>
-                          {a.notes && <p className="text-[11px] text-slate-500 mt-0.5">{a.notes}</p>}
+                          {a.notes && <p className="text-[11px] text-app-muted-fg mt-0.5">{a.notes}</p>}
                         </div>
                         <AssignmentStatusText status={a.status} />
                       </div>
@@ -792,25 +822,25 @@ export const ProjectRegisterView: React.FC<Props> = ({
               </div>
 
               {/* Section D: Chronological Field Reports History & TEP/TEF Progression */}
-              <div className="border border-slate-200 rounded-md p-4 space-y-3">
+              <div className="border border-app-border rounded-md p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 font-bold text-slate-900 uppercase text-[11px] tracking-wider">
-                    <History className="w-3.5 h-3.5 text-blue-700" />
+                  <div className="flex items-center gap-1.5 font-bold text-app-primary uppercase text-[11px] tracking-wider">
+                    <History className="w-3.5 h-3.5 text-app-accent" />
                     <span>Historique chronologique des fiches terrain ({projectReports.length})</span>
                   </div>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-app-muted-fg">
                     Archives immuables — aucune fiche historique n’est écrasée
                   </span>
                 </div>
 
                 {/* Chronological TEP/TEF Evolution Strip (Baseline -> Validated Milestones) */}
                 {projectReports.some((r) => r.status === 'VALIDE') && (
-                  <div className="bg-slate-50 border border-slate-200 rounded p-3 space-y-1.5">
-                    <p className="text-[11px] font-semibold text-slate-700">
+                  <div className="bg-app-muted border border-app-border rounded p-3 space-y-1.5">
+                    <p className="text-[11px] font-semibold text-app-secondary">
                       Évolution consolidée TEP / TEF (Référence figée → Fiches validées)
                     </p>
                     <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                      <span className="px-2 py-1 bg-white border border-slate-300 rounded text-slate-700">
+                      <span className="px-2 py-1 bg-app-card border border-app-border rounded text-app-secondary">
                         Réf. {formatDateFr(selectedProject.baselineDate)} : {selectedProject.baselineTep}% /{' '}
                         {selectedProject.baselineTef}%
                       </span>
@@ -819,8 +849,8 @@ export const ProjectRegisterView: React.FC<Props> = ({
                         .sort((a, b) => a.collectionDate.localeCompare(b.collectionDate))
                         .map((r) => (
                           <React.Fragment key={r.id}>
-                            <span className="text-slate-400">→</span>
-                            <span className="px-2 py-1 bg-emerald-50 border border-emerald-200 rounded text-emerald-900">
+                            <span className="text-app-muted-fg">→</span>
+                            <span className="px-2 py-1 bg-emerald-50 border border-emerald-200 rounded text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200">
                               {formatDateFr(r.collectionDate)} : {r.currentTep}% / {r.currentTef}% ({formatSignedGapFr(r.progress.tepTefGap)})
                             </span>
                           </React.Fragment>
@@ -830,12 +860,12 @@ export const ProjectRegisterView: React.FC<Props> = ({
                 )}
 
                 {projectReports.length === 0 ? (
-                  <p className="text-slate-500">Aucune fiche terrain soumise pour cet ouvrage.</p>
+                  <p className="text-app-muted-fg">Aucune fiche terrain soumise pour cet ouvrage.</p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="border-b border-slate-200 text-slate-500 text-[11px]">
+                        <tr className="border-b border-app-border text-app-muted-fg text-[11px]">
                           <th className="py-2 pr-3 font-semibold">Date / Période</th>
                           <th className="py-2 px-2 font-semibold">ID, Agent &amp; Versions</th>
                           <th className="py-2 px-2 font-semibold">Statut validation</th>
@@ -845,18 +875,18 @@ export const ProjectRegisterView: React.FC<Props> = ({
                           <th className="py-2 pl-2 font-semibold">Réalisation</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-app-border">
                         {projectReports.map((r) => (
                           <tr key={r.id}>
-                            <td className="py-2 pr-3 font-mono whitespace-nowrap text-slate-800">
+                            <td className="py-2 pr-3 font-mono whitespace-nowrap text-app-secondary">
                               {formatDateFr(r.collectionDate)}
-                              <span className="block text-[10px] text-slate-500">
+                              <span className="block text-[10px] text-app-muted-fg">
                                 {PERIODICITY_LABELS[r.periodicity]} · {r.periodKey}
                               </span>
                             </td>
                             <td className="py-2 px-2">
-                              <span className="font-mono text-slate-900">{r.id}</span>
-                              <span className="block text-[11px] text-slate-500">
+                              <span className="font-mono text-app-primary">{r.id}</span>
+                              <span className="block text-[11px] text-app-muted-fg">
                                 {r.agentName} · v{r.version}
                                 {r.versionHistory.length > 0
                                   ? ` (${r.versionHistory.length} révision${r.versionHistory.length > 1 ? 's' : ''} archivée${r.versionHistory.length > 1 ? 's' : ''})`
@@ -866,20 +896,20 @@ export const ProjectRegisterView: React.FC<Props> = ({
                             <td className="py-2 px-2">
                               <ReportStatusText status={r.status} />
                             </td>
-                            <td className="py-2 px-2 text-right font-mono tabular-nums text-slate-900">
+                            <td className="py-2 px-2 text-right font-mono tabular-nums text-app-primary">
                               {formatPercentFr(r.currentTep, 0)}
                             </td>
-                            <td className="py-2 px-2 text-right font-mono tabular-nums text-slate-900">
+                            <td className="py-2 px-2 text-right font-mono tabular-nums text-app-primary">
                               {formatPercentFr(r.currentTef, 0)}
                             </td>
                             <td
                               className={`py-2 px-2 text-right font-mono tabular-nums font-semibold ${
-                                Math.abs(r.progress.tepTefGap) > 10 ? 'text-red-700' : 'text-slate-700'
+                                Math.abs(r.progress.tepTefGap) > 10 ? 'text-red-700' : 'text-app-secondary'
                               }`}
                             >
                               {formatSignedGapFr(r.progress.tepTefGap)}
                             </td>
-                            <td className="py-2 pl-2 text-slate-700 max-w-[220px]">
+                            <td className="py-2 pl-2 text-app-secondary max-w-[220px]">
                               {r.progress.periodWorksExecuted}
                             </td>
                           </tr>
@@ -897,13 +927,13 @@ export const ProjectRegisterView: React.FC<Props> = ({
       {/* Excel / CSV Pre-Import Audit Modal */}
       {auditModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Audit préalable à l’importation Matrice Unique"
         >
-          <div className="bg-white rounded-lg shadow-xl border border-slate-200 max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-5 py-4 bg-[#0F2544] text-white flex items-center justify-between gap-4">
+          <div className="bg-app-card rounded-lg shadow-xl border border-app-border max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-4 bg-app-brand text-white flex items-center justify-between gap-4">
               <div>
                 <h3 className="text-base font-bold">
                   Audit préalable &amp; Importation — Matrice Unique (Excel / CSV)
@@ -924,17 +954,17 @@ export const ProjectRegisterView: React.FC<Props> = ({
 
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
               {/* Upload / Demo Audit Controls */}
-              <div className="border border-dashed border-slate-300 bg-slate-50 rounded-lg p-5 text-center space-y-3">
-                <FileUp className="w-7 h-7 text-[#0F2544] mx-auto" />
+              <div className="border border-dashed border-app-border-strong bg-app-muted rounded-lg p-5 text-center space-y-3">
+                <FileUp className="w-7 h-7 text-app-brand dark:text-app-accent mx-auto" />
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">
+                  <p className="text-sm font-semibold text-app-primary">
                     Sélectionnez un classeur Matrice Unique (.xlsx, .xls ou .csv)
                   </p>
-                  <p className="text-xs text-slate-600 mt-0.5">
+                  <p className="text-xs text-app-secondary mt-0.5">
                     Compatible avec le Modèle Matrice Unique officiel (en-tête sur 3 lignes). Aucune ligne anormale
                     n’est insérée automatiquement : seules les fiches conformes peuvent être importées.
                   </p>
-                  <p className="text-[11px] text-slate-500 mt-1">
+                  <p className="text-[11px] text-app-muted-fg mt-1">
                     Télécharger le modèle :{' '}
                     <a
                       href="/assets/official/Modele_Matrice_Unique.xlsx"
@@ -959,7 +989,7 @@ export const ProjectRegisterView: React.FC<Props> = ({
                     type="button"
                     disabled={auditing}
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0F2544] rounded-md hover:bg-[#16325B]"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-app-brand rounded-md hover:bg-(--brand-navy-hover)"
                   >
                     <FileUp className="w-4 h-4" />
                     <span>{auditing ? 'Analyse en cours…' : 'Choisir un fichier Excel / CSV'}</span>
@@ -968,7 +998,7 @@ export const ProjectRegisterView: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={handleRunDemoAudit}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#0F2544] bg-white border border-slate-300 rounded-md hover:bg-slate-100"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-app-brand dark:text-app-accent bg-app-card border border-app-border-strong rounded-md hover:bg-app-muted"
                   >
                     <ShieldAlert className="w-4 h-4 text-amber-600" />
                     <span>Tester l’audit sur le jeu d’anomalies Démo</span>
@@ -979,10 +1009,10 @@ export const ProjectRegisterView: React.FC<Props> = ({
               {/* Audit Result Breakdown */}
               {auditResult && (
                 <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-app-border">
                     <div>
-                      <p className="font-semibold text-slate-900">Fichier analysé : {auditResult.fileName}</p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="font-semibold text-app-primary">Fichier analysé : {auditResult.fileName}</p>
+                      <p className="text-[11px] text-app-muted-fg">
                         {auditResult.totalRows} ligne(s) lue(s) dans la première feuille
                       </p>
                     </div>
@@ -1002,11 +1032,11 @@ export const ProjectRegisterView: React.FC<Props> = ({
                   {/* Detected Issues List */}
                   {auditResult.issues.length > 0 && (
                     <div className="space-y-2">
-                      <h4 className="font-bold text-slate-900 uppercase text-[11px] tracking-wider flex items-center gap-1.5">
+                      <h4 className="font-bold text-app-primary uppercase text-[11px] tracking-wider flex items-center gap-1.5">
                         <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
                         <span>Anomalies détectées ({auditResult.issues.length})</span>
                       </h4>
-                      <div className="border border-slate-200 rounded-md divide-y divide-slate-100 max-h-52 overflow-y-auto">
+                      <div className="border border-app-border rounded-md divide-y divide-app-border max-h-52 overflow-y-auto">
                         {auditResult.issues.map((issue, idx) => (
                           <div key={`${issue.rowIndex}-${idx}`} className="p-2.5 flex items-start gap-2.5">
                             <span
@@ -1017,11 +1047,11 @@ export const ProjectRegisterView: React.FC<Props> = ({
                               [{issue.severity}]
                             </span>
                             <div className="min-w-0">
-                              <p className="font-semibold text-slate-900">
+                              <p className="font-semibold text-app-primary">
                                 Ligne {issue.rowIndex} · N° {issue.matrixNumber} ·{' '}
                                 {EXCEL_AUDIT_CATEGORY_LABELS[issue.category]}
                               </p>
-                              <p className="text-slate-600">{issue.message}</p>
+                              <p className="text-app-secondary">{issue.message}</p>
                             </div>
                           </div>
                         ))}
@@ -1040,13 +1070,13 @@ export const ProjectRegisterView: React.FC<Props> = ({
                         {auditResult.validProjectsPreview.map((p) => (
                           <div key={p.id} className="p-2.5 flex items-center justify-between gap-2">
                             <div>
-                              <span className="font-mono font-bold text-[#0F2544] mr-2">{p.matrixNumber}</span>
-                              <span className="font-semibold text-slate-900">{p.projectName}</span>
-                              <span className="text-slate-500 ml-2">
+                              <span className="font-mono font-bold text-app-brand dark:text-app-accent mr-2">{p.matrixNumber}</span>
+                              <span className="font-semibold text-app-primary">{p.projectName}</span>
+                              <span className="text-app-muted-fg ml-2">
                                 {p.province} · {p.territory} · {p.contractor}
                               </span>
                             </div>
-                            <span className="font-mono text-slate-700 shrink-0">
+                            <span className="font-mono text-app-secondary shrink-0">
                               TEP {p.currentTep}% · TEF {p.currentTef}%
                             </span>
                           </div>
@@ -1058,15 +1088,15 @@ export const ProjectRegisterView: React.FC<Props> = ({
               )}
             </div>
 
-            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
-              <span className="text-[11px] text-slate-500">
+            <div className="px-5 py-3.5 bg-app-muted border-t border-app-border flex items-center justify-between gap-3">
+              <span className="text-[11px] text-app-muted-fg">
                 Les lignes marquées [ERREUR] sont automatiquement écartées de l’importation.
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setAuditModalOpen(false)}
-                  className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50"
+                  className="px-3.5 py-2 text-xs font-medium text-app-secondary bg-app-card border border-app-border-strong rounded-md hover:bg-app-muted"
                 >
                   Fermer
                 </button>
@@ -1089,14 +1119,14 @@ export const ProjectRegisterView: React.FC<Props> = ({
       {/* Manual New Project Registration Modal */}
       {newProjectModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Inscrire un nouvel ouvrage au registre officiel"
         >
-          <div className="bg-white rounded-lg shadow-xl border border-slate-200 max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden my-auto">
+          <div className="bg-app-card rounded-lg shadow-xl border border-app-border max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden my-auto">
             {/* Modal Header */}
-            <div className="px-5 py-4 bg-[#0F2544] text-white flex items-center justify-between gap-4">
+            <div className="px-5 py-4 bg-app-brand text-white flex items-center justify-between gap-4">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-md bg-emerald-600/30 border border-emerald-400 flex items-center justify-center text-emerald-300">
                   <Building2 className="w-4 h-4" />
@@ -1124,14 +1154,14 @@ export const ProjectRegisterView: React.FC<Props> = ({
             <form onSubmit={handleCreateNewProject} className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
               {/* Section A: Identification contractuelle */}
               <div className="space-y-3">
-                <h4 className="font-bold text-[#0F2544] uppercase tracking-wide text-[11px] flex items-center gap-1.5 pb-1 border-b border-slate-200">
-                  <Lock className="w-3.5 h-3.5 text-slate-500" />
+                <h4 className="font-bold text-app-brand dark:text-app-accent uppercase tracking-wide text-[11px] flex items-center gap-1.5 pb-1 border-b border-app-border">
+                  <Lock className="w-3.5 h-3.5 text-app-muted-fg" />
                   <span>A. Identification Contractuelle de Référence (Colonnes 1 à 9)</span>
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       1. N° Matrice Unique *
                     </label>
                     <input
@@ -1140,18 +1170,18 @@ export const ProjectRegisterView: React.FC<Props> = ({
                       value={formMatrixNumber}
                       onChange={(e) => setFormMatrixNumber(e.target.value.toUpperCase())}
                       placeholder="Ex: MAT-HKA-045"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md font-mono text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md font-mono text-app-primary bg-app-card"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       5. Type d’ouvrage *
                     </label>
                     <select
                       value={formType}
                       onChange={(e) => setFormType(e.target.value as InfrastructureType)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md text-app-primary bg-app-card"
                     >
                       <option value="ECOLE_PRIMAIRE">1) École primaire (EP)</option>
                       <option value="CENTRE_DE_SANTE">2) Centre de santé (CS)</option>
@@ -1160,13 +1190,13 @@ export const ProjectRegisterView: React.FC<Props> = ({
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       Statut contractuel *
                     </label>
                     <select
                       value={formContractStatus}
                       onChange={(e) => setFormContractStatus(e.target.value as ContractStatus)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md text-app-primary bg-app-card"
                     >
                       <option value="CONTRAT_ACTIF">Contrat actif</option>
                       <option value="CONTRAT_RESILIE">Contrat résilié</option>
@@ -1177,7 +1207,7 @@ export const ProjectRegisterView: React.FC<Props> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       6. Nom exact de l’ouvrage *
                     </label>
                     <input
@@ -1186,12 +1216,12 @@ export const ProjectRegisterView: React.FC<Props> = ({
                       value={formProjectName}
                       onChange={(e) => setFormProjectName(e.target.value)}
                       placeholder="Ex: EP KANZENZE ou CS LUALABA CENTRE"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md text-app-primary bg-app-card"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       2. Entreprise / ALE / PME attributaire *
                     </label>
                     <input
@@ -1200,14 +1230,14 @@ export const ProjectRegisterView: React.FC<Props> = ({
                       value={formContractor}
                       onChange={(e) => setFormContractor(e.target.value)}
                       placeholder="Ex: ETS CONGO BÂTIMENT ou ALE DU SUD"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md text-app-primary bg-app-card"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       8. Date de démarrage effectif *
                     </label>
                     <input
@@ -1215,12 +1245,12 @@ export const ProjectRegisterView: React.FC<Props> = ({
                       required
                       value={formStartDate}
                       onChange={(e) => setFormStartDate(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md font-mono text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md font-mono text-app-primary bg-app-card"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       9. Échéance réception définitive (RD) *
                     </label>
                     <input
@@ -1228,7 +1258,7 @@ export const ProjectRegisterView: React.FC<Props> = ({
                       required
                       value={formDeadline}
                       onChange={(e) => setFormDeadline(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md font-mono text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md font-mono text-app-primary bg-app-card"
                     />
                   </div>
                 </div>
@@ -1236,14 +1266,14 @@ export const ProjectRegisterView: React.FC<Props> = ({
 
               {/* Section B: Localisation géographique & administrative */}
               <div className="space-y-3 pt-2">
-                <h4 className="font-bold text-[#0F2544] uppercase tracking-wide text-[11px] flex items-center gap-1.5 pb-1 border-b border-slate-200">
-                  <MapPin className="w-3.5 h-3.5 text-slate-500" />
+                <h4 className="font-bold text-app-brand dark:text-app-accent uppercase tracking-wide text-[11px] flex items-center gap-1.5 pb-1 border-b border-app-border">
+                  <MapPin className="w-3.5 h-3.5 text-app-muted-fg" />
                   <span>B. Localisation Administrative &amp; Coordonnées GPS de Référence</span>
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       3. Province *
                     </label>
                     <input
@@ -1252,12 +1282,12 @@ export const ProjectRegisterView: React.FC<Props> = ({
                       value={formProvince}
                       onChange={(e) => setFormProvince(e.target.value)}
                       placeholder="Ex: Haut-Katanga, Lualaba…"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md text-app-primary bg-app-card"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       4. Territoire *
                     </label>
                     <input
@@ -1266,12 +1296,12 @@ export const ProjectRegisterView: React.FC<Props> = ({
                       value={formTerritory}
                       onChange={(e) => setFormTerritory(e.target.value)}
                       placeholder="Ex: Mutshatsha, Sakania…"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md text-app-primary bg-app-card"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       7. Secteur / Chefferie
                     </label>
                     <input
@@ -1279,12 +1309,12 @@ export const ProjectRegisterView: React.FC<Props> = ({
                       value={formSector}
                       onChange={(e) => setFormSector(e.target.value)}
                       placeholder="Ex: Chefferie de Luilu"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md text-app-primary bg-app-card"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       Localité / Village
                     </label>
                     <input
@@ -1292,14 +1322,14 @@ export const ProjectRegisterView: React.FC<Props> = ({
                       value={formLocality}
                       onChange={(e) => setFormLocality(e.target.value)}
                       placeholder="Ex: Village Mutoshi"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md text-app-primary bg-app-card"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       Coordonnées GPS contractuelles — Latitude
                     </label>
                     <input
@@ -1307,12 +1337,12 @@ export const ProjectRegisterView: React.FC<Props> = ({
                       value={formLat}
                       onChange={(e) => setFormLat(e.target.value)}
                       placeholder="Ex: -11.66089"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md font-mono text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md font-mono text-app-primary bg-app-card"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       Coordonnées GPS contractuelles — Longitude
                     </label>
                     <input
@@ -1320,7 +1350,7 @@ export const ProjectRegisterView: React.FC<Props> = ({
                       value={formLng}
                       onChange={(e) => setFormLng(e.target.value)}
                       placeholder="Ex: 27.47938"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md font-mono text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md font-mono text-app-primary bg-app-card"
                     />
                   </div>
                 </div>
@@ -1328,20 +1358,20 @@ export const ProjectRegisterView: React.FC<Props> = ({
 
               {/* Section C: Situation de Référence Initiale (Baseline) */}
               <div className="space-y-3 pt-2">
-                <h4 className="font-bold text-[#0F2544] uppercase tracking-wide text-[11px] flex items-center gap-1.5 pb-1 border-b border-slate-200">
-                  <ClipboardList className="w-3.5 h-3.5 text-slate-500" />
+                <h4 className="font-bold text-app-brand dark:text-app-accent uppercase tracking-wide text-[11px] flex items-center gap-1.5 pb-1 border-b border-app-border">
+                  <ClipboardList className="w-3.5 h-3.5 text-app-muted-fg" />
                   <span>C. Situation de Référence Initiale (Baseline de Démarrage)</span>
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       Statut d’avancement initial
                     </label>
                     <select
                       value={formStatus}
                       onChange={(e) => setFormStatus(e.target.value as WorkStatus)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md text-app-primary bg-app-card"
                     >
                       <option value="NON_DEMARRE">4) Non démarré / Ajourné</option>
                       <option value="EN_COURS">2) En cours d’exécution</option>
@@ -1351,7 +1381,7 @@ export const ProjectRegisterView: React.FC<Props> = ({
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       13. TEP initial (%)
                     </label>
                     <input
@@ -1361,12 +1391,12 @@ export const ProjectRegisterView: React.FC<Props> = ({
                       step="0.5"
                       value={formTep}
                       onChange={(e) => setFormTep(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md font-mono text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md font-mono text-app-primary bg-app-card"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">
+                    <label className="block font-semibold text-app-secondary mb-1">
                       14. TEF initial (%)
                     </label>
                     <input
@@ -1376,22 +1406,22 @@ export const ProjectRegisterView: React.FC<Props> = ({
                       step="0.5"
                       value={formTef}
                       onChange={(e) => setFormTef(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-md font-mono text-slate-900 bg-white"
+                      className="w-full px-3 py-2 border border-app-border-strong rounded-md font-mono text-app-primary bg-app-card"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Modal Footer Buttons */}
-              <div className="px-5 py-3.5 -mx-5 -mb-5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 sticky bottom-0">
-                <span className="text-[11px] text-slate-500">
+              <div className="px-5 py-3.5 -mx-5 -mb-5 bg-app-muted border-t border-app-border flex items-center justify-between gap-3 sticky bottom-0">
+                <span className="text-[11px] text-app-muted-fg">
                   L’ouvrage inscrit apparaîtra immédiatement dans la Matrice Unique et pourra être affecté aux agents.
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setNewProjectModalOpen(false)}
-                    className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 min-h-[36px]"
+                    className="px-3.5 py-2 text-xs font-medium text-app-secondary bg-app-card border border-app-border-strong rounded-md hover:bg-app-muted min-h-[36px]"
                   >
                     Annuler
                   </button>

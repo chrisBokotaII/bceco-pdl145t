@@ -109,7 +109,7 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
 
   return (
     <div className="space-y-2">
-      <div className="border border-slate-300 rounded-md overflow-hidden bg-white">
+      <div className="border border-app-border-strong rounded-md overflow-hidden bg-app-card">
         <canvas
           ref={canvasRef}
           width={520}
@@ -123,14 +123,14 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
       </div>
       {!disabled && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="text-slate-500">
+          <span className="text-app-muted-fg">
             Tracez votre signature au doigt ou à la souris dans le cadre ci-dessus.
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleCertifySignature}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 rounded text-slate-700 hover:bg-slate-50 font-medium"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-app-border-strong rounded text-app-secondary hover:bg-app-muted font-medium"
             >
               <PenTool className="w-3.5 h-3.5" />
               Apposer signature certifiée
@@ -138,7 +138,7 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({
             <button
               type="button"
               onClick={handleClear}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 rounded text-slate-700 hover:bg-slate-50 font-medium"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-app-border-strong rounded text-app-secondary hover:bg-app-muted font-medium"
             >
               <Eraser className="w-3.5 h-3.5" />
               Effacer

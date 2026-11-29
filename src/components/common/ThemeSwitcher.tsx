@@ -36,7 +36,7 @@ export const ThemeSwitcher: React.FC<Props> = ({
     return (
       <div className={`space-y-2 ${className}`} role="radiogroup" aria-label="Thème d’affichage">
         {showLabel && (
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 px-1">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-app-muted-fg px-1">
             Thème d’affichage
           </p>
         )}
@@ -51,26 +51,26 @@ export const ThemeSwitcher: React.FC<Props> = ({
               onClick={() => setPreference(id)}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left min-h-[44px] border transition-colors ${
                 active
-                  ? 'bg-blue-50 border-blue-300 text-[#0F2544]'
-                  : 'bg-transparent border-transparent text-slate-700 hover:bg-slate-50'
+                  ? 'bg-[var(--brand-primary-soft)] border-app-accent text-app-brand'
+                  : 'bg-transparent border-transparent text-app-primary hover:bg-app-muted'
               }`}
             >
               <span
                 className={`w-8 h-8 rounded-md flex items-center justify-center shrink-0 border ${
                   active
-                    ? 'bg-white border-blue-200 text-blue-700'
-                    : 'bg-slate-50 border-slate-200 text-slate-500'
+                    ? 'bg-app-card border-[var(--status-info-border)] text-app-accent'
+                    : 'bg-app-muted border-app-border text-app-muted-fg'
                 }`}
               >
                 <Icon className="w-4 h-4" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{label}</span>
-                <span className="block text-[11px] text-slate-500 truncate">{hint}</span>
+                <span className="block text-[11px] text-app-muted-fg truncate">{hint}</span>
               </span>
               <span
                 className={`w-3.5 h-3.5 rounded-full border-2 shrink-0 ${
-                  active ? 'border-blue-600 bg-blue-600' : 'border-slate-300 bg-transparent'
+                  active ? 'border-app-accent bg-app-accent' : 'border-app-border-strong bg-transparent'
                 }`}
                 aria-hidden
               />
@@ -100,7 +100,7 @@ export const ThemeSwitcher: React.FC<Props> = ({
               className={`p-1.5 rounded min-h-[32px] min-w-[32px] flex items-center justify-center transition-colors ${
                 active
                   ? 'bg-white/20 text-white'
-                  : 'text-slate-300 hover:text-white hover:bg-white/10'
+                  : 'text-app-inverse/70 hover:text-white hover:bg-white/10'
               }`}
               title={label}
               aria-label={label}
@@ -117,12 +117,12 @@ export const ThemeSwitcher: React.FC<Props> = ({
   return (
     <div className={`space-y-1.5 ${className}`}>
       {showLabel && (
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-app-muted-fg">
           Thème d’affichage
         </p>
       )}
       <div
-        className="inline-flex w-full sm:w-auto items-stretch gap-0.5 p-1 rounded-lg border border-slate-300 bg-slate-100"
+        className="inline-flex w-full sm:w-auto items-stretch gap-0.5 p-1 rounded-lg border border-app-border-strong bg-app-muted"
         role="radiogroup"
         aria-label="Thème d’affichage"
       >
@@ -137,8 +137,8 @@ export const ThemeSwitcher: React.FC<Props> = ({
               onClick={() => setPreference(id)}
               className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md min-h-[36px] transition-colors ${
                 active
-                  ? 'bg-white text-[#0F2544] shadow-sm border border-slate-200'
-                  : 'text-slate-600 hover:text-slate-900 border border-transparent'
+                  ? 'bg-app-card text-app-brand shadow-sm border border-app-border'
+                  : 'text-app-secondary hover:text-app-primary border border-transparent'
               }`}
               title={label}
             >

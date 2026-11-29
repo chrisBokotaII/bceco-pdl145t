@@ -20,120 +20,91 @@ import {
 import type { AssignmentStatus, FieldReportStatus, SyncState, WorkStatus } from '../../types/domain';
 
 /**
- * Indicateurs sémantiques institutionnels sans capsules « pill » décoratives :
- * typographie nette, contraste WCAG AA et icône fonctionnelle explicite (jamais de couleur seule).
+ * Indicateurs sémantiques institutionnels : chip + icône + libellé
+ * (jamais la couleur seule — contraste via tokens thème).
  */
-export const WorkStatusText: React.FC<{ status: WorkStatus }> = ({ status }) => {
-  switch (status) {
-    case 'ACHEVE':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 whitespace-nowrap">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-          {WORK_STATUS_CONCISE[status]}
-        </span>
-      );
-    case 'EN_COURS':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-800 whitespace-nowrap">
-          <PlayCircle className="w-3.5 h-3.5 text-blue-700 shrink-0" />
-          {WORK_STATUS_CONCISE[status]}
-        </span>
-      );
-    case 'A_L_ARRET':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 whitespace-nowrap">
-          <AlertOctagon className="w-3.5 h-3.5 text-red-600 shrink-0" />
-          {WORK_STATUS_CONCISE[status]}
-        </span>
-      );
-    case 'NON_DEMARRE':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 whitespace-nowrap">
-          <PauseCircle className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-          {WORK_STATUS_CONCISE[status]}
-        </span>
-      );
+
+type ChipTone = 'success' | 'warning' | 'error' | 'info' | 'neutral';
+
+const chipClass = (tone: ChipTone) => {
+  switch (tone) {
+    case 'success':
+      return 'ui-chip ui-chip-success';
+    case 'warning':
+      return 'ui-chip ui-chip-warning';
+    case 'error':
+      return 'ui-chip ui-chip-error';
+    case 'info':
+      return 'ui-chip ui-chip-info';
+    default:
+      return 'ui-chip ui-chip-neutral';
   }
 };
 
+export const WorkStatusText: React.FC<{ status: WorkStatus }> = ({ status }) => {
+  const map: Record<WorkStatus, { tone: ChipTone; Icon: typeof CheckCircle2 }> = {
+    ACHEVE: { tone: 'success', Icon: CheckCircle2 },
+    EN_COURS: { tone: 'info', Icon: PlayCircle },
+    A_L_ARRET: { tone: 'error', Icon: AlertOctagon },
+    NON_DEMARRE: { tone: 'neutral', Icon: PauseCircle },
+  };
+  const { tone, Icon } = map[status];
+  return (
+    <span className={chipClass(tone)}>
+      <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden />
+      {WORK_STATUS_CONCISE[status]}
+    </span>
+  );
+};
+
 export const ReportStatusText: React.FC<{ status: FieldReportStatus }> = ({ status }) => {
-  switch (status) {
-    case 'VALIDE':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 whitespace-nowrap">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-          {REPORT_STATUS_LABELS[status]}
-        </span>
-      );
-    case 'SOUMIS':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 whitespace-nowrap">
-          <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-          {REPORT_STATUS_LABELS[status]}
-        </span>
-      );
-    case 'EN_COURS_VERIFICATION':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-800 whitespace-nowrap">
-          <SearchCheck className="w-3.5 h-3.5 text-blue-700 shrink-0" />
-          {REPORT_STATUS_LABELS[status]}
-        </span>
-      );
-    case 'RETOURNE':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 whitespace-nowrap">
-          <RotateCcw className="w-3.5 h-3.5 text-red-600 shrink-0" />
-          {REPORT_STATUS_LABELS[status]}
-        </span>
-      );
-    case 'EN_ATTENTE_SYNC':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 whitespace-nowrap">
-          <CloudOff className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-          {REPORT_STATUS_LABELS[status]}
-        </span>
-      );
-    case 'BROUILLON':
-      return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 whitespace-nowrap">
-          <FileEdit className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-          {REPORT_STATUS_LABELS[status]}
-        </span>
-      );
-  }
+  const map: Record<
+    FieldReportStatus,
+    { tone: ChipTone; Icon: typeof CheckCircle2 }
+  > = {
+    VALIDE: { tone: 'success', Icon: CheckCircle2 },
+    SOUMIS: { tone: 'warning', Icon: Clock },
+    EN_COURS_VERIFICATION: { tone: 'info', Icon: SearchCheck },
+    RETOURNE: { tone: 'error', Icon: RotateCcw },
+    EN_ATTENTE_SYNC: { tone: 'warning', Icon: CloudOff },
+    BROUILLON: { tone: 'neutral', Icon: FileEdit },
+  };
+  const { tone, Icon } = map[status];
+  return (
+    <span className={chipClass(tone)}>
+      <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden />
+      {REPORT_STATUS_LABELS[status]}
+    </span>
+  );
 };
 
 export const SyncStatusText: React.FC<{ syncStatus: SyncState }> = ({ syncStatus }) => {
   if (syncStatus === 'SYNCHRONISE') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-800">
-        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+      <span className={chipClass('success')}>
+        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden />
         {SYNC_STATUS_LABELS[syncStatus]}
       </span>
     );
   }
   if (syncStatus === 'CONFLIT_AFFECTATION' || syncStatus === 'ERREUR_SYNC') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700">
-        <AlertTriangle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+      <span className={chipClass('error')}>
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden />
         {SYNC_STATUS_LABELS[syncStatus]}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-800">
-      <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+    <span className={chipClass('warning')}>
+      <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden />
       {SYNC_STATUS_LABELS[syncStatus]}
     </span>
   );
 };
 
 export const AssignmentStatusText: React.FC<{ status: AssignmentStatus }> = ({ status }) => {
-  const color =
-    status === 'ACTIVE'
-      ? 'text-emerald-800'
-      : status === 'REAFFECTEE'
-      ? 'text-amber-800'
-      : 'text-slate-600';
-  return <span className={`text-xs font-semibold ${color}`}>{ASSIGNMENT_STATUS_LABELS[status]}</span>;
+  const tone: ChipTone =
+    status === 'ACTIVE' ? 'success' : status === 'REAFFECTEE' ? 'warning' : 'neutral';
+  return <span className={chipClass(tone)}>{ASSIGNMENT_STATUS_LABELS[status]}</span>;
 };

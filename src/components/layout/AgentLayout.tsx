@@ -13,6 +13,7 @@ import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { APP_TITLE } from '../../domain/constants';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
+import { OfflineSyncBanner } from '../common/OfflineSyncBanner';
 import { PWAInstallButton } from '../common/PWAInstallButton';
 import { UserAccountMenu } from '../common/UserAccountMenu';
 
@@ -36,6 +37,9 @@ export const AgentLayout: React.FC<Props> = ({ activeTab, onSelectTab, children 
 
   const returnedCount = reports.filter((r) => r.status === 'RETOURNE').length;
   const pendingSyncCount = syncQueue.length;
+  const conflictCount =
+    syncQueue.filter((q) => q.conflictDetected).length +
+    reports.filter((r) => r.syncStatus === 'CONFLIT_AFFECTATION').length;
 
   const tabs: {
     id: AgentTab;
@@ -44,12 +48,12 @@ export const AgentLayout: React.FC<Props> = ({ activeTab, onSelectTab, children 
     icon: React.ComponentType<{ className?: string }>;
     count?: number;
   }[] = [
-    { id: 'projects', label: 'Mes chantiers', shortLabel: 'Chantiers', icon: FolderKanban },
-    { id: 'form', label: 'Fiche terrain', shortLabel: 'Collecte', icon: FilePlus2 },
-    { id: 'roadmap', label: 'Feuille de route', shortLabel: 'Annexe', icon: MapPinned },
+    { id: 'projects', label: 'Accueil', shortLabel: 'Accueil', icon: FolderKanban },
+    { id: 'form', label: 'Nouvelle fiche', shortLabel: 'Fiche', icon: FilePlus2 },
+    { id: 'roadmap', label: 'Feuille de route', shortLabel: 'Route', icon: MapPinned },
     {
       id: 'history',
-      label: 'Mes soumissions',
+      label: 'Mes fiches',
       shortLabel: 'Fiches',
       icon: History,
       count: returnedCount + localDrafts.length,
@@ -59,7 +63,7 @@ export const AgentLayout: React.FC<Props> = ({ activeTab, onSelectTab, children 
       label: 'Synchronisation',
       shortLabel: 'Synchro',
       icon: isOnline ? Cloud : CloudOff,
-      count: pendingSyncCount,
+      count: pendingSyncCount + conflictCount,
     },
   ];
 
@@ -129,11 +133,13 @@ export const AgentLayout: React.FC<Props> = ({ activeTab, onSelectTab, children 
         </div>
       </header>
 
-      {!isOnline && (
-        <div className="bg-amber-50 border-b border-amber-200 px-3 sm:px-6 py-1.5 text-[11px] font-semibold text-red-800 no-print">
-          Mode hors ligne actif — Sauvegarde locale IndexedDB opérationnelle
-        </div>
-      )}
+      <OfflineSyncBanner
+        isOnline={isOnline}
+        isSyncing={isSyncing}
+        pendingCount={pendingSyncCount}
+        conflictCount={conflictCount}
+        onOpenSync={() => onSelectTab('sync')}
+      />
 
       {/* Responsive Workspace Content (wide on desktop, padded above bottom nav on mobile) */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 md:pb-8">
@@ -154,20 +160,20 @@ export const AgentLayout: React.FC<Props> = ({ activeTab, onSelectTab, children 
               type="button"
               onClick={() => onSelectTab(tab.id)}
               className={`min-h-[54px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium relative transition-colors ${
-                active ? 'text-[#0F2544] font-semibold' : 'text-slate-500'
+                active ? 'text-app-brand font-semibold' : 'text-app-muted-fg'
               }`}
             >
               {active && !reduced && (
                 <motion.span
                   layoutId="agent-bottom-tab-indicator"
-                  className="absolute inset-x-1 top-1 bottom-1 rounded-md bg-slate-50 border border-slate-100 -z-0"
+                  className="absolute inset-x-1 top-1 bottom-1 rounded-md bg-app-muted border border-app-border -z-0"
                   transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                 />
               )}
               <div className="relative z-[1]">
-                <Icon className={`w-5 h-5 ${active ? 'text-blue-700' : 'text-slate-500'}`} />
+                <Icon className={`w-5 h-5 ${active ? 'text-app-accent' : 'text-app-muted-fg'}`} />
                 {tab.count ? (
-                  <span className="absolute -top-1.5 -right-2.5 text-[10px] font-mono font-bold text-red-700 bg-amber-100 border border-amber-300 px-1 rounded">
+                  <span className="absolute -top-1.5 -right-2.5 text-[10px] font-mono font-bold text-app-error bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] px-1 rounded">
                     {tab.count}
                   </span>
                 ) : null}

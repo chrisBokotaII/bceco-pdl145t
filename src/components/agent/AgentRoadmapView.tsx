@@ -243,20 +243,20 @@ export const AgentRoadmapView: React.FC = () => {
 
   if (!mission) {
     return (
-      <div className="p-6 text-sm text-slate-500">Chargement de la feuille de route…</div>
+      <div className="p-6 text-sm text-app-muted-fg">Chargement de la feuille de route…</div>
     );
   }
 
   return (
     <div className="p-4 sm:p-6 space-y-4 max-w-7xl mx-auto">
       <header className="space-y-1">
-        <div className="flex items-center gap-2 text-[#0F2544]">
+        <div className="flex items-center gap-2 text-app-brand dark:text-app-accent">
           <MapPinned className="w-5 h-5" />
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-bold text-app-primary">
             Annexe Terrain — Feuille de Route
           </h1>
         </div>
-        <p className="text-sm text-slate-600 max-w-3xl">
+        <p className="text-sm text-app-secondary max-w-3xl">
           Synthèse multi-chantiers pour missions itinérantes (page 3 du formulaire officiel). Complète les
           fiches individuelles : un tableau rapide par ouvrage visité le même jour / la même semaine.
         </p>
@@ -264,14 +264,14 @@ export const AgentRoadmapView: React.FC = () => {
 
       <OfficialDocumentsCard compact />
 
-      <section className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
+      <section className="rounded-lg border border-app-border bg-app-card p-4 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Province</label>
+            <label className="block text-xs font-semibold text-app-secondary mb-1">Province</label>
             <select
               value={mission.province}
               onChange={(e) => updateMission({ province: e.target.value, territory: '' })}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white"
+              className="w-full px-3 py-2 text-sm border border-app-border-strong rounded-md bg-app-card"
             >
               <option value="">—</option>
               {provinces.map((p) => (
@@ -282,11 +282,11 @@ export const AgentRoadmapView: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Territoire</label>
+            <label className="block text-xs font-semibold text-app-secondary mb-1">Territoire</label>
             <select
               value={mission.territory}
               onChange={(e) => updateMission({ territory: e.target.value })}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white"
+              className="w-full px-3 py-2 text-sm border border-app-border-strong rounded-md bg-app-card"
             >
               <option value="">—</option>
               {territories.map((t) => (
@@ -297,13 +297,13 @@ export const AgentRoadmapView: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Périodicité</label>
+            <label className="block text-xs font-semibold text-app-secondary mb-1">Périodicité</label>
             <select
               value={mission.periodicity}
               onChange={(e) =>
                 updateMission({ periodicity: e.target.value as ReportPeriodicity })
               }
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white"
+              className="w-full px-3 py-2 text-sm border border-app-border-strong rounded-md bg-app-card"
             >
               {(Object.keys(PERIODICITY_LABELS) as ReportPeriodicity[]).map((k) => (
                 <option key={k} value={k}>
@@ -313,30 +313,30 @@ export const AgentRoadmapView: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Date de mission</label>
+            <label className="block text-xs font-semibold text-app-secondary mb-1">Date de mission</label>
             <input
               type="date"
               value={mission.missionDate}
               onChange={(e) => updateMission({ missionDate: e.target.value })}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md"
+              className="w-full px-3 py-2 text-sm border border-app-border-strong rounded-md"
             />
           </div>
         </div>
 
-        <p className="text-xs text-slate-500">
-          Période affichée : <strong className="text-slate-700">{mission.periodLabel}</strong> ·{' '}
+        <p className="text-xs text-app-muted-fg">
+          Période affichée : <strong className="text-app-secondary">{mission.periodLabel}</strong> ·{' '}
           {mission.entries.length} ouvrage(s)
         </p>
 
         <div className="flex flex-col sm:flex-row gap-2 sm:items-end">
           <div className="flex-1">
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-app-secondary mb-1">
               Ajouter un chantier affecté
             </label>
             <select
               value={projectToAdd}
               onChange={(e) => setProjectToAdd(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 rounded-md bg-white"
+              className="w-full px-3 py-2 text-sm border border-app-border-strong rounded-md bg-app-card"
             >
               <option value="">Sélectionner…</option>
               {availableProjects.map((p) => (
@@ -350,7 +350,7 @@ export const AgentRoadmapView: React.FC = () => {
             type="button"
             onClick={handleAddProject}
             disabled={!projectToAdd}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium rounded-md bg-[#0F2544] text-white disabled:opacity-40"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium rounded-md bg-app-brand text-white disabled:opacity-40"
           >
             <Plus className="w-4 h-4" />
             Ajouter
@@ -358,7 +358,7 @@ export const AgentRoadmapView: React.FC = () => {
           <button
             type="button"
             onClick={handleAddAllAssigned}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium rounded-md border border-slate-300 text-slate-700 bg-white"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium rounded-md border border-app-border-strong text-app-secondary bg-app-card"
           >
             <FilePlus2 className="w-4 h-4" />
             Tous les chantiers
@@ -366,11 +366,11 @@ export const AgentRoadmapView: React.FC = () => {
         </div>
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-white overflow-hidden">
+      <section className="rounded-lg border border-app-border bg-app-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1100px] text-left text-xs border-collapse">
             <thead>
-              <tr className="bg-[#0F2544] text-white">
+              <tr className="bg-app-brand text-white">
                 <th className="py-2 px-2 font-semibold">N° Matrice</th>
                 <th className="py-2 px-2 font-semibold">Nom & Type (EP/CS/BA)</th>
                 <th className="py-2 px-2 font-semibold">Entreprise (PME)</th>
@@ -384,17 +384,17 @@ export const AgentRoadmapView: React.FC = () => {
                 <th className="py-2 px-2 font-semibold w-10" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-app-border">
               {mission.entries.length === 0 && (
                 <tr>
-                  <td colSpan={11} className="py-8 px-4 text-center text-slate-500">
+                  <td colSpan={11} className="py-8 px-4 text-center text-app-muted-fg">
                     Aucun chantier dans la feuille de route. Ajoutez les ouvrages visités lors de la mission.
                   </td>
                 </tr>
               )}
               {mission.entries.map((entry) => (
                 <tr key={entry.id} className="align-top">
-                  <td className="py-2 px-2 font-mono text-[11px] text-slate-700 whitespace-nowrap">
+                  <td className="py-2 px-2 font-mono text-[11px] text-app-secondary whitespace-nowrap">
                     {entry.matrixNumber}
                   </td>
                   <td className="py-2 px-2">
@@ -402,14 +402,14 @@ export const AgentRoadmapView: React.FC = () => {
                       rows={2}
                       value={entry.projectNameAndType}
                       onChange={(e) => updateEntry(entry.id, { projectNameAndType: e.target.value })}
-                      className="w-full min-w-[140px] px-1.5 py-1 border border-slate-200 rounded text-[11px]"
+                      className="w-full min-w-[140px] px-1.5 py-1 border border-app-border rounded text-[11px]"
                     />
                   </td>
                   <td className="py-2 px-2">
                     <input
                       value={entry.contractor}
                       onChange={(e) => updateEntry(entry.id, { contractor: e.target.value })}
-                      className="w-full min-w-[110px] px-1.5 py-1 border border-slate-200 rounded text-[11px]"
+                      className="w-full min-w-[110px] px-1.5 py-1 border border-app-border rounded text-[11px]"
                     />
                   </td>
                   <td className="py-2 px-2">
@@ -418,7 +418,7 @@ export const AgentRoadmapView: React.FC = () => {
                       onChange={(e) =>
                         updateEntry(entry.id, { statusCode: e.target.value as RoadmapStatusCode })
                       }
-                      className="px-1.5 py-1 border border-slate-200 rounded bg-white text-[11px]"
+                      className="px-1.5 py-1 border border-app-border rounded bg-app-card text-[11px]"
                     >
                       <option value="1">1 — Achevé</option>
                       <option value="2">2 — En cours</option>
@@ -432,7 +432,7 @@ export const AgentRoadmapView: React.FC = () => {
                       onChange={(e) =>
                         updateEntry(entry.id, { periodRealizationAndStages: e.target.value })
                       }
-                      className="w-full min-w-[150px] px-1.5 py-1 border border-slate-200 rounded text-[11px]"
+                      className="w-full min-w-[150px] px-1.5 py-1 border border-app-border rounded text-[11px]"
                     />
                   </td>
                   <td className="py-2 px-2">
@@ -443,9 +443,9 @@ export const AgentRoadmapView: React.FC = () => {
                       step={0.1}
                       value={entry.tep}
                       onChange={(e) => updateEntry(entry.id, { tep: Number(e.target.value) })}
-                      className="w-16 px-1.5 py-1 border border-slate-200 rounded text-[11px] font-mono"
+                      className="w-16 px-1.5 py-1 border border-app-border rounded text-[11px] font-mono"
                     />
-                    <div className="text-[10px] text-slate-400 mt-0.5">{formatPercentFr(entry.tep, 0)}</div>
+                    <div className="text-[10px] text-app-muted-fg mt-0.5">{formatPercentFr(entry.tep, 0)}</div>
                   </td>
                   <td className="py-2 px-2">
                     <input
@@ -455,7 +455,7 @@ export const AgentRoadmapView: React.FC = () => {
                       step={0.1}
                       value={entry.tef}
                       onChange={(e) => updateEntry(entry.id, { tef: Number(e.target.value) })}
-                      className="w-16 px-1.5 py-1 border border-slate-200 rounded text-[11px] font-mono"
+                      className="w-16 px-1.5 py-1 border border-app-border rounded text-[11px] font-mono"
                     />
                   </td>
                   <td className="py-2 px-2">
@@ -465,7 +465,7 @@ export const AgentRoadmapView: React.FC = () => {
                       onChange={(e) =>
                         updateEntry(entry.id, { constraintsAndImpacts: e.target.value })
                       }
-                      className="w-full min-w-[150px] px-1.5 py-1 border border-slate-200 rounded text-[11px]"
+                      className="w-full min-w-[150px] px-1.5 py-1 border border-app-border rounded text-[11px]"
                       placeholder="1-4 + impacts"
                     />
                   </td>
@@ -473,7 +473,7 @@ export const AgentRoadmapView: React.FC = () => {
                     <input
                       value={entry.receptionsSummary}
                       onChange={(e) => updateEntry(entry.id, { receptionsSummary: e.target.value })}
-                      className="w-full min-w-[110px] px-1.5 py-1 border border-slate-200 rounded text-[11px]"
+                      className="w-full min-w-[110px] px-1.5 py-1 border border-app-border rounded text-[11px]"
                     />
                   </td>
                   <td className="py-2 px-2">
@@ -481,7 +481,7 @@ export const AgentRoadmapView: React.FC = () => {
                       rows={2}
                       value={entry.keyObservations}
                       onChange={(e) => updateEntry(entry.id, { keyObservations: e.target.value })}
-                      className="w-full min-w-[120px] px-1.5 py-1 border border-slate-200 rounded text-[11px]"
+                      className="w-full min-w-[120px] px-1.5 py-1 border border-app-border rounded text-[11px]"
                     />
                   </td>
                   <td className="py-2 px-2">
@@ -505,7 +505,7 @@ export const AgentRoadmapView: React.FC = () => {
             </tbody>
           </table>
         </div>
-        <div className="px-3 py-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-0.5">
+        <div className="px-3 py-2 border-t border-app-border text-[11px] text-app-muted-fg space-y-0.5">
           <p>* Codes Statut : 1) Achevé | 2) En cours (F/E/T/Fin/PO) | 3) À l&apos;arrêt / Non démarré.</p>
           <p>
             ** Codes Contraintes : 1) Technique | 2) Logistique | 3) Financière | 4) Sociale et
@@ -518,7 +518,7 @@ export const AgentRoadmapView: React.FC = () => {
         <button
           type="button"
           onClick={handleSave}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-md bg-white border border-slate-300 text-slate-800 shadow-sm"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-md bg-app-card border border-app-border-strong text-app-primary shadow-sm"
         >
           <Save className="w-4 h-4" />
           Enregistrer localement
@@ -526,7 +526,7 @@ export const AgentRoadmapView: React.FC = () => {
         <button
           type="button"
           onClick={handleExportPdf}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-md bg-[#0F2544] text-white shadow-sm"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-md bg-app-brand text-white shadow-sm"
         >
           <Download className="w-4 h-4" />
           Exporter PDF Annexe

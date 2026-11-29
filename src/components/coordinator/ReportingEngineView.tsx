@@ -62,17 +62,18 @@ import type {
   ReportPeriodicity,
   WorkStatus,
 } from '../../types/domain';
+import { PageHeader } from '../common/PageHeader';
 import { WorkStatusText } from '../common/StatusBadge';
 
 type PreviewTabId = 'SYNTHESIS' | 'GEOGRAPHY' | 'CONSTRAINTS' | 'RECEPTIONS' | 'ANNEXES';
 type AnnexSubTabId = 'MATRIX_21' | 'ROADMAP_10' | 'REPORTS_LIST';
 
 function formatDeltaBadge(delta: number | null): { text: string; toneClass: string } {
-  if (delta === null) return { text: '—', toneClass: 'text-slate-400' };
+  if (delta === null) return { text: '—', toneClass: 'text-app-muted-fg' };
   const formatted = Math.abs(delta).toFixed(1).replace('.', ',');
   if (delta > 0) return { text: `+${formatted} pts`, toneClass: 'text-emerald-700 font-semibold' };
   if (delta < 0) return { text: `-${formatted} pts`, toneClass: 'text-red-700 font-semibold' };
-  return { text: '0,0 pt', toneClass: 'text-slate-500' };
+  return { text: '0,0 pt', toneClass: 'text-app-muted-fg' };
 }
 
 export const ReportingEngineView: React.FC = () => {
@@ -265,14 +266,14 @@ export const ReportingEngineView: React.FC = () => {
   // Strict defensive RBAC guard (mirrors backend HTTP 403 & Firestore security rules)
   if (!currentUser || currentUser.role !== 'COORDINATEUR') {
     return (
-      <section className="bg-white border border-red-200 rounded-lg p-8 max-w-2xl mx-auto my-8 text-center space-y-3">
-        <div className="w-11 h-11 rounded-full bg-red-50 border border-red-200 flex items-center justify-center mx-auto">
-          <Lock className="w-5 h-5 text-red-700" />
+      <section className="ui-card ui-card-pad max-w-2xl mx-auto my-8 text-center space-y-3 border-[var(--status-error-border)]">
+        <div className="w-11 h-11 rounded-full bg-[var(--status-error-bg)] border border-[var(--status-error-border)] flex items-center justify-center mx-auto">
+          <Lock className="w-5 h-5 text-app-error" aria-hidden />
         </div>
-        <h2 className="text-lg font-bold text-slate-900">
+        <h2 className="text-lg font-bold text-app-primary">
           Accès réservé exclusivement au Coordonnateur
         </h2>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-app-secondary">
           Le Centre de Rapports Consolidés et la génération des exports officiels (Excel, CSV, PDF) sont strictement
           interdits aux Agents de Terrain conformément aux règles de gouvernance BCECO / PDL-145T.
         </p>
@@ -285,37 +286,35 @@ export const ReportingEngineView: React.FC = () => {
   const failedChecksCount = model.validationChecks.filter((c) => c.status === 'FAIL').length;
 
   return (
-    <div className="space-y-5">
-      {/* Page Title & Coordinator Lock Indicator */}
-      <div className="flex flex-wrap items-start justify-between gap-4 no-print">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Centre de Rapports Consolidés &amp; Exports Officiels
-          </h2>
-          <p className="text-sm text-slate-600 mt-0.5">
-            Synthèses hebdomadaires et mensuelles, filtres géographiques, suivi TEP/TEF, contraintes, réceptions RT/RP/RD et annexes conformes à la Matrice Unique BCECO / PDL-145T.
-          </p>
-        </div>
-        <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-md">
-          <ShieldCheck className="w-4 h-4 text-emerald-700" />
-          <span>Accès Coordonnateur exclusif (RBAC serveur)</span>
-        </div>
+    <div className="ui-page">
+      <div className="no-print">
+        <PageHeader
+          eyebrow="Coordonnateur"
+          title="Moteur de rapports & suivi multi-sites"
+          subtitle="Exports Excel, CSV et PDF ; synthèses TEP/TEF, contraintes et comparaison multi-sites (provinces / territoires) conformes à la Matrice Unique BCECO / PDL-145T."
+          actions={
+            <span className="ui-chip ui-chip-success">
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden />
+              Accès Coordonnateur exclusif (RBAC serveur)
+            </span>
+          }
+        />
       </div>
 
       {/* PANEL 1: REPORT CONFIGURATION, GEOGRAPHIC FILTERS & EXPORT BAR */}
-      <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4 no-print">
+      <section className="ui-card ui-card-pad space-y-4 no-print">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <CalendarRange className="w-4 h-4 text-[#0F2544]" />
+          <h3 className="text-sm font-bold text-app-primary flex items-center gap-2">
+            <CalendarRange className="w-4 h-4 text-app-brand" aria-hidden />
             <span>1. Périmètre, Période &amp; Filtres Géographiques</span>
           </h3>
           {hasActiveFilters && (
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded border border-slate-200 hover:bg-slate-50"
+              className="ui-btn-secondary text-xs"
             >
-              <FilterX className="w-3.5 h-3.5" />
+              <FilterX className="w-3.5 h-3.5" aria-hidden />
               <span>Réinitialiser les filtres</span>
             </button>
           )}
@@ -324,14 +323,14 @@ export const ReportingEngineView: React.FC = () => {
         {/* Row 1: Periodicity, Database Period Selector, Custom Label, Validation Scope */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div>
-            <label htmlFor="rep-periodicity" className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="rep-periodicity" className="ui-label">
               Type de synthèse
             </label>
             <select
               id="rep-periodicity"
               value={periodicity}
               onChange={(e) => handlePeriodicityChange(e.target.value as ReportPeriodicity)}
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
+              className="ui-select text-xs"
             >
               <option value="MENSUEL">Rapport Mensuel Consolidé</option>
               <option value="HEBDOMADAIRE">Rapport Hebdomadaire Consolidé</option>
@@ -340,8 +339,8 @@ export const ReportingEngineView: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="rep-period-key" className="block font-semibold text-slate-700 mb-1">
-              Période en base ({periodOptions.length} disponible{periodOptions.length > 1 ? 's' : ''})
+            <label htmlFor="rep-period-key" className="ui-label">
+              {`Période en base (${periodOptions.length} disponible${periodOptions.length > 1 ? 's' : ''})`}
             </label>
             <select
               id="rep-period-key"
@@ -350,19 +349,19 @@ export const ReportingEngineView: React.FC = () => {
                 setPeriodKeyFilter(e.target.value);
                 setCustomPeriodLabel('');
               }}
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
+              className="ui-select text-xs"
             >
               <option value="">Toutes les périodes (Situation cumulée)</option>
               {periodOptions.map((opt) => (
                 <option key={opt.key} value={opt.key}>
-                  {opt.label} — {opt.reportCount} fiche{opt.reportCount > 1 ? 's' : ''}
+                  {`${opt.label} — ${opt.reportCount} fiche${opt.reportCount > 1 ? 's' : ''}`}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label htmlFor="rep-label" className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="rep-label" className="ui-label">
               Intitulé affiché sur le rapport
             </label>
             <input
@@ -371,12 +370,12 @@ export const ReportingEngineView: React.FC = () => {
               placeholder={model.params.periodLabel}
               value={customPeriodLabel}
               onChange={(e) => setCustomPeriodLabel(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
+              className="ui-input text-xs"
             />
           </div>
 
           <div>
-            <label htmlFor="rep-scope" className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="rep-scope" className="ui-label">
               Périmètre de validation
             </label>
             <select
@@ -386,7 +385,7 @@ export const ReportingEngineView: React.FC = () => {
                 setDataScope(e.target.value as ReportDataScope);
                 setPeriodKeyFilter('');
               }}
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-700/20 focus:border-blue-700"
+              className="ui-select text-xs"
             >
               <option value="VALIDES_UNIQUEMENT">Fiches validées uniquement (Officiel)</option>
               <option value="SOUMIS_ET_VALIDES">Soumises + Validées (avec distinction)</option>
@@ -395,16 +394,16 @@ export const ReportingEngineView: React.FC = () => {
         </div>
 
         {/* Row 2: Cascading Geographic Filters & Project Facets */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs pt-2 border-t border-slate-100">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs pt-2 border-t border-app-border">
           <div>
-            <label htmlFor="rep-prov" className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="rep-prov" className="ui-label">
               Province
             </label>
             <select
               id="rep-prov"
               value={provinceFilter}
               onChange={(e) => handleProvinceChange(e.target.value)}
-              className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-md text-slate-900"
+              className="ui-select text-xs"
             >
               <option value="">Toutes ({provinces.length})</option>
               {provinces.map((p) => (
@@ -416,14 +415,14 @@ export const ReportingEngineView: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="rep-terr" className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="rep-terr" className="ui-label">
               Territoire
             </label>
             <select
               id="rep-terr"
               value={territoryFilter}
               onChange={(e) => setTerritoryFilter(e.target.value)}
-              className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-md text-slate-900"
+              className="ui-select text-xs"
             >
               <option value="">Tous ({territories.length})</option>
               {territories.map((t) => (
@@ -435,14 +434,14 @@ export const ReportingEngineView: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="rep-type" className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="rep-type" className="ui-label">
               Type d’ouvrage
             </label>
             <select
               id="rep-type"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value as '' | InfrastructureType)}
-              className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-md text-slate-900"
+              className="ui-select text-xs"
             >
               <option value="">Tous (EP / CS / BA)</option>
               <option value="ECOLE_PRIMAIRE">{INFRASTRUCTURE_TYPE_LABELS.ECOLE_PRIMAIRE}</option>
@@ -452,14 +451,14 @@ export const ReportingEngineView: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="rep-status" className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="rep-status" className="ui-label">
               Statut travaux
             </label>
             <select
               id="rep-status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as '' | WorkStatus)}
-              className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-md text-slate-900"
+              className="ui-select text-xs"
             >
               <option value="">Tous statuts</option>
               <option value="ACHEVE">1) Achevé</option>
@@ -470,14 +469,14 @@ export const ReportingEngineView: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="rep-contractor" className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="rep-contractor" className="ui-label">
               Entreprise (PME)
             </label>
             <select
               id="rep-contractor"
               value={contractorFilter}
               onChange={(e) => setContractorFilter(e.target.value)}
-              className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-md text-slate-900"
+              className="ui-select text-xs"
             >
               <option value="">Toutes ({contractors.length})</option>
               {contractors.map((c) => (
@@ -489,14 +488,14 @@ export const ReportingEngineView: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="rep-contract" className="block font-semibold text-slate-700 mb-1">
+            <label htmlFor="rep-contract" className="ui-label">
               Statut contrat
             </label>
             <select
               id="rep-contract"
               value={contractStatusFilter}
               onChange={(e) => setContractStatusFilter(e.target.value as '' | ContractStatus)}
-              className="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-md text-slate-900"
+              className="ui-select text-xs"
             >
               <option value="">Tous contrats</option>
               <option value="CONTRAT_ACTIF">{CONTRACT_STATUS_LABELS.CONTRAT_ACTIF}</option>
@@ -507,14 +506,14 @@ export const ReportingEngineView: React.FC = () => {
         </div>
 
         {/* Row 3: Official Downloadable Exports Bar */}
-        <div className="pt-3.5 border-t border-slate-200 flex flex-wrap items-center gap-2">
+        <div className="pt-3.5 border-t border-app-border flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={exportingKey !== null || model.rows.length === 0}
             onClick={() => triggerExport('EXCEL', { format: 'EXCEL' })}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 rounded-md hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+            className="ui-btn-accent"
           >
-            <FileSpreadsheet className="w-4 h-4" />
+            <FileSpreadsheet className="w-4 h-4" aria-hidden />
             <span>
               {exportingKey === 'EXCEL' ? 'Génération…' : 'Excel Consolidé (.xlsx — 7 onglets)'}
             </span>
@@ -524,9 +523,9 @@ export const ReportingEngineView: React.FC = () => {
             type="button"
             disabled={exportingKey !== null || model.rows.length === 0}
             onClick={() => triggerExport('PDF', { format: 'PDF' })}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F2544] rounded-md hover:bg-[#16325B] disabled:opacity-50 cursor-pointer"
+            className="ui-btn-primary"
           >
-            <FileText className="w-4 h-4" />
+            <FileText className="w-4 h-4" aria-hidden />
             <span>{exportingKey === 'PDF' ? 'Génération…' : 'PDF Consolidé Complet'}</span>
           </button>
 
@@ -534,9 +533,9 @@ export const ReportingEngineView: React.FC = () => {
             type="button"
             disabled={exportingKey !== null || model.rows.length === 0}
             onClick={() => triggerExport('CSV_MATRIX', { format: 'CSV', csvVariant: 'MATRICE_21' })}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#0F2544] bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+            className="ui-btn-secondary"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5" aria-hidden />
             <span>{exportingKey === 'CSV_MATRIX' ? 'Génération…' : 'CSV Matrice (21 col.)'}</span>
           </button>
 
@@ -544,9 +543,9 @@ export const ReportingEngineView: React.FC = () => {
             type="button"
             disabled={exportingKey !== null || model.rows.length === 0}
             onClick={() => triggerExport('CSV_SYNTH', { format: 'CSV', csvVariant: 'SYNTHESES_GEO' })}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+            className="ui-btn-secondary"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5" aria-hidden />
             <span>{exportingKey === 'CSV_SYNTH' ? 'Génération…' : 'CSV Synthèses & Géo'}</span>
           </button>
 
@@ -556,9 +555,9 @@ export const ReportingEngineView: React.FC = () => {
             onClick={() =>
               triggerExport('CSV_CONST', { format: 'CSV', csvVariant: 'CONTRAINTES_RECEPTIONS' })
             }
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+            className="ui-btn-secondary"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5" aria-hidden />
             <span>{exportingKey === 'CSV_CONST' ? 'Génération…' : 'CSV Contraintes & Récept.'}</span>
           </button>
 
@@ -566,9 +565,9 @@ export const ReportingEngineView: React.FC = () => {
             type="button"
             disabled={exportingKey !== null || model.rows.length === 0}
             onClick={() => triggerExport('ROADMAP', { format: 'PDF', isRoadmap: true })}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-blue-900 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 disabled:opacity-50 cursor-pointer"
+            className="ui-btn-secondary"
           >
-            <Map className="w-3.5 h-3.5" />
+            <Map className="w-3.5 h-3.5" aria-hidden />
             <span>{exportingKey === 'ROADMAP' ? 'Génération…' : 'Annexe Feuille de Route (PDF)'}</span>
           </button>
 
@@ -576,68 +575,128 @@ export const ReportingEngineView: React.FC = () => {
             type="button"
             disabled={exportingKey !== null || model.rows.length === 0}
             onClick={handleExportPhotosZip}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-700 rounded-md hover:bg-indigo-800 disabled:opacity-50 cursor-pointer"
+            className="ui-btn-primary"
           >
-            <Archive className="w-4 h-4" />
+            <Archive className="w-4 h-4" aria-hidden />
             <span>{exportingKey === 'PHOTOS_ZIP' ? 'Compression ZIP…' : 'ZIP Photos HD (.zip)'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 ml-auto cursor-pointer"
+            className="ui-btn-ghost ml-auto"
           >
-            <Printer className="w-3.5 h-3.5" />
+            <Printer className="w-3.5 h-3.5" aria-hidden />
             <span>Imprimer</span>
           </button>
         </div>
       </section>
 
+      {/* Multi-site comparison strip — existing KPIs only */}
+      <section className="ui-card ui-card-pad space-y-3 no-print" aria-label="Comparaison multi-sites">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="ui-section-label">Comparaison multi-sites</p>
+            <h3 className="text-sm font-bold text-app-primary mt-0.5">
+              Provinces, TEP / TEF &amp; contraintes (périmètre filtré)
+            </h3>
+          </div>
+          <p className="text-[11px] text-app-muted-fg font-mono">
+            {`${model.kpis.totalProjects} ouvrage${model.kpis.totalProjects > 1 ? 's' : ''} · ${model.kpis.reportsCount} fiche${model.kpis.reportsCount > 1 ? 's' : ''}`}
+          </p>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="ui-kpi min-h-0 py-3">
+            <p className="ui-kpi-label">Provinces</p>
+            <p className="ui-kpi-value text-base sm:text-lg">{formatIntegerFr(model.kpis.provincesCount)}</p>
+            <p className="ui-kpi-meta">{formatIntegerFr(model.kpis.territoriesCount)} territoire(s)</p>
+          </div>
+          <div className="ui-kpi min-h-0 py-3">
+            <p className="ui-kpi-label">TEP moyen</p>
+            <p className="ui-kpi-value text-base sm:text-lg">{formatPercentFr(model.kpis.averageTep, 1)}</p>
+            <p className="ui-kpi-meta">
+              vs réf. {formatPercentFr(model.kpis.baselineAverageTep, 1)} (
+              {formatDeltaBadge(model.kpis.tepProgressionVsBaseline).text})
+            </p>
+          </div>
+          <div className="ui-kpi min-h-0 py-3">
+            <p className="ui-kpi-label">TEF moyen</p>
+            <p className="ui-kpi-value text-base sm:text-lg">{formatPercentFr(model.kpis.averageTef, 1)}</p>
+            <p className="ui-kpi-meta">Écart {formatSignedGapFr(model.kpis.averageGap)}</p>
+          </div>
+          <div className="ui-kpi min-h-0 py-3">
+            <p className="ui-kpi-label">Alertes écart &gt;10 pts</p>
+            <p className="ui-kpi-value text-base sm:text-lg text-app-warning">
+              {formatIntegerFr(model.kpis.gapAlertsCount)}
+            </p>
+            <p className="ui-kpi-meta">sur {formatIntegerFr(model.kpis.totalProjects)} ouvrages</p>
+          </div>
+          <div className="ui-kpi min-h-0 py-3">
+            <p className="ui-kpi-label">Contraintes critiques</p>
+            <p className="ui-kpi-value text-base sm:text-lg text-app-error">
+              {formatIntegerFr(model.kpis.criticalConstraintsCount)}
+            </p>
+            <p className="ui-kpi-meta">
+              {formatIntegerFr(model.kpis.unresolvedConstraintsCount)} non résolue(s)
+            </p>
+          </div>
+          <div className="ui-kpi min-h-0 py-3">
+            <p className="ui-kpi-label">Réceptions OK</p>
+            <p className="ui-kpi-value text-base sm:text-lg">
+              RT {model.kpis.rtOk} · RP {model.kpis.rpOk} · RD {model.kpis.rdOk}
+            </p>
+            <p className="ui-kpi-meta">
+              {formatIntegerFr(model.kpis.overdueDeadlineCount)} échéance(s) dépassée(s)
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* PANEL 2: SOURCE-STRUCTURE VALIDATION AUDIT BAR */}
-      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden no-print">
+      <section className="ui-card overflow-hidden no-print">
         <button
           type="button"
           onClick={() => setShowValidationDetails((prev) => !prev)}
-          className="w-full px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors cursor-pointer"
+          className="w-full px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-app-muted transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-2.5 text-xs">
             {failedChecksCount > 0 ? (
-              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-app-error shrink-0" aria-hidden />
             ) : (
-              <FileCheck2 className="w-4 h-4 text-emerald-700 shrink-0" />
+              <FileCheck2 className="w-4 h-4 text-app-success shrink-0" aria-hidden />
             )}
-            <span className="font-bold text-slate-900">
+            <span className="font-bold text-app-primary">
               Validation mathématique et structurelle contre les modèles sources BCECO / PDL-145T
             </span>
-            <span className="font-mono text-[11px] font-semibold text-emerald-800">
+            <span className="font-mono text-[11px] font-semibold text-app-success">
               {passedChecksCount}/{model.validationChecks.length} conformes
             </span>
             {warningChecksCount > 0 && (
-              <span className="font-mono text-[11px] font-semibold text-amber-700">
-                · {warningChecksCount} avertissement{warningChecksCount > 1 ? 's' : ''}
+              <span className="font-mono text-[11px] font-semibold text-app-warning">
+                {`· ${warningChecksCount} avertissement${warningChecksCount > 1 ? 's' : ''}`}
               </span>
             )}
             {failedChecksCount > 0 && (
-              <span className="font-mono text-[11px] font-semibold text-red-700">
-                · {failedChecksCount} anomalie{failedChecksCount > 1 ? 's' : ''}
+              <span className="font-mono text-[11px] font-semibold text-app-error">
+                {`· ${failedChecksCount} anomalie${failedChecksCount > 1 ? 's' : ''}`}
               </span>
             )}
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-800">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-app-accent">
             <span>{showValidationDetails ? 'Masquer le détail' : 'Inspecter les 11 contrôles'}</span>
             {showValidationDetails ? (
-              <ChevronUp className="w-4 h-4" />
+              <ChevronUp className="w-4 h-4" aria-hidden />
             ) : (
-              <ChevronDown className="w-4 h-4" />
+              <ChevronDown className="w-4 h-4" aria-hidden />
             )}
           </span>
         </button>
 
         {showValidationDetails && (
-          <div className="border-t border-slate-200 overflow-x-auto">
+          <div className="border-t border-app-border overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px]">
+                <tr className="bg-app-muted border-b border-app-border text-app-secondary text-[11px]">
                   <th className="py-2 px-4 font-semibold">Statut</th>
                   <th className="py-2 px-3 font-semibold">Contrôle de conformité source</th>
                   <th className="py-2 px-3 font-semibold">Attendu</th>
@@ -645,36 +704,36 @@ export const ReportingEngineView: React.FC = () => {
                   <th className="py-2 px-4 font-semibold">Interprétation</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {model.validationChecks.map((chk) => (
-                  <tr key={chk.code} className="hover:bg-slate-50/70">
+                  <tr key={chk.code} className="hover:bg-app-muted/70">
                     <td className="py-2 px-4 whitespace-nowrap font-mono font-bold text-[11px]">
                       {chk.status === 'PASS' ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-700">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-1 text-app-success">
+                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden />
                           CONFORME
                         </span>
                       ) : chk.status === 'WARNING' ? (
-                        <span className="inline-flex items-center gap-1 text-amber-700">
-                          <AlertTriangle className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-1 text-app-warning">
+                          <AlertTriangle className="w-3.5 h-3.5" aria-hidden />
                           ATTENTION
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-red-700">
-                          <AlertTriangle className="w-3.5 h-3.5" />
+                        <span className="inline-flex items-center gap-1 text-app-error">
+                          <AlertTriangle className="w-3.5 h-3.5" aria-hidden />
                           ANOMALIE
                         </span>
                       )}
                     </td>
-                    <td className="py-2 px-3 font-medium text-slate-900">
+                    <td className="py-2 px-3 font-medium text-app-primary">
                       {chk.label}
-                      <span className="block font-mono text-[10px] text-slate-400">{chk.code}</span>
+                      <span className="block font-mono text-[10px] text-app-muted-fg">{chk.code}</span>
                     </td>
-                    <td className="py-2 px-3 font-mono text-[11px] text-slate-600">{chk.expected}</td>
-                    <td className="py-2 px-3 font-mono text-[11px] font-semibold text-slate-900">
+                    <td className="py-2 px-3 font-mono text-[11px] text-app-secondary">{chk.expected}</td>
+                    <td className="py-2 px-3 font-mono text-[11px] font-semibold text-app-primary">
                       {chk.actual}
                     </td>
-                    <td className="py-2 px-4 text-slate-600">{chk.detail}</td>
+                    <td className="py-2 px-4 text-app-secondary">{chk.detail}</td>
                   </tr>
                 ))}
               </tbody>
@@ -686,16 +745,16 @@ export const ReportingEngineView: React.FC = () => {
       {/* PANEL 3: LIVE STRUCTURED INSTITUTIONAL PREVIEW */}
       <section
         aria-label="Aperçu consolidé du rapport"
-        className="bg-white border border-slate-300 rounded-lg overflow-hidden"
+        className="ui-card overflow-hidden border-app-border-strong"
       >
         {/* Institutional Navy Banner */}
-        <div className="bg-[#0F2544] text-white px-6 py-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="bg-app-brand text-app-inverse px-6 py-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold tracking-wider text-blue-200 uppercase">
+            <p className="text-[11px] font-semibold tracking-wider text-app-inverse/70 uppercase">
               RÉPUBLIQUE DÉMOCRATIQUE DU CONGO — {INSTITUTION_REF}
             </p>
             <h3 className="text-base sm:text-lg font-bold mt-0.5">{model.title}</h3>
-            <p className="text-xs text-blue-100 mt-1">
+            <p className="text-xs text-app-inverse/80 mt-1">
               Périmètre :{' '}
               {dataScope === 'VALIDES_UNIQUEMENT'
                 ? 'Fiches validées Coordonnateur uniquement (Officiel)'
@@ -703,18 +762,18 @@ export const ReportingEngineView: React.FC = () => {
               · {model.filtersSummary}
             </p>
           </div>
-          <div className="text-right text-[11px] text-blue-100 font-mono">
+          <div className="text-right text-[11px] text-app-inverse/80 font-mono">
             <div>Réf. échéances : {formatDateFr(model.referenceDate)}</div>
             <div>{model.kpis.provincesCount} prov. · {model.kpis.territoriesCount} terr.</div>
           </div>
         </div>
 
-        <div className="bg-amber-50 border-b border-amber-200 px-6 py-2 text-xs font-semibold text-amber-950">
+        <div className="ui-banner ui-banner-offline px-6">
           {DEMO_BANNER_TEXT}
         </div>
 
         {/* Executive KPI Strip */}
-        <div className="p-5 bg-slate-50/70 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="p-5 bg-app-muted/70 border-b border-app-border grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <KpiCell
             label="Ouvrages consolidés"
             value={formatIntegerFr(model.kpis.totalProjects)}
@@ -748,7 +807,7 @@ export const ReportingEngineView: React.FC = () => {
         </div>
 
         {/* Segmented Preview Navigation Tabs */}
-        <div className="px-5 pt-3 border-b border-slate-200 flex flex-wrap gap-1 no-print bg-white">
+        <div className="px-5 pt-3 border-b border-app-border flex flex-wrap gap-1 no-print bg-app-card">
           {(
             [
               { id: 'SYNTHESIS', label: 'Synthèses Hebdo & Mensuelle', count: model.weeklySummaries.length + model.monthlySummaries.length },
@@ -766,12 +825,12 @@ export const ReportingEngineView: React.FC = () => {
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                   isActive
-                    ? 'border-[#0F2544] text-[#0F2544]'
-                    : 'border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'
+                    ? 'border-app-brand text-app-brand'
+                    : 'border-transparent text-app-secondary hover:text-app-primary hover:border-app-border-strong'
                 }`}
               >
                 <span>{tab.label}</span>
-                <span className="ml-1.5 font-mono text-[11px] text-slate-400">({tab.count})</span>
+                <span className="ml-1.5 font-mono text-[11px] text-app-muted-fg">({tab.count})</span>
               </button>
             );
           })}
@@ -780,8 +839,8 @@ export const ReportingEngineView: React.FC = () => {
         {/* TAB BODY */}
         <div className="p-5 space-y-6 text-xs">
           {model.rows.length === 0 ? (
-            <div className="py-12 text-center text-slate-500 space-y-2">
-              <p className="font-semibold text-slate-700">Aucun ouvrage ne correspond aux filtres sélectionnés.</p>
+            <div className="ui-empty text-app-secondary space-y-2">
+              <p className="font-semibold text-app-primary">Aucun ouvrage ne correspond aux filtres sélectionnés.</p>
               <p>Modifiez ou réinitialisez les filtres géographiques ou de statut pour afficher la synthèse.</p>
             </div>
           ) : (
@@ -805,13 +864,13 @@ export const ReportingEngineView: React.FC = () => {
 
                   {/* Breakdown by Infrastructure Type */}
                   <div>
-                    <h4 className="font-bold text-slate-900 uppercase text-[11px] tracking-wider mb-2.5">
+                    <h4 className="font-bold text-app-primary uppercase text-[11px] tracking-wider mb-2.5">
                       C. Ventilation par type d’ouvrage (EP / CS / BA)
                     </h4>
-                    <div className="overflow-x-auto border border-slate-200 rounded-md">
+                    <div className="overflow-x-auto border border-app-border rounded-md">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px]">
+                          <tr className="bg-app-muted border-b border-app-border text-app-secondary text-[11px]">
                             <th className="py-2 px-3 font-semibold">Type d’ouvrage</th>
                             <th className="py-2 px-3 font-semibold text-right">Ouvrages</th>
                             <th className="py-2 px-3 font-semibold text-right">Part</th>
@@ -825,22 +884,22 @@ export const ReportingEngineView: React.FC = () => {
                             <th className="py-2 px-3 font-semibold text-right">RT / RP / RD OK</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                        <tbody className="divide-y divide-app-border font-mono tabular-nums">
                           {model.byInfrastructureType.map((t) => (
-                            <tr key={t.infrastructureType} className="hover:bg-slate-50/70">
-                              <td className="py-2 px-3 font-sans font-semibold text-slate-900">
+                            <tr key={t.infrastructureType} className="hover:bg-app-muted">
+                              <td className="py-2 px-3 font-sans font-semibold text-app-primary">
                                 {t.label}
                               </td>
-                              <td className="py-2 px-3 text-right font-semibold text-slate-900">
+                              <td className="py-2 px-3 text-right font-semibold text-app-primary">
                                 {t.totalProjects}
                               </td>
-                              <td className="py-2 px-3 text-right text-slate-600">
+                              <td className="py-2 px-3 text-right text-app-secondary">
                                 {formatPercentFr(t.sharePercent, 1)}
                               </td>
                               <td className="py-2 px-3 text-right text-emerald-700">{t.completed}</td>
                               <td className="py-2 px-3 text-right text-blue-700">{t.inProgress}</td>
                               <td className="py-2 px-3 text-right text-red-700">{t.stopped}</td>
-                              <td className="py-2 px-3 text-right text-slate-500">{t.notStarted}</td>
+                              <td className="py-2 px-3 text-right text-app-muted-fg">{t.notStarted}</td>
                               <td className="py-2 px-3 text-right font-semibold">{formatPercentFr(t.averageTep, 1)}</td>
                               <td className="py-2 px-3 text-right">{formatPercentFr(t.averageTef, 1)}</td>
                               <td className="py-2 px-3 text-right">{formatSignedGapFr(t.averageGap)}</td>
@@ -849,7 +908,7 @@ export const ReportingEngineView: React.FC = () => {
                               </td>
                             </tr>
                           ))}
-                          <tr className="bg-slate-100 font-bold text-slate-900">
+                          <tr className="bg-app-muted font-bold text-app-primary">
                             <td className="py-2 px-3 font-sans">TOTAL / CONTRÔLES</td>
                             <td className="py-2 px-3 text-right">{model.kpis.totalProjects}</td>
                             <td className="py-2 px-3 text-right">100,0 %</td>
@@ -875,14 +934,15 @@ export const ReportingEngineView: React.FC = () => {
               {activeTab === 'GEOGRAPHY' && (
                 <div className="space-y-6">
                   <div>
-                    <h4 className="font-bold text-slate-900 uppercase text-[11px] tracking-wider mb-2.5 flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#0F2544]" />
+                    <p className="ui-section-label mb-1">Comparaison multi-sites · géographie</p>
+                    <h4 className="font-bold text-app-primary uppercase text-[11px] tracking-wider mb-2.5 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-app-brand" aria-hidden />
                       <span>A. Synthèse consolidée par Province ({model.byProvince.length})</span>
                     </h4>
-                    <div className="overflow-x-auto border border-slate-200 rounded-md">
+                    <div className="overflow-x-auto border border-app-border rounded-md">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px]">
+                          <tr className="bg-app-muted border-b border-app-border text-app-secondary text-[11px]">
                             <th className="py-2 px-3 font-semibold">Province</th>
                             <th className="py-2 px-2.5 font-semibold text-right">Terr.</th>
                             <th className="py-2 px-2.5 font-semibold text-right">Total</th>
@@ -897,15 +957,15 @@ export const ReportingEngineView: React.FC = () => {
                             <th className="py-2 px-3 font-semibold text-right">Critiques</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                        <tbody className="divide-y divide-app-border font-mono tabular-nums">
                           {model.byProvince.map((p) => (
-                            <tr key={p.province} className="hover:bg-slate-50/70">
-                              <td className="py-2 px-3 font-sans font-semibold text-slate-900">
+                            <tr key={p.province} className="hover:bg-app-muted">
+                              <td className="py-2 px-3 font-sans font-semibold text-app-primary">
                                 {p.province}
                               </td>
-                              <td className="py-2 px-2.5 text-right text-slate-600">{p.territoriesCount}</td>
-                              <td className="py-2 px-2.5 text-right font-bold text-slate-900">{p.totalProjects}</td>
-                              <td className="py-2 px-2.5 text-right text-slate-600">
+                              <td className="py-2 px-2.5 text-right text-app-secondary">{p.territoriesCount}</td>
+                              <td className="py-2 px-2.5 text-right font-bold text-app-primary">{p.totalProjects}</td>
+                              <td className="py-2 px-2.5 text-right text-app-secondary">
                                 {p.epCount} / {p.csCount} / {p.baCount}
                               </td>
                               <td className="py-2 px-2.5 text-right text-emerald-700">{p.completed}</td>
@@ -918,13 +978,13 @@ export const ReportingEngineView: React.FC = () => {
                                 {p.rtOk}/{p.rpOk}/{p.rdOk}
                               </td>
                               <td className="py-2 px-3 text-right">
-                                <span className={p.criticalConstraintsCount > 0 ? 'text-red-700 font-bold' : 'text-slate-400'}>
+                                <span className={p.criticalConstraintsCount > 0 ? 'text-red-700 font-bold' : 'text-app-muted-fg'}>
                                   {p.criticalConstraintsCount}
                                 </span>
                               </td>
                             </tr>
                           ))}
-                          <tr className="bg-slate-100 font-bold text-slate-900">
+                          <tr className="bg-app-muted font-bold text-app-primary">
                             <td className="py-2 px-3 font-sans">TOTAL / CONTRÔLES</td>
                             <td className="py-2 px-2.5 text-right">{model.kpis.territoriesCount}</td>
                             <td className="py-2 px-2.5 text-right">{model.kpis.totalProjects}</td>
@@ -949,13 +1009,13 @@ export const ReportingEngineView: React.FC = () => {
 
                   {/* Territory Table */}
                   <div>
-                    <h4 className="font-bold text-slate-900 uppercase text-[11px] tracking-wider mb-2.5">
+                    <h4 className="font-bold text-app-primary uppercase text-[11px] tracking-wider mb-2.5">
                       B. Détail territorial par Territoire ({model.byTerritory.length})
                     </h4>
-                    <div className="overflow-x-auto border border-slate-200 rounded-md">
+                    <div className="overflow-x-auto border border-app-border rounded-md">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px]">
+                          <tr className="bg-app-muted border-b border-app-border text-app-secondary text-[11px]">
                             <th className="py-2 px-3 font-semibold">Province / Territoire</th>
                             <th className="py-2 px-2.5 font-semibold text-right">Ouvrages</th>
                             <th className="py-2 px-2.5 font-semibold text-right">EP / CS / BA</th>
@@ -967,17 +1027,17 @@ export const ReportingEngineView: React.FC = () => {
                             <th className="py-2 px-3 font-semibold text-right">Éch. dépassées</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                        <tbody className="divide-y divide-app-border font-mono tabular-nums">
                           {model.byTerritory.map((t) => (
-                            <tr key={`${t.province}-${t.territory}`} className="hover:bg-slate-50/70">
+                            <tr key={`${t.province}-${t.territory}`} className="hover:bg-app-muted">
                               <td className="py-2 px-3 font-sans">
-                                <span className="font-semibold text-slate-900">{t.territory}</span>
-                                <span className="text-slate-500 ml-1.5 text-[11px]">({t.province})</span>
+                                <span className="font-semibold text-app-primary">{t.territory}</span>
+                                <span className="text-app-muted-fg ml-1.5 text-[11px]">({t.province})</span>
                               </td>
-                              <td className="py-2 px-2.5 text-right font-semibold text-slate-900">
+                              <td className="py-2 px-2.5 text-right font-semibold text-app-primary">
                                 {t.totalProjects}
                               </td>
-                              <td className="py-2 px-2.5 text-right text-slate-600">
+                              <td className="py-2 px-2.5 text-right text-app-secondary">
                                 {t.epCount} / {t.csCount} / {t.baCount}
                               </td>
                               <td className="py-2 px-2.5 text-right">
@@ -990,7 +1050,7 @@ export const ReportingEngineView: React.FC = () => {
                                 {t.rtOk}/{t.rpOk}/{t.rdOk}
                               </td>
                               <td className="py-2 px-3 text-right">
-                                <span className={t.overdueCount > 0 ? 'text-red-700 font-semibold' : 'text-slate-400'}>
+                                <span className={t.overdueCount > 0 ? 'text-red-700 font-semibold' : 'text-app-muted-fg'}>
                                   {t.overdueCount}
                                 </span>
                               </td>
@@ -1003,13 +1063,13 @@ export const ReportingEngineView: React.FC = () => {
 
                   {/* Contractor Table */}
                   <div>
-                    <h4 className="font-bold text-slate-900 uppercase text-[11px] tracking-wider mb-2.5">
+                    <h4 className="font-bold text-app-primary uppercase text-[11px] tracking-wider mb-2.5">
                       C. Performance par Entreprise attributaire ({model.byContractor.length})
                     </h4>
-                    <div className="overflow-x-auto border border-slate-200 rounded-md">
+                    <div className="overflow-x-auto border border-app-border rounded-md">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px]">
+                          <tr className="bg-app-muted border-b border-app-border text-app-secondary text-[11px]">
                             <th className="py-2 px-3 font-semibold">Entreprise (PME)</th>
                             <th className="py-2 px-3 font-semibold">Provinces</th>
                             <th className="py-2 px-2.5 font-semibold text-right">Lots</th>
@@ -1021,11 +1081,11 @@ export const ReportingEngineView: React.FC = () => {
                             <th className="py-2 px-3 font-semibold text-right">Alertes</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+                        <tbody className="divide-y divide-app-border font-mono tabular-nums">
                           {model.byContractor.map((c) => (
-                            <tr key={c.contractor} className="hover:bg-slate-50/70">
-                              <td className="py-2 px-3 font-sans font-semibold text-slate-900">{c.contractor}</td>
-                              <td className="py-2 px-3 font-sans text-slate-600">{c.provinces.join(', ')}</td>
+                            <tr key={c.contractor} className="hover:bg-app-muted">
+                              <td className="py-2 px-3 font-sans font-semibold text-app-primary">{c.contractor}</td>
+                              <td className="py-2 px-3 font-sans text-app-secondary">{c.provinces.join(', ')}</td>
                               <td className="py-2 px-2.5 text-right font-bold">{c.totalProjects}</td>
                               <td className="py-2 px-2.5 text-right">
                                 {c.completed} / {c.inProgress} / {c.stopped}
@@ -1054,22 +1114,22 @@ export const ReportingEngineView: React.FC = () => {
                     {model.constraintsBreakdown.map((cat) => (
                       <div
                         key={cat.category}
-                        className="bg-slate-50 border border-slate-200 rounded-md p-3.5 space-y-1.5"
+                        className="bg-app-muted border border-app-border rounded-md p-3.5 space-y-1.5"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-slate-900">
+                          <span className="font-bold text-app-primary">
                             {cat.number}) {cat.label}
                           </span>
-                          <span className="font-mono text-sm font-bold text-[#0F2544] tabular-nums">
+                          <span className="font-mono text-sm font-bold text-app-brand dark:text-app-accent tabular-nums">
                             {cat.projectsCount}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-500">{cat.examples}</p>
-                        <div className="pt-1 border-t border-slate-200/80 flex items-center justify-between text-[11px] font-mono">
-                          <span className="text-slate-600">
+                        <p className="text-[11px] text-app-muted-fg">{cat.examples}</p>
+                        <div className="pt-1 border-t border-app-border flex items-center justify-between text-[11px] font-mono">
+                          <span className="text-app-secondary">
                             Part : {formatPercentFr(cat.shareOfConstrainedPercent, 1)}
                           </span>
-                          <span className={cat.criticalCount > 0 ? 'text-red-700 font-semibold' : 'text-slate-500'}>
+                          <span className={cat.criticalCount > 0 ? 'text-red-700 font-semibold' : 'text-app-muted-fg'}>
                             {cat.criticalCount} crit. · {cat.stoppedCount} arrêt
                           </span>
                         </div>
@@ -1078,8 +1138,8 @@ export const ReportingEngineView: React.FC = () => {
                   </div>
 
                   {/* Impact Summary Row */}
-                  <div className="flex flex-wrap items-center gap-6 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-md text-xs">
-                    <span className="font-bold text-slate-800 uppercase text-[11px]">
+                  <div className="flex flex-wrap items-center gap-6 px-4 py-2.5 bg-app-muted border border-app-border rounded-md text-xs">
+                    <span className="font-bold text-app-primary uppercase text-[11px]">
                       Impacts opérationnels recensés :
                     </span>
                     <span className="font-mono">
@@ -1098,36 +1158,36 @@ export const ReportingEngineView: React.FC = () => {
 
                   {/* Detailed Flagged Sites Table */}
                   <div>
-                    <h4 className="font-bold text-slate-900 uppercase text-[11px] tracking-wider mb-2.5 flex items-center gap-1.5">
+                    <h4 className="font-bold text-app-primary uppercase text-[11px] tracking-wider mb-2.5 flex items-center gap-1.5">
                       <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
                       <span>
                         Registre détaillé des contraintes, écarts |TEP − TEF| &gt; 10 pts &amp; mesures correctives ({model.flaggedRows.length})
                       </span>
                     </h4>
                     {model.flaggedRows.length === 0 ? (
-                      <p className="text-slate-500 py-4">
+                      <p className="text-app-muted-fg py-4">
                         Aucune contrainte active ni écart TEP/TEF supérieur à 10 points sur ce périmètre.
                       </p>
                     ) : (
-                      <div className="overflow-x-auto border border-slate-200 rounded-md">
+                      <div className="overflow-x-auto border border-app-border rounded-md">
                         <table className="w-full text-left border-collapse text-xs">
                           <thead>
-                            <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px]">
+                            <tr className="bg-app-muted border-b border-app-border text-app-secondary text-[11px]">
                               <th className="py-2 px-3 font-semibold">N° &amp; Ouvrage</th>
                               <th className="py-2 px-3 font-semibold">TEP / TEF (Écart)</th>
                               <th className="py-2 px-3 font-semibold">Contraintes &amp; Impacts</th>
                               <th className="py-2 px-3 font-semibold">Mesures correctives &amp; Responsable</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-app-border">
                             {model.flaggedRows.map((r) => (
-                              <tr key={r.projectId} className="hover:bg-slate-50/60">
+                              <tr key={r.projectId} className="hover:bg-app-muted">
                                 <td className="py-2.5 px-3 align-top">
-                                  <span className="font-mono font-bold text-[#0F2544] mr-1.5">
+                                  <span className="font-mono font-bold text-app-brand dark:text-app-accent mr-1.5">
                                     {r.matrixNumber}
                                   </span>
-                                  <span className="font-semibold text-slate-900">{r.projectName}</span>
-                                  <span className="block text-[11px] text-slate-500 mt-0.5">
+                                  <span className="font-semibold text-app-primary">{r.projectName}</span>
+                                  <span className="block text-[11px] text-app-muted-fg mt-0.5">
                                     {r.province} · {r.territory} · {r.contractor}
                                   </span>
                                   <div className="mt-1 flex flex-wrap gap-2 text-[11px]">
@@ -1143,34 +1203,34 @@ export const ReportingEngineView: React.FC = () => {
                                   </div>
                                   <div
                                     className={`font-bold mt-0.5 ${
-                                      r.isGapAlert ? 'text-red-700' : 'text-slate-600'
+                                      r.isGapAlert ? 'text-red-700' : 'text-app-secondary'
                                     }`}
                                   >
                                     {formatSignedGapFr(r.currentGap)}
                                   </div>
                                   {r.gapJustification && (
-                                    <div className="font-sans text-[11px] text-slate-500 mt-1 max-w-[200px] whitespace-normal">
+                                    <div className="font-sans text-[11px] text-app-muted-fg mt-1 max-w-[200px] whitespace-normal">
                                       {r.gapJustification}
                                     </div>
                                   )}
                                 </td>
-                                <td className="py-2.5 px-3 text-slate-700 align-top max-w-[280px]">
-                                  <div className="font-medium text-slate-900">
+                                <td className="py-2.5 px-3 text-app-secondary align-top max-w-[280px]">
+                                  <div className="font-medium text-app-primary">
                                     {r.latestConstraintsSummary || 'Écart TEP/TEF > 10 pts'}
                                   </div>
-                                  <div className="text-[11px] text-slate-500 mt-0.5">
+                                  <div className="text-[11px] text-app-muted-fg mt-0.5">
                                     Impact : {r.latestImpactsSummary}
                                   </div>
                                 </td>
-                                <td className="py-2.5 px-3 text-slate-700 align-top max-w-[280px]">
+                                <td className="py-2.5 px-3 text-app-secondary align-top max-w-[280px]">
                                   <div>{r.correctiveMeasures}</div>
                                   {r.urgentActionsRequired && (
                                     <div className="text-[11px] text-red-800 font-medium mt-1">
                                       Urgence : {r.urgentActionsRequired}
                                     </div>
                                   )}
-                                  <div className="text-[11px] text-slate-500 mt-0.5">
-                                    Responsable : <strong className="text-slate-700">{r.actionOwner}</strong>
+                                  <div className="text-[11px] text-app-muted-fg mt-0.5">
+                                    Responsable : <strong className="text-app-secondary">{r.actionOwner}</strong>
                                   </div>
                                 </td>
                               </tr>
@@ -1214,10 +1274,10 @@ export const ReportingEngineView: React.FC = () => {
                     />
                   </div>
 
-                  <div className="overflow-x-auto border border-slate-200 rounded-md">
+                  <div className="overflow-x-auto border border-app-border rounded-md">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px]">
+                        <tr className="bg-app-muted border-b border-app-border text-app-secondary text-[11px]">
                           <th className="py-2 px-3 font-semibold">N° &amp; Ouvrage</th>
                           <th className="py-2 px-3 font-semibold">Échéance RD</th>
                           <th className="py-2 px-3 font-semibold">Réception Technique (RT)</th>
@@ -1226,20 +1286,20 @@ export const ReportingEngineView: React.FC = () => {
                           <th className="py-2 px-3 font-semibold">Séquence</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-app-border">
                         {model.rows.map((r) => (
-                          <tr key={r.projectId} className="hover:bg-slate-50/70">
+                          <tr key={r.projectId} className="hover:bg-app-muted">
                             <td className="py-2 px-3">
-                              <span className="font-mono font-bold text-[#0F2544] mr-1.5">
+                              <span className="font-mono font-bold text-app-brand dark:text-app-accent mr-1.5">
                                 {r.matrixNumber}
                               </span>
-                              <span className="font-semibold text-slate-900">{r.projectName}</span>
-                              <span className="block text-[11px] text-slate-500">
+                              <span className="font-semibold text-app-primary">{r.projectName}</span>
+                              <span className="block text-[11px] text-app-muted-fg">
                                 {r.province} · {r.territory} · TEP {r.currentTep}%
                               </span>
                             </td>
                             <td className="py-2 px-3 font-mono whitespace-nowrap">
-                              <div className="text-slate-900">{formatDateFr(r.definitiveReceptionDeadline)}</div>
+                              <div className="text-app-primary">{formatDateFr(r.definitiveReceptionDeadline)}</div>
                               {r.receptions.rd.status === 'OK' ? (
                                 <span className="text-[11px] font-semibold text-emerald-700">Clôturé (RD OK)</span>
                               ) : r.isDeadlineOverdue ? (
@@ -1247,14 +1307,14 @@ export const ReportingEngineView: React.FC = () => {
                                   Dépassée ({Math.abs(r.daysToDeadline ?? 0)} j)
                                 </span>
                               ) : (
-                                <span className="text-[11px] text-slate-500">
+                                <span className="text-[11px] text-app-muted-fg">
                                   Dans {r.daysToDeadline ?? '—'} j
                                 </span>
                               )}
                             </td>
-                            <td className="py-2 px-3 text-slate-700">{formatReceptionCell(r.receptions.rt)}</td>
-                            <td className="py-2 px-3 text-slate-700">{formatReceptionCell(r.receptions.rp)}</td>
-                            <td className="py-2 px-3 text-slate-700">{formatReceptionCell(r.receptions.rd)}</td>
+                            <td className="py-2 px-3 text-app-secondary">{formatReceptionCell(r.receptions.rt)}</td>
+                            <td className="py-2 px-3 text-app-secondary">{formatReceptionCell(r.receptions.rp)}</td>
+                            <td className="py-2 px-3 text-app-secondary">{formatReceptionCell(r.receptions.rd)}</td>
                             <td className="py-2 px-3 font-mono text-[11px] whitespace-nowrap">
                               {r.receptionsCoherent ? (
                                 <span className="text-emerald-700 font-semibold">OK</span>
@@ -1274,7 +1334,7 @@ export const ReportingEngineView: React.FC = () => {
               {activeTab === 'ANNEXES' && (
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="inline-flex border border-slate-200 rounded-md overflow-hidden bg-slate-50">
+                    <div className="inline-flex border border-app-border rounded-md overflow-hidden bg-app-muted">
                       {(
                         [
                           { id: 'MATRIX_21', label: `Matrice Unique — 21 col. (${model.rows.length})` },
@@ -1288,54 +1348,54 @@ export const ReportingEngineView: React.FC = () => {
                           onClick={() => setAnnexSubTab(sub.id)}
                           className={`px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                             annexSubTab === sub.id
-                              ? 'bg-[#0F2544] text-white'
-                              : 'text-slate-700 hover:bg-slate-100'
+                              ? 'bg-app-brand text-white'
+                              : 'text-app-secondary hover:bg-app-muted'
                           }`}
                         >
                           {sub.label}
                         </button>
                       ))}
                     </div>
-                    <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                    <span className="text-[11px] text-app-muted-fg flex items-center gap-1">
                       <Table2 className="w-3.5 h-3.5" />
                       <span>Structure officielle page 3 (BCECO / PDL-145T)</span>
                     </span>
                   </div>
 
                   {annexSubTab === 'MATRIX_21' && (
-                    <div className="overflow-x-auto border border-slate-200 rounded-md">
+                    <div className="overflow-x-auto border border-app-border rounded-md">
                       <table className="w-max min-w-full text-left border-collapse text-[11px]">
                         <thead>
-                          <tr className="bg-[#0F2544] text-white">
+                          <tr className="bg-app-brand text-white">
                             <th colSpan={9} className="py-1.5 px-3 font-semibold border-r border-blue-800">
                               {MATRICE_UNIQUE_BLOC1_LABEL}
                             </th>
-                            <th colSpan={12} className="py-1.5 px-3 font-semibold bg-[#16325B]">
+                            <th colSpan={12} className="py-1.5 px-3 font-semibold bg-(--brand-navy-hover)">
                               {MATRICE_UNIQUE_BLOC2_LABEL}
                             </th>
                           </tr>
-                          <tr className="bg-slate-100 border-b border-slate-300 text-slate-700">
+                          <tr className="bg-app-muted border-b border-app-border-strong text-app-secondary">
                             {MATRICE_UNIQUE_HEADERS.map((hdr, idx) => (
-                              <th key={idx} className="py-2 px-2.5 font-semibold whitespace-nowrap border-r border-slate-200 last:border-r-0">
+                              <th key={idx} className="py-2 px-2.5 font-semibold whitespace-nowrap border-r border-app-border last:border-r-0">
                                 {idx + 1}. {hdr}
                               </th>
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-app-border">
                           {model.rows.map((row) => {
                             const cells = consolidatedRowToMatrix21(row);
                             return (
-                              <tr key={row.projectId} className="hover:bg-slate-50">
+                              <tr key={row.projectId} className="hover:bg-app-muted">
                                 {cells.map((cell, cIdx) => (
                                   <td
                                     key={cIdx}
-                                    className={`py-2 px-2.5 border-r border-slate-100 last:border-r-0 max-w-[220px] truncate ${
+                                    className={`py-2 px-2.5 border-r border-app-border last:border-r-0 max-w-[220px] truncate ${
                                       cIdx === 0
-                                        ? 'font-mono font-bold text-[#0F2544]'
+                                        ? 'font-mono font-bold text-app-brand dark:text-app-accent'
                                         : cIdx >= 12 && cIdx <= 14
                                         ? 'font-mono text-right tabular-nums'
-                                        : 'text-slate-700'
+                                        : 'text-app-secondary'
                                     }`}
                                     title={String(cell)}
                                   >
@@ -1349,12 +1409,12 @@ export const ReportingEngineView: React.FC = () => {
                               </tr>
                             );
                           })}
-                          <tr className="bg-slate-100 font-bold text-slate-900">
+                          <tr className="bg-app-muted font-bold text-app-primary">
                             <td className="py-2 px-2.5 font-mono">TOTAL / CONTRÔLES</td>
                             <td className="py-2 px-2.5">{model.kpis.totalProjects} ouvrages</td>
                             <td className="py-2 px-2.5">{model.kpis.provincesCount} prov.</td>
                             <td className="py-2 px-2.5">{model.kpis.territoriesCount} terr.</td>
-                            <td colSpan={5} className="py-2 px-2.5 text-slate-600">
+                            <td colSpan={5} className="py-2 px-2.5 text-app-secondary">
                               EP {model.byInfrastructureType[0].totalProjects} · CS {model.byInfrastructureType[1].totalProjects} · BA {model.byInfrastructureType[2].totalProjects}
                             </td>
                             <td colSpan={3} className="py-2 px-2.5">
@@ -1378,10 +1438,10 @@ export const ReportingEngineView: React.FC = () => {
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-3 bg-blue-50/60 border border-blue-200 rounded-md p-3">
                         <div>
-                          <h4 className="font-bold text-[#0F2544] text-xs">
+                          <h4 className="font-bold text-app-brand dark:text-app-accent text-xs">
                             Annexe Terrain — Feuille de Route &amp; Synthèse Multi-Chantiers (10 colonnes)
                           </h4>
-                          <p className="text-[11px] text-slate-600 mt-0.5">
+                          <p className="text-[11px] text-app-secondary mt-0.5">
                             Vue consolidée des chantiers visités lors de la mission, préservant strictement les codes et intitulés officiels.
                           </p>
                         </div>
@@ -1389,17 +1449,17 @@ export const ReportingEngineView: React.FC = () => {
                           type="button"
                           disabled={exportingKey !== null || model.rows.length === 0}
                           onClick={() => triggerExport('ROADMAP', { format: 'PDF', isRoadmap: true })}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F2544] rounded-md hover:bg-[#16325B] disabled:opacity-50 cursor-pointer shadow-xs min-h-[36px]"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-app-brand rounded-md hover:bg-(--brand-navy-hover) disabled:opacity-50 cursor-pointer shadow-xs min-h-[36px]"
                         >
                           <FileText className="w-4 h-4 text-amber-400" />
                           <span>{exportingKey === 'ROADMAP' ? 'Génération…' : 'Télécharger la Feuille de Route PDF'}</span>
                         </button>
                       </div>
 
-                      <div className="overflow-x-auto border border-slate-200 rounded-md">
+                      <div className="overflow-x-auto border border-app-border rounded-md">
                         <table className="w-full text-left border-collapse text-[11px]">
                           <thead>
-                            <tr className="bg-[#16325B] text-white">
+                            <tr className="bg-(--brand-navy-hover) text-white">
                               {FEUILLE_DE_ROUTE_10_HEADERS.map((h, i) => (
                                 <th key={i} className="py-2 px-2.5 font-semibold whitespace-nowrap">
                                   {h}
@@ -1407,20 +1467,20 @@ export const ReportingEngineView: React.FC = () => {
                               ))}
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100">
+                          <tbody className="divide-y divide-app-border">
                             {model.rows.map((row) => {
                               const cells = consolidatedRowToRoadmap10(row);
                               return (
-                                <tr key={row.projectId} className="hover:bg-slate-50">
+                                <tr key={row.projectId} className="hover:bg-app-muted">
                                   {cells.map((val, idx) => (
                                     <td
                                       key={idx}
                                       className={`py-2 px-2.5 align-top ${
                                         idx === 0
-                                          ? 'font-mono font-bold text-[#0F2544] whitespace-nowrap'
+                                          ? 'font-mono font-bold text-app-brand dark:text-app-accent whitespace-nowrap'
                                           : idx === 5 || idx === 6
                                           ? 'font-mono text-right whitespace-nowrap'
-                                          : 'text-slate-700'
+                                          : 'text-app-secondary'
                                       }`}
                                     >
                                       {val}
@@ -1432,7 +1492,7 @@ export const ReportingEngineView: React.FC = () => {
                           </tbody>
                         </table>
                       </div>
-                      <div className="text-[11px] text-slate-500 space-y-0.5">
+                      <div className="text-[11px] text-app-muted-fg space-y-0.5">
                         <p>{FEUILLE_DE_ROUTE_FOOTNOTES[0]}</p>
                         <p>{FEUILLE_DE_ROUTE_FOOTNOTES[1]}</p>
                       </div>
@@ -1440,10 +1500,10 @@ export const ReportingEngineView: React.FC = () => {
                   )}
 
                   {annexSubTab === 'REPORTS_LIST' && (
-                    <div className="overflow-x-auto border border-slate-200 rounded-md">
+                    <div className="overflow-x-auto border border-app-border rounded-md">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px]">
+                          <tr className="bg-app-muted border-b border-app-border text-app-secondary text-[11px]">
                             <th className="py-2 px-3 font-semibold">Fiche &amp; Version</th>
                             <th className="py-2 px-3 font-semibold">Ouvrage</th>
                             <th className="py-2 px-3 font-semibold">Agent &amp; Période</th>
@@ -1452,25 +1512,25 @@ export const ReportingEngineView: React.FC = () => {
                             <th className="py-2 px-3 font-semibold">Niveau &amp; Effectifs</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-app-border">
                           {model.periodReports.map((rep) => (
-                            <tr key={rep.id} className="hover:bg-slate-50/70">
+                            <tr key={rep.id} className="hover:bg-app-muted">
                               <td className="py-2 px-3 font-mono whitespace-nowrap">
-                                <div className="font-semibold text-[#0F2544]">{rep.id}</div>
-                                <div className="text-[11px] text-slate-500">
+                                <div className="font-semibold text-app-brand dark:text-app-accent">{rep.id}</div>
+                                <div className="text-[11px] text-app-muted-fg">
                                   v{rep.version} · {formatDateFr(rep.collectionDate)}
                                 </div>
                               </td>
                               <td className="py-2 px-3">
                                 <span className="font-mono text-blue-800 mr-1">{rep.matrixNumber}</span>
-                                <span className="font-semibold text-slate-900">{rep.identification.projectName}</span>
-                                <span className="block text-[11px] text-slate-500">
+                                <span className="font-semibold text-app-primary">{rep.identification.projectName}</span>
+                                <span className="block text-[11px] text-app-muted-fg">
                                   [{INFRASTRUCTURE_TYPE_SHORT[rep.identification.infrastructureType]}] {rep.identification.province} · {rep.identification.territory}
                                 </span>
                               </td>
                               <td className="py-2 px-3">
-                                <div className="text-slate-900">{rep.agentName}</div>
-                                <div className="text-[11px] font-mono text-slate-500">
+                                <div className="text-app-primary">{rep.agentName}</div>
+                                <div className="text-[11px] font-mono text-app-muted-fg">
                                   {PERIODICITY_LABELS[rep.periodicity]} · {normalizeReportWeekCode(rep)} · {normalizeReportMonthKey(rep)}
                                 </div>
                               </td>
@@ -1492,11 +1552,11 @@ export const ReportingEngineView: React.FC = () => {
                                 <div>
                                   {rep.progress.currentTep}% / {rep.progress.currentTef}%
                                 </div>
-                                <div className="text-[11px] text-slate-500">
+                                <div className="text-[11px] text-app-muted-fg">
                                   {formatSignedGapFr(rep.progress.tepTefGap)}
                                 </div>
                               </td>
-                              <td className="py-2 px-3 font-mono text-[11px] text-slate-600">
+                              <td className="py-2 px-3 font-mono text-[11px] text-app-secondary">
                                 <div>{formatExecutionStagesShort(rep.progress.executionStages)}</div>
                                 <div>
                                   {(rep.progress.skilledWorkersCount || 0) + (rep.progress.laborersCount || 0)} pers.
@@ -1506,7 +1566,7 @@ export const ReportingEngineView: React.FC = () => {
                           ))}
                           {model.periodReports.length === 0 && (
                             <tr>
-                              <td colSpan={6} className="py-6 text-center text-slate-500">
+                              <td colSpan={6} className="py-6 text-center text-app-muted-fg">
                                 Aucune fiche terrain collectée sur cette période exacte (la matrice consolidée reflète le dernier état validé connu).
                               </td>
                             </tr>
@@ -1523,21 +1583,21 @@ export const ReportingEngineView: React.FC = () => {
       </section>
 
       {/* PANEL 4: ARCHIVE OF GENERATED OFFICIAL REPORTS WITH RE-DOWNLOAD */}
-      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden no-print">
-        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+      <section className="ui-card overflow-hidden no-print">
+        <div className="px-5 py-3.5 border-b border-app-border flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Archive className="w-4 h-4 text-[#0F2544]" />
-            <h3 className="text-sm font-bold text-slate-900">
+            <Archive className="w-4 h-4 text-app-brand" aria-hidden />
+            <h3 className="text-sm font-bold text-app-primary">
               Historique &amp; Archives des Rapports Générés ({generatedReports.length})
             </h3>
           </div>
-          <span className="text-[11px] text-slate-500">Journalisés dans la piste d’audit</span>
+          <span className="text-[11px] text-app-muted-fg">Journalisés dans la piste d’audit</span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider text-[11px]">
+              <tr className="bg-app-muted border-b border-app-border text-app-secondary uppercase tracking-wider text-[11px]">
                 <th className="py-2.5 px-4 font-semibold">Date &amp; Auteur</th>
                 <th className="py-2.5 px-3 font-semibold">Intitulé &amp; Filtres</th>
                 <th className="py-2.5 px-3 font-semibold">Format &amp; Périmètre</th>
@@ -1545,30 +1605,30 @@ export const ReportingEngineView: React.FC = () => {
                 <th className="py-2.5 px-4 font-semibold text-right">Fichier</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {generatedReports.map((rec) => (
-                <tr key={rec.id} className="hover:bg-slate-50/80">
+                <tr key={rec.id} className="hover:bg-app-muted/80">
                   <td className="py-2.5 px-4 whitespace-nowrap">
-                    <div className="font-mono text-slate-900">{formatDateTimeFr(rec.createdAt)}</div>
-                    <div className="text-[11px] text-slate-500">{rec.generatedByName}</div>
+                    <div className="font-mono text-app-primary">{formatDateTimeFr(rec.createdAt)}</div>
+                    <div className="text-[11px] text-app-muted-fg">{rec.generatedByName}</div>
                   </td>
                   <td className="py-2.5 px-3">
-                    <div className="font-semibold text-slate-900">{rec.title}</div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="font-semibold text-app-primary">{rec.title}</div>
+                    <div className="text-[11px] text-app-muted-fg">
                       {PERIODICITY_LABELS[rec.periodicity]} · {rec.periodLabel} · {rec.filtersSummary}
                     </div>
                   </td>
                   <td className="py-2.5 px-3 whitespace-nowrap">
-                    <span className="font-mono font-bold text-[#0F2544]">{rec.format}</span>
-                    <span className="block text-[11px] text-slate-500">
+                    <span className="font-mono font-bold text-app-brand">{rec.format}</span>
+                    <span className="block text-[11px] text-app-muted-fg">
                       {rec.dataScope === 'VALIDES_UNIQUEMENT' ? 'Validées uniquement' : 'Soumises + Validées'}
                     </span>
                   </td>
                   <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
-                    <div className="text-slate-900">
+                    <div className="text-app-primary">
                       {rec.projectCount} ouv. · {rec.reportCount} fiches
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-[11px] text-app-muted-fg">
                       TEP {formatPercentFr(rec.averageTep, 1)} · TEF {formatPercentFr(rec.averageTef, 1)}
                     </div>
                   </td>
@@ -1577,9 +1637,9 @@ export const ReportingEngineView: React.FC = () => {
                       type="button"
                       disabled={downloadingArchiveId !== null}
                       onClick={() => handleRedownload(rec)}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#0F2544] bg-white border border-slate-300 rounded hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+                      className="ui-btn-secondary"
                     >
-                      <Download className="w-3.5 h-3.5" />
+                      <Download className="w-3.5 h-3.5" aria-hidden />
                       <span>
                         {downloadingArchiveId === rec.id ? 'Téléchargement…' : 'Télécharger'}
                       </span>
@@ -1589,7 +1649,7 @@ export const ReportingEngineView: React.FC = () => {
               ))}
               {generatedReports.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="py-6 text-center text-slate-500">
+                  <td colSpan={5} className="py-8 text-center text-app-muted-fg">
                     Aucun rapport consolidé archivé pour le moment.
                   </td>
                 </tr>
@@ -1603,10 +1663,10 @@ export const ReportingEngineView: React.FC = () => {
 };
 
 const KpiCell: React.FC<{ label: string; value: string; sub?: string }> = ({ label, value, sub }) => (
-  <div className="bg-white border border-slate-200 rounded-md p-3">
-    <div className="text-[11px] font-medium text-slate-500">{label}</div>
-    <div className="text-sm font-bold font-mono text-slate-900 mt-1 tabular-nums">{value}</div>
-    {sub && <div className="text-[11px] text-slate-500 mt-0.5 truncate" title={sub}>{sub}</div>}
+  <div className="ui-card p-3 shadow-none">
+    <div className="ui-kpi-label text-[11px]">{label}</div>
+    <div className="text-sm font-bold font-mono text-app-primary mt-1 tabular-nums">{value}</div>
+    {sub && <div className="ui-kpi-meta mt-0.5 truncate" title={sub}>{sub}</div>}
   </div>
 );
 
@@ -1617,14 +1677,14 @@ const PeriodSummaryTable: React.FC<{
   deltaHeader: string;
 }> = ({ title, emptyLabel, rows, deltaHeader }) => (
   <div>
-    <h4 className="font-bold text-slate-900 uppercase text-[11px] tracking-wider mb-2.5">{title}</h4>
+    <h4 className="font-bold text-app-primary uppercase text-[11px] tracking-wider mb-2.5">{title}</h4>
     {rows.length === 0 ? (
-      <p className="text-slate-500 py-3">{emptyLabel}</p>
+      <p className="text-app-muted-fg py-3">{emptyLabel}</p>
     ) : (
-      <div className="overflow-x-auto border border-slate-200 rounded-md">
+      <div className="overflow-x-auto border border-app-border rounded-md">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 text-[11px]">
+            <tr className="bg-app-muted border-b border-app-border text-app-secondary text-[11px]">
               <th className="py-2 px-3 font-semibold">Période</th>
               <th className="py-2 px-2.5 font-semibold text-right">Fiches (Val./Soum.)</th>
               <th className="py-2 px-2.5 font-semibold text-right">Ouvrages</th>
@@ -1637,19 +1697,19 @@ const PeriodSummaryTable: React.FC<{
               <th className="py-2 px-3 font-semibold text-right">Critiques</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
+          <tbody className="divide-y divide-app-border font-mono tabular-nums">
             {rows.map((row) => {
               const dTep = formatDeltaBadge(row.tepDeltaVsPrev);
               const dTef = formatDeltaBadge(row.tefDeltaVsPrev);
               return (
-                <tr key={row.periodKey} className="hover:bg-slate-50/70">
+                <tr key={row.periodKey} className="hover:bg-app-muted">
                   <td className="py-2 px-3 font-sans">
-                    <div className="font-semibold text-slate-900">{row.label}</div>
-                    <div className="text-[11px] font-mono text-slate-500">{row.dateRange}</div>
+                    <div className="font-semibold text-app-primary">{row.label}</div>
+                    <div className="text-[11px] font-mono text-app-muted-fg">{row.dateRange}</div>
                   </td>
                   <td className="py-2 px-2.5 text-right whitespace-nowrap">
-                    <span className="font-semibold text-slate-900">{row.reportsCount}</span>
-                    <span className="text-slate-500 ml-1 text-[11px]">
+                    <span className="font-semibold text-app-primary">{row.reportsCount}</span>
+                    <span className="text-app-muted-fg ml-1 text-[11px]">
                       ({row.validatedCount}/{row.submittedCount})
                     </span>
                   </td>
@@ -1657,21 +1717,21 @@ const PeriodSummaryTable: React.FC<{
                   <td className="py-2 px-2.5 text-right">
                     {row.completedCount} / {row.inProgressCount} / {row.stoppedCount}
                   </td>
-                  <td className="py-2 px-2.5 text-right font-semibold text-slate-900">
+                  <td className="py-2 px-2.5 text-right font-semibold text-app-primary">
                     {formatPercentFr(row.averageTep, 1)}
                   </td>
                   <td className="py-2 px-2.5 text-right">{formatPercentFr(row.averageTef, 1)}</td>
                   <td className="py-2 px-2.5 text-right">{formatSignedGapFr(row.averageGap)}</td>
                   <td className="py-2 px-2.5 text-right whitespace-nowrap text-[11px]">
                     <span className={dTep.toneClass}>{dTep.text}</span>
-                    <span className="text-slate-300 mx-1">/</span>
+                    <span className="text-app-border-strong mx-1">/</span>
                     <span className={dTef.toneClass}>{dTef.text}</span>
                   </td>
                   <td className="py-2 px-2.5 text-right">
                     {row.rtOkCount}/{row.rpOkCount}/{row.rdOkCount}
                   </td>
                   <td className="py-2 px-3 text-right">
-                    <span className={row.criticalConstraintsCount > 0 ? 'text-red-700 font-bold' : 'text-slate-400'}>
+                    <span className={row.criticalConstraintsCount > 0 ? 'text-red-700 font-bold' : 'text-app-muted-fg'}>
                       {row.criticalConstraintsCount}
                     </span>
                   </td>

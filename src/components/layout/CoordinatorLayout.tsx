@@ -118,9 +118,9 @@ export const CoordinatorLayout: React.FC<Props> = ({
           <p className="text-sm font-semibold leading-tight truncate">{APP_TITLE}</p>
         </div>
 
-        {/* Desktop horizontal nav — all sections */}
+        {/* Desktop horizontal nav — xl+ only (avoids overflow at 1024–1279) */}
         <nav
-          className="hidden md:flex items-center gap-1 overflow-x-auto max-w-[58vw]"
+          className="hidden xl:flex items-center gap-1 max-w-[min(58vw,720px)]"
           aria-label="Navigation Coordonnateur"
         >
           {ALL_NAV.map((tab) => {
@@ -130,7 +130,7 @@ export const CoordinatorLayout: React.FC<Props> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => selectSection(tab.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                className={`px-2.5 xl:px-3 py-1.5 text-[11px] xl:text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 flex items-center gap-1 ${
                   active
                     ? 'bg-blue-700 text-white'
                     : 'text-slate-200 hover:bg-white/10 hover:text-white'
@@ -167,14 +167,14 @@ export const CoordinatorLayout: React.FC<Props> = ({
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-[1520px] mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 md:pb-8">
+      <main className="flex-1 w-full max-w-[1520px] mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 xl:pb-8">
         {children}
       </main>
 
-      {/* Mobile bottom thumb-zone nav — mirrors AgentLayout */}
+      {/* Phone + tablet thumb-zone nav — desktop uses top nav from xl */}
       <nav
         aria-label="Navigation mobile Coordonnateur"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-app-nav border-t border-app-border grid grid-cols-5 pb-safe no-print"
+        className="xl:hidden fixed bottom-0 left-0 right-0 z-40 bg-app-nav border-t border-app-border grid grid-cols-5 pb-safe no-print"
       >
         {bottomTabs.map((tab) => {
           const Icon = tab.icon;
@@ -186,20 +186,20 @@ export const CoordinatorLayout: React.FC<Props> = ({
               type="button"
               onClick={() => selectSection(tab.id)}
               className={`min-h-[54px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium relative transition-colors ${
-                active ? 'text-[#0F2544] font-semibold' : 'text-slate-500'
+                active ? 'text-app-brand font-semibold' : 'text-app-muted-fg'
               }`}
             >
               {active && !reduced && (
                 <motion.span
                   layoutId="coord-bottom-tab-indicator"
-                  className="absolute inset-x-1 top-1 bottom-1 rounded-md bg-slate-50 border border-slate-100 -z-0"
+                  className="absolute inset-x-1 top-1 bottom-1 rounded-md bg-app-muted border border-app-border -z-0"
                   transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                 />
               )}
               <div className="relative z-[1]">
-                <Icon className={`w-5 h-5 ${active ? 'text-blue-700' : 'text-slate-500'}`} />
+                <Icon className={`w-5 h-5 ${active ? 'text-app-accent' : 'text-app-muted-fg'}`} />
                 {count ? (
-                  <span className="absolute -top-1.5 -right-2.5 text-[10px] font-mono font-bold text-red-700 bg-amber-100 border border-amber-300 px-1 rounded">
+                  <span className="absolute -top-1.5 -right-2.5 text-[10px] font-mono font-bold text-app-error bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] px-1 rounded">
                     {count}
                   </span>
                 ) : null}
@@ -213,19 +213,19 @@ export const CoordinatorLayout: React.FC<Props> = ({
           type="button"
           onClick={() => setMoreOpen(true)}
           className={`min-h-[54px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium relative transition-colors ${
-            moreIsActive || moreOpen
-              ? 'text-[#0F2544] font-semibold'
-              : 'text-slate-500'
+            moreIsActive || moreOpen ? 'text-app-brand font-semibold' : 'text-app-muted-fg'
           }`}
         >
           {(moreIsActive || moreOpen) && !reduced && (
             <motion.span
               layoutId="coord-bottom-tab-indicator"
-              className="absolute inset-x-1 top-1 bottom-1 rounded-md bg-slate-50 border border-slate-100 -z-0"
+              className="absolute inset-x-1 top-1 bottom-1 rounded-md bg-app-muted border border-app-border -z-0"
               transition={{ type: 'spring', stiffness: 420, damping: 34 }}
             />
           )}
-          <Ellipsis className={`relative z-[1] w-5 h-5 ${moreIsActive || moreOpen ? 'text-blue-700' : 'text-slate-500'}`} />
+          <Ellipsis
+            className={`relative z-[1] w-5 h-5 ${moreIsActive || moreOpen ? 'text-app-accent' : 'text-app-muted-fg'}`}
+          />
           <span className="relative z-[1] truncate">Plus</span>
         </button>
       </nav>
@@ -233,11 +233,11 @@ export const CoordinatorLayout: React.FC<Props> = ({
       {/* « Plus » sheet — secondary sections on mobile */}
       <AnimatePresence>
         {moreOpen && (
-          <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end no-print">
+          <div className="xl:hidden fixed inset-0 z-50 flex flex-col justify-end no-print">
             <motion.button
               type="button"
               aria-label="Fermer"
-              className="flex-1 bg-slate-900/40"
+              className="flex-1 bg-black/40"
               onClick={() => setMoreOpen(false)}
               initial={reduced ? false : 'hidden'}
               animate="show"
@@ -256,7 +256,7 @@ export const CoordinatorLayout: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => setMoreOpen(false)}
-                  className="p-2 rounded-md text-slate-500 hover:bg-slate-100 min-h-[44px] min-w-[44px] flex items-center justify-center"
+                  className="p-2 rounded-md text-app-muted-fg hover:bg-app-muted min-h-[44px] min-w-[44px] flex items-center justify-center"
                   aria-label="Fermer le menu"
                 >
                   <X className="w-5 h-5" />
@@ -274,11 +274,11 @@ export const CoordinatorLayout: React.FC<Props> = ({
                       onClick={() => selectSection(item.id)}
                       className={`w-full flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium text-left min-h-[48px] ${
                         active
-                          ? 'bg-blue-50 text-[#0F2544]'
-                          : 'text-slate-700 hover:bg-slate-50'
+                          ? 'bg-app-muted text-app-brand'
+                          : 'text-app-secondary hover:bg-app-muted'
                       }`}
                     >
-                      <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-blue-700' : 'text-slate-500'}`} />
+                      <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-app-accent' : 'text-app-muted-fg'}`} />
                       <span>{item.label}</span>
                     </button>
                   );

@@ -33,8 +33,10 @@ import type {
   SyncLog,
   UserProfile,
 } from './src/types/domain';
+import { createPostgresApiApp } from './src/server/pgApi.ts';
+import { assertProductionRuntimeGuards, isProduction } from './src/server/env.ts';
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const STORE_PATH = '/tmp/bceco-pdl145t-demo-store-v2.json';
 const PHOTOS_DIR = '/tmp/bceco-pdl145t-demo-photos';
 const SESSION_SECRET = process.env.DEMO_SESSION_SECRET || 'bceco-pdl145t-isolated-demo-adapter-2026';
@@ -253,10 +255,9 @@ function recomputeProjectAssignedAgents(projectId: string): void {
 }
 
 /**
- * Express API app (demo adapter). Used by local `tsx server.ts` and by the
- * Vercel serverless entry in `api/index.ts`. Does not serve the Vite SPA.
+ * In-memory /tmp demo adapter (legacy fallback when DATABASE_URL is unset).
  */
-export function createApiApp(): Express {
+export function createMemoryDemoApiApp(): Express {
   const app = express();
   app.use(express.json({ limit: '15mb' }));
 
@@ -295,6 +296,86 @@ export function createApiApp(): Express {
 
   app.get('/api/demo/auth/me', requireDemoAuth, (req: AuthedRequest, res: Response) => {
     res.json({ adapter: 'ISOLATED_DEMO_ADAPTER', user: req.demoUser });
+  });
+
+  // Own-account profile (name, phone, function, avatar) — any authenticated demo user
+  app.patch('/api/demo/account/profile', requireDemoAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.demoUser!;
+    const idx = store.users.findIndex((u) => u.id === user.id);
+    if (idx < 0) {
+      res.status(404).json({ error: 'Compte utilisateur introuvable.' });
+      return;
+    }
+
+    const body = req.body ?? {};
+    const next = { ...store.users[idx] };
+
+    if (body.fullName !== undefined) {
+      const fullName = String(body.fullName ?? '').trim();
+      if (fullName.length < 2 || fullName.length > 120) {
+        res.status(400).json({ error: 'Le nom complet doit contenir entre 2 et 120 caractères.' });
+        return;
+      }
+      next.fullName = fullName;
+    }
+    if (body.phone !== undefined) {
+      next.phone = String(body.phone ?? '').trim().slice(0, 40);
+    }
+    if (body.functionTitle !== undefined) {
+      next.functionTitle = String(body.functionTitle ?? '').trim().slice(0, 120);
+    }
+    if (body.avatarUrl !== undefined) {
+      if (body.avatarUrl === null || body.avatarUrl === '') {
+        delete next.avatarUrl;
+      } else {
+        const avatarUrl = String(body.avatarUrl);
+        if (!avatarUrl.startsWith('data:image/')) {
+          res.status(400).json({ error: 'La photo de profil doit être une image (data URL image/*).' });
+          return;
+        }
+        if (avatarUrl.length > 450_000) {
+          res.status(400).json({
+            error: 'Photo de profil trop volumineuse. Réduisez l’image (max. ~300 Ko après compression).',
+          });
+          return;
+        }
+        next.avatarUrl = avatarUrl;
+      }
+    }
+
+    next.updatedAt = new Date().toISOString();
+    store.users[idx] = next;
+    appendAudit(next, 'MAJ_PROFIL_COMPTE', 'USER', next.id, 'Mise à jour du profil compte (paramètres utilisateur).');
+    saveStore(store);
+    res.json({ adapter: 'ISOLATED_DEMO_ADAPTER', user: next });
+  });
+
+  // Own-account password change — demo adapter passwords only
+  app.post('/api/demo/account/password', requireDemoAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.demoUser!;
+    const currentPassword = String(req.body?.currentPassword ?? '');
+    const newPassword = String(req.body?.newPassword ?? '');
+    const email = user.email.toLowerCase();
+    const expected = store.demoPasswords?.[email] ?? DEFAULT_DEMO_PASSWORDS[email] ?? 'Demo2026!';
+
+    if (!currentPassword || currentPassword !== expected) {
+      res.status(401).json({ error: 'Mot de passe actuel incorrect.' });
+      return;
+    }
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      res.status(400).json({ error: 'Le nouveau mot de passe doit contenir entre 8 et 128 caractères.' });
+      return;
+    }
+    if (newPassword === currentPassword) {
+      res.status(400).json({ error: 'Le nouveau mot de passe doit être différent de l’actuel.' });
+      return;
+    }
+
+    if (!store.demoPasswords) store.demoPasswords = { ...DEFAULT_DEMO_PASSWORDS };
+    store.demoPasswords[email] = newPassword;
+    appendAudit(user, 'CHANGEMENT_MOT_DE_PASSE', 'USER', user.id, 'Changement du mot de passe du compte (adaptateur démo).');
+    saveStore(store);
+    res.json({ adapter: 'ISOLATED_DEMO_ADAPTER', ok: true });
   });
 
   // Strict RBAC Bootstrap: Coordinator sees national scope; Agent sees ONLY assigned projects & own reports
@@ -1489,8 +1570,29 @@ export function createApiApp(): Express {
   return app;
 }
 
+/** Prefer Neon Postgres API when DATABASE_URL is configured. */
+export function createApiApp(): Express {
+  if (isProduction()) {
+    assertProductionRuntimeGuards();
+  }
+  if (process.env.DATABASE_URL) {
+    return createPostgresApiApp();
+  }
+  // Fail closed: never serve the in-memory demo adapter in production.
+  if (isProduction()) {
+    throw new Error('PRODUCTION_GUARD: DATABASE_URL required — memory demo adapter forbidden.');
+  }
+  return createMemoryDemoApiApp();
+}
+
 async function startServer() {
+  const { config } = await import('dotenv');
+  // Local file wins over a polluted parent shell (e.g. leftover APP_ENV=production).
+  config({ path: '.env.local', override: true });
+  config();
+
   const app = createApiApp();
+  const mode = process.env.DATABASE_URL ? 'neon-postgres' : 'memory-demo';
 
   // ---------------------------------------------------------------------------
   // Vite Middleware (Dev) / Static Build Serving (Prod) — local server only
@@ -1511,7 +1613,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`BCECO / PDL-145T Assistant de Fiche Terrain actif sur http://0.0.0.0:${PORT}`);
+    console.log(`BCECO / PDL-145T actif sur http://0.0.0.0:${PORT} [${mode}]`);
   });
 }
 

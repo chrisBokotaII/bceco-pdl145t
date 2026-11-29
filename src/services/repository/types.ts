@@ -36,6 +36,19 @@ export interface UpdateAgentInput {
   isActive?: boolean;
 }
 
+export interface UpdateOwnProfileInput {
+  fullName?: string;
+  phone?: string;
+  functionTitle?: string;
+  /** Pass `null` to remove the profile picture. */
+  avatarUrl?: string | null;
+}
+
+export interface ChangeOwnPasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface CreateAssignmentsInput {
   agentId: string;
   projectIds: string[];

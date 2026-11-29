@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -756,6 +757,60 @@ export class FirebaseRepository implements DataRepository {
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, `sync_logs/${id}`);
     }
+  }
+}
+
+export async function updateFirebaseOwnProfile(
+  userId: string,
+  input: {
+    fullName?: string;
+    phone?: string;
+    functionTitle?: string;
+    avatarUrl?: string | null;
+  }
+): Promise<UserProfile> {
+  const ref = doc(db, 'users', userId);
+  try {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+      throw new Error('Profil Firebase introuvable.');
+    }
+    const current = snap.data() as UserProfile;
+    const next: UserProfile = {
+      ...current,
+      updatedAt: new Date().toISOString(),
+    };
+    const patch: Record<string, unknown> = { updatedAt: next.updatedAt };
+    if (input.fullName !== undefined) {
+      const fullName = input.fullName.trim();
+      if (fullName.length < 2 || fullName.length > 120) {
+        throw new Error('Le nom complet doit contenir entre 2 et 120 caractères.');
+      }
+      next.fullName = fullName;
+      patch.fullName = fullName;
+    }
+    if (input.phone !== undefined) {
+      next.phone = input.phone.trim().slice(0, 40);
+      patch.phone = next.phone;
+    }
+    if (input.functionTitle !== undefined) {
+      next.functionTitle = input.functionTitle.trim().slice(0, 120);
+      patch.functionTitle = next.functionTitle;
+    }
+    if (input.avatarUrl !== undefined) {
+      if (input.avatarUrl === null || input.avatarUrl === '') {
+        delete next.avatarUrl;
+        patch.avatarUrl = deleteField();
+      } else {
+        next.avatarUrl = input.avatarUrl;
+        patch.avatarUrl = input.avatarUrl;
+      }
+    }
+    await updateDoc(ref, patch);
+    return next;
+  } catch (error) {
+    if (error instanceof Error && !('code' in error)) throw error;
+    handleFirestoreError(error, OperationType.UPDATE, `users/${userId}`);
   }
 }
 
