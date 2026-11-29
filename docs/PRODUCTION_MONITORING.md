@@ -14,16 +14,21 @@
 
 ## Required operator wiring (NOT VERIFIED until configured)
 
+**Provider in use:** Vercel Runtime Logs (Hobby retention ~1h) + Neon Console metrics. No log drain / pager configured yet.
+
 - [ ] Vercel Runtime Logs / Log Drain to agreed sink  
 - [ ] Alerts on 5xx rate, function duration, and health-check failures  
 - [ ] Neon connection / compute alerts (suspension, storage)  
 - [ ] Named recipients for alerts  
+- [ ] Non-destructive alert test executed (date/time + recipient)
 
 | Role | Contact | Escalation |
 | --- | --- | --- |
 | Primary on-call | _fill_ | Page within 15 min of critical alert |
 | Deploy lead | _fill_ | Rollback authority |
 | Security | _fill_ | Credential rotation |
+
+Observable today without extra config: `/api/health`, `X-Request-Id`, Vercel function logs (short retention), Neon compute active time. **Alert destinations remain empty → gate pending.**
 
 ## Incident playbooks (pointers)
 

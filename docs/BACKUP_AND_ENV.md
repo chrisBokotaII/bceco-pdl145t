@@ -116,8 +116,12 @@ Prefer a staging dry-run first. Do not cascade-delete photos attached to submitt
 
 | Objective | Proposed target | Status |
 | --- | --- | --- |
-| **RPO** (max data loss) | Neon history retention currently **6 hours** (`history_retention_seconds=21600`) on free/build plan — propose ≤ 1 hour after paid PITR upgrade | **REQUIRES OPERATOR APPROVAL** |
+| **RPO** (max data loss) | Neon history retention currently **6 hours** (`history_retention_seconds=21600`) on Build plan — propose ≤ 1 hour after paid PITR upgrade | **REQUIRES OPERATOR APPROVAL** |
 | **RTO** (time to restore service) | ≤ 4 hours for DB fork + env swap + smoke; Blob object restore may extend if no off-platform Blob backup | **REQUIRES OPERATOR APPROVAL** |
 | Blob object RPO | Last successful off-platform Blob backup (weekly recommended) | **REQUIRES OPERATOR APPROVAL** |
 
-A database backup alone does **not** restore photo bytes.
+### Neon “empty snapshots” clarification (2026-11-29)
+
+`list_snapshots` returning `[]` does **not** mean backups are disabled. On the current **Build** plan, recovery is via **history retention** (PITR / branch restore within `history_retention_seconds`), not necessarily named snapshot objects. Executable recovery: create an isolated restore branch from history in Neon Console, validate, then promote. Manual snapshot creation remains recommended before risky migrations.
+
+A database backup alone does **not** restore photo bytes. Production Blob store id: `store_FonifzLym08Vv4BE` (private).

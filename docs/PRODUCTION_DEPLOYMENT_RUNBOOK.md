@@ -4,14 +4,17 @@ Controlled cutover only. No destructive automated tests against live production.
 
 ---
 
+## Session invalidation note (2026-11-29)
+
+Production `SESSION_SECRET` was rotated and isolated from Preview/Development. **All existing Bearer sessions are invalid.** Users must re-authenticate after deploy `dpl_gw4zDaMDP3cY99QtbBJnWmrYmXLt` (`a174df1`).
+
 ## 1. Pre-deployment checklist
 
-- [ ] Release branch green: `npm run lint`, `npm test`, `npm run build`, `npm run build:api`
-- [ ] `docs/PRODUCTION_READINESS_AUDIT.md` reviewed; no open CRITICAL code FAILs
-- [ ] Neon **production** branch identified (`br-tiny-brook-bbno1lan`) — distinct from `staging`
-- [ ] Neon snapshot / restore branch available (history retention noted; operator confirms RPO)
-- [ ] Production private Blob store provisioned; token set on Vercel **Production** only
-- [ ] Env isolation verified (names/targets — never paste values):
+- [x] Release branch green: `npm run lint`, `npm test`, `npm run build:api` (pre-push 2026-11-29)
+- [x] Neon **production** branch identified (`br-tiny-brook-bbno1lan`) — distinct from `staging`
+- [ ] Neon snapshot / restore branch available (history retention 6h on Build plan; operator confirms RPO)
+- [x] Production private Blob store provisioned; token set on Vercel **Production** only (`store_FonifzLym08Vv4BE`)
+- [x] Env isolation verified (names/targets — never paste values):
 
 | Name | Production | Staging / Preview |
 | --- | --- | --- |

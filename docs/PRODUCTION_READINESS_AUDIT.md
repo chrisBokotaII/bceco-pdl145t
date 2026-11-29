@@ -1,8 +1,9 @@
 # Production readiness audit — BCECO / PDL-145T
 
 **Audit date:** 2026-11-29  
-**Re-verified:** 2026-11-29 ~21:10 UTC (final go-live verification)  
-**Scope:** Repository code, automated tests, Vercel env *names/targets* (no secret values), Neon branch inventory, live Production HTTP probes, prior staging evidence.  
+**Re-verified:** 2026-11-29 ~21:46 UTC (blocker-closure pass)  
+**Deploy under test:** `dpl_gw4zDaMDP3cY99QtbBJnWmrYmXLt` / `a174df1`  
+**Scope:** Repository code, automated tests, Vercel env *names/targets* (no secret values), Neon branch inventory, live Production HTTP probes.  
 **Rule:** Staging PASS ≠ production PASS. Do not mark operator actions complete without live proof.
 
 Statuses: `PASS` | `FAIL` | `NOT VERIFIED` | `NOT APPLICABLE`
@@ -15,15 +16,15 @@ Statuses: `PASS` | `FAIL` | `NOT VERIFIED` | `NOT APPLICABLE`
 | --- | --- | --- |
 | Separate Neon production vs staging branches | **PASS** | Neon project `wild-sky-27260807`: branches `production` (`br-tiny-brook-bbno1lan`, default/primary) and `staging` (`br-falling-poetry-bby050hq`). Restore drill branch `staging-restore-drill-2026-11-29` isolated. |
 | Production Vercel `DATABASE_URL` ≠ staging | **PASS** (target scope) | Vercel project `prj_f8NZUYk2mAlLZMH6qqBWC1Ye6KKw`: `DATABASE_URL` exists for **production** target and separately for **preview+development**. Values not decrypted; operator must confirm hosts differ. |
-| Production Blob store separate from staging | **FAIL** | Staging `BLOB_READ_WRITE_TOKEN` bound to store `store_vMlkq2Fy2jOcd6yo` on **preview+development only**. **No** Production `BLOB_READ_WRITE_TOKEN`. Code now fails closed without it (`assertProductionRuntimeGuards`). |
-| No `STAGING_SEED_SECRET` on production | **PASS** (target scope) | Variable present on preview+development only. Runtime guard rejects boot if set under `APP_ENV=production`. |
-| `APP_ENV=production` on Production | **PASS** | Plain env `APP_ENV=production` on production target; `staging` on preview/dev. |
-| No demo seed path in production | **PASS** (code) | `allowsDemoSeed()` false; `/api/staging/seed` requires `isStagingLike()`; `/api/demo/*` returns 404 when `isProduction()`. |
-| Reject `@pd145t.test` / `isDemoData` in production | **PASS** (code + units) | `auth.ts` login + bearer; agent create; photo token path. Units in `securityGates` / `productionGuards`. |
-| Distinct production `SESSION_SECRET` | **FAIL** | Same Vercel env id `kdtz3CrTbioRUUD2` targets **production+preview+development** — not production-specific. |
-| Remove `DEMO_SESSION_SECRET` from production | **FAIL** (config) | Still present on production+preview+development (re-checked 2026-11-29T21:08Z). |
-| Secrets absent from client bundle | **PASS** | Prior `dist/` scan; rebuild 2026-11-29T21:09Z green. Only `VITE_API_MODE` is client-facing. |
-| Production endpoints intended | **FAIL** (live) | `GET /api/health` and `/api/auth/me` → Express **404** on `bceco-pdl145t.vercel.app` (2026-11-29T21:10Z). Deploy `dpl_va2jnCTJaQ5ojaksyPUVxqfo839M` outdated vs local Neon API. |
+| Production Blob store separate from staging | **PASS** | Production `store_FonifzLym08Vv4BE` (`bceco-pdl145t-prod-private`, private); staging `store_vMlkq2Fy2jOcd6yo` on preview+dev only. |
+| No `STAGING_SEED_SECRET` on production | **PASS** | Preview+development only. |
+| `APP_ENV=production` on Production | **PASS** | Env + live health. |
+| No demo seed path in production | **PASS** | Live `/api/demo/auth/me` → **404** `Not found.` |
+| Reject `@pd145t.test` / `isDemoData` in production | **PASS** (code + units) | Units; DB has zero demo users. |
+| Distinct production `SESSION_SECRET` | **PASS** | Separate Production env id `Z597tZhd4imXq9QS` (rotated 2026-11-29). |
+| Remove `DEMO_SESSION_SECRET` from production | **PASS** | Production target removed 2026-11-29T21:40Z. |
+| Secrets absent from client bundle | **PASS** | Client uses `VITE_API_MODE` only. |
+| Production endpoints intended | **PASS** (live) | `/api/health` **200** production/neon; `/api/auth/me` unauth **401** (2026-11-29T21:46Z). |
 
 ### Production provisioning checklist (names only)
 
@@ -51,7 +52,7 @@ Statuses: `PASS` | `FAIL` | `NOT VERIFIED` | `NOT APPLICABLE`
 | Magic-byte validation + size limit | **PASS** | `securityGates` / `blobStore` (~4.5 MB, jpeg/png/webp). |
 | JPEG EXIF strip | **PASS** | Unit test; PNG/WebP unchanged (documented residual). |
 | No `dataUrl` persisted in report JSON | **PASS** (code fix 2026-11-29) | `stripEmbeddedPhotoDataUrls` on submit; unit coverage. |
-| Production live Blob matrix | **FAIL** / blocked | Re-check 2026-11-29: no prod store; matrix **NOT RUN**. See `PRODUCTION_BLOB_SECURITY_TEST.md`. |
+| Production live Blob matrix | **NOT VERIFIED** | Store ready; matrix **NOT RUN** (credentials). See `PRODUCTION_BLOB_SECURITY_TEST.md`. |
 | Orphan cleanup procedure | **PASS** (docs + script) | `npm run db:cleanup-orphans`; `BACKUP_AND_ENV.md`. |
 
 ---
