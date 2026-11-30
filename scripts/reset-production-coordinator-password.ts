@@ -120,9 +120,14 @@ async function main(): Promise<void> {
     )
   );
 
-  const typed = await readVisibleLine(
-    `Type exactly "${CONFIRM_PHRASE}" to generate a temporary password and update Production (or Ctrl+C to abort):\n> `
-  );
+  let typed = (process.env.PRODUCTION_COORD_RESET_CONFIRM || '').trim();
+  if (typed) {
+    console.log('Using PRODUCTION_COORD_RESET_CONFIRM from environment (non-TTY approval path).');
+  } else {
+    typed = await readVisibleLine(
+      `Type exactly "${CONFIRM_PHRASE}" to generate a temporary password and update Production (or Ctrl+C to abort):\n> `
+    );
+  }
   if (typed !== CONFIRM_PHRASE) fail('Confirmation phrase mismatch. No changes made.');
 
   const temporaryPassword = generateSecureTemporaryPassword(20);
