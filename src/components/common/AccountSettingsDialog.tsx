@@ -62,7 +62,7 @@ export const AccountSettingsDialog: React.FC<Props> = ({ open, onClose }) => {
 
   const roleLabel =
     currentUser.role === 'COORDINATEUR' ? 'Coordonnateur' : 'Agent de terrain';
-  const canChangePassword = authMode === 'DEMO_ADAPTER';
+  const canChangePassword = authMode === 'DEMO_ADAPTER' || authMode === 'NEON_POSTGRES';
 
   const handlePickAvatar = async (file: File | null) => {
     if (!file) return;

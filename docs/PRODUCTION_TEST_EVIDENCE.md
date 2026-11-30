@@ -1,6 +1,6 @@
 # Production qualification — test evidence
 
-**Last update:** 2026-11-29 ~21:46 UTC  
+**Last update:** 2026-11-29T22:08Z (operator gate-closure pass)  
 **Rule:** No secret values. Staging ≠ production proof.
 
 ---
@@ -33,6 +33,7 @@
 | 2026-11-29T21:46Z | `GET /api/auth/me` (no session) | **401** (not Express 404) |
 | 2026-11-29T21:46Z | `GET /api/demo/auth/me` | **404** `{"error":"Not found."}` |
 | 2026-11-29T21:46Z | `POST /api/auth/login` bad credentials | **401** |
+| 2026-11-29T22:08Z | Re-probe `GET /api/health` | **200** `{"ok":true,"env":"production","store":"neon"}` |
 
 Automated gates before push: `npm run lint` PASS; `npm test` 29/29 PASS; `npm run build:api` PASS.
 
@@ -50,7 +51,7 @@ Automated gates before push: `npm run lint` PASS; `npm test` 29/29 PASS; `npm ru
 
 | Status | Notes |
 | --- | --- |
-| **NOT RUN** | Coordinator `USR-PROD-COORD-001` present in DB; login not executed (no password in agent context). |
+| **NOT RUN** | Coordinator `USR-PROD-COORD-001` present in DB; OOB credentials not available; login/logout/session/dashboard/authz not executed. Password not requested, displayed, stored, or logged. |
 
 ---
 
@@ -58,11 +59,28 @@ Automated gates before push: `npm run lint` PASS; `npm test` 29/29 PASS; `npm ru
 
 | Item | Result |
 | --- | --- |
-| Neon snapshots list | `[]` — **expected** on Build plan without manual snapshots |
+| Neon snapshots list | `[]` — **expected** on Build plan without manual snapshots (re-checked 2026-11-29T22:08Z) |
 | Neon history retention | `history_retention_seconds=21600` (6h PITR window) — **provider evidence**, not empty “no backup” |
-| Monitoring contacts / alert test | **NOT VERIFIED** |
-| RPO/RTO approval | **NOT VERIFIED** |
-| Staging Blob rotation | **NOT VERIFIED** |
+| Neon branches | `production` `br-tiny-brook-bbno1lan` ≠ `staging` `br-falling-poetry-bby050hq` (re-checked) |
+| Monitoring contacts / alert test | **NOT VERIFIED** — `vercel drains ls` empty; `vercel webhooks ls` = 0; contacts blank |
+| RPO/RTO approval | **NOT VERIFIED** — draft `PRODUCTION_RPO_RTO_APPROVAL.md` prepared; unsigned. Proposed DB RPO 1h **not** met by 6h history |
+| Staging Blob rotation | **PARTIAL** — see Phase 5b |
+
+### Phase 5b — Staging Blob token rotation (2026-11-29T22:00–22:08Z)
+
+| Step | Result | Evidence (no secrets) |
+| --- | --- | --- |
+| Capture prior staging token fingerprint | **PASS** | SHA-256 prefix `3fa8181e3f84` (len=62); value not logged |
+| `storage update … --add-rw-token` alone | **NO-OP for rotate** | Token hash unchanged; old upload still succeeded |
+| Force env rebind via OIDC → token | **PASS (env)** | Removed then re-added `BLOB_READ_WRITE_TOKEN`; also `BLOB_STORE_ID`, `BLOB_WEBHOOK_PUBLIC_KEY` on preview+development |
+| Staging store environments | **PASS** | `store_vMlkq2Fy2jOcd6yo` → **preview, development** only |
+| Production store untouched | **PASS** | `store_FonifzLym08Vv4BE` → **production** only; static RW token |
+| New token upload probe | **PASS** | Private `put` with current preview token succeeded; probe object cleaned up |
+| Old token denied after rotate | **FAIL** | `same=true` hash `3fa8181e3f84`; old token upload **UNEXPECTED_SUCCESS** |
+| Cryptographic revoke | **BLOCKED** | Vercel docs: revoke/restore RW token is **dashboard** action; CLI rebind does not mint a new store token |
+| Staging app redeploy + signed photo E2E | **NOT COMPLETE** | No true new credential to validate; deferred until dashboard revoke/restore |
+
+**Owner action for B11 close:** Blob store Settings → Revoke Token / Restore Read-Write Token on `bceco-pdl145t-staging-blob`; update preview+development env; redeploy preview; prove prior hash fails upload.
 
 ---
 

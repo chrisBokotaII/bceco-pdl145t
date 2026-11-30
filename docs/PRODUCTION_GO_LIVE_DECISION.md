@@ -1,6 +1,8 @@
 # Production go-live decision — BCECO / PDL-145T
 
-**Decision date:** 2026-11-29 (blocker-closure pass, ~21:46 UTC)  
+**Decision date:** 2026-11-29T22:08Z (operator gate-closure pass)  
+**Deploy:** `dpl_J7N3rGdCxDnBX4Fw8zC78n2NpxNq` (docs) / API recovery `dpl_gw4zDaMDP3cY99QtbBJnWmrYmXLt` (`a174df1`)  
+**Live health (re-probe):** **200** `{"ok":true,"env":"production","store":"neon"}`  
 **Verdict:** **READY FOR PRODUCTION — OPERATOR ACTIONS PENDING**
 
 ---
@@ -9,25 +11,26 @@
 
 Mandatory live gates still open:
 
-1. **Production Blob security matrix** — store provisioned, but matrix **NOT RUN** (requires coordinator credentials).
-2. **Coordinator login + functional smoke** — credentials not available to this agent; not verified.
-3. **Monitoring alerts** — contacts still empty; no alert test.
-4. **RPO/RTO** — not explicitly approved by a decision-maker.
-5. **Staging Blob token rotation** — not executed this pass.
+1. **Coordinator credential verification** — no out-of-band password available to this agent; login/logout/session/dashboard/authz **NOT RUN**.
+2. **Production Blob security matrix** — store ready; matrix **NOT RUN** (credentials).
+3. **Coordinator functional smoke** — **NOT RUN** (credentials).
+4. **Monitoring alerts** — no drains, no webhooks, contacts empty; **no alert receipt**.
+5. **RPO/RTO** — formal approval record prepared; **unsigned**. Proposed DB RPO 1h **not met** by current 6h Neon history.
+6. **Staging Blob token cryptographic revoke** — env rebind + store scope updated; **same static token hash still valid** (CLI cannot mint/revoke store RW token; dashboard Revoke/Restore required).
 
 ## Why not “NOT READY FOR PRODUCTION”
 
-Critical prior blockers were closed with live evidence:
+Critical prior blockers remain closed with live evidence:
 
 | Prior blocker | Status now |
 | --- | --- |
 | No production Blob store / token | **CLOSED** — `bceco-pdl145t-prod-private` (`store_FonifzLym08Vv4BE`, `access=private`), Production-only `BLOB_READ_WRITE_TOKEN` |
 | Shared `SESSION_SECRET` | **CLOSED** — separate Production / Preview / Development secrets |
 | `DEMO_SESSION_SECRET` on Production | **CLOSED** — Production target removed |
-| Live `/api/health` Express 404 | **CLOSED** — deploy `dpl_gw4zDaMDP3cY99QtbBJnWmrYmXLt` (`a174df1`) → **200** `{"ok":true,"env":"production","store":"neon"}` |
-| `/api/auth/me` Express 404 | **CLOSED** — unauthenticated **401** (not 404) |
-
-Root cause of API 404: Production was running the **outdated memory-demo** Express surface from `22bf9a9` (only `/api/demo/*`). Hardened Neon API was local-only until commit `a174df1` was pushed and deployed.
+| Live `/api/health` Express 404 | **CLOSED** — **200** production/neon (re-verified 2026-11-29T22:08Z) |
+| `/api/auth/me` Express 404 | **CLOSED** — unauthenticated **401** |
+| `/api/demo/*` | **CLOSED** — **404** |
+| Staging Blob store on Production env | **CLOSED** — staging store `store_vMlkq2Fy2jOcd6yo` → preview+development only; prod store Production-only |
 
 ---
 
@@ -36,16 +39,16 @@ Root cause of API 404: Production was running the **outdated memory-demo** Expre
 | ID | Owner | Action | Proof |
 | --- | --- | --- | --- |
 | B4 | Operator | Run full `PRODUCTION_BLOB_SECURITY_TEST.md` with coordinator/agent accounts | Matrix rows PASS |
-| B6 | Operator | Coordinator login, logout, dashboard, exports, audit smoke | Checklist in evidence |
-| B9 | Operator | Configure monitoring contacts + non-destructive alert test | Alert receipt |
-| B10 | Decision-maker | Approve RPO/RTO in `BACKUP_AND_ENV.md` | Named approval |
-| B11 | Operator | Rotate staging Blob token; verify staging; revoke old | New env id + staging smoke |
+| B6 | Operator | Coordinator login, logout, `/api/auth/me`, session invalidation, dashboard, authz, exports, audit | Checklist in evidence |
+| B9 | Operator | Configure monitoring sink + named contacts + non-destructive alert test | Alert receipt timestamp |
+| B10 | Decision-maker | Sign `PRODUCTION_RPO_RTO_APPROVAL.md` (adjust targets to match capability) | Named approval |
+| B11 | Operator | Vercel Blob dashboard: Revoke + Restore RW token on staging store; update preview/dev; redeploy; prove old hash fails | New token hash ≠ old; old upload DENIED |
 
 ### Operator credential note (blocks B4/B6)
 
-Production coordinator `USR-PROD-COORD-001` (`coo…@bceco.cd`) exists. This agent **does not** hold `PROD_ADMIN_PASSWORD` / login secrets and will not invent them. Provide a one-time test password out-of-band (or reset via operator-controlled `seed`/DB) to complete Blob matrix and smoke.
+Production coordinator `USR-PROD-COORD-001` (`coo…@bceco.cd`) exists. This agent **does not** hold login secrets and will not invent, request, display, store, or log them. Provision credentials out-of-band via the secure login procedure, then re-run gates.
 
-**Session invalidation:** Production `SESSION_SECRET` was rotated 2026-11-29. All prior Bearer sessions are invalid; every user must re-authenticate after the deploy.
+**Session invalidation:** Production `SESSION_SECRET` was rotated 2026-11-29. All prior Bearer sessions are invalid; every user must re-authenticate.
 
 ---
 
@@ -56,5 +59,7 @@ Production coordinator `USR-PROD-COORD-001` (`coo…@bceco.cd`) exists. This age
 | `PRODUCTION_READINESS_AUDIT.md` | Gates |
 | `PRODUCTION_TEST_EVIDENCE.md` | Commands + live probes |
 | `PRODUCTION_BLOB_SECURITY_TEST.md` | Blob matrix (pending run) |
+| `PRODUCTION_MONITORING.md` | Alert wiring (pending) |
+| `PRODUCTION_RPO_RTO_APPROVAL.md` | Formal RPO/RTO signature |
 | `PRODUCTION_DEPLOYMENT_RUNBOOK.md` | Cutover / session note |
 | `RELEASE_CHECKLIST.md` | Summary |

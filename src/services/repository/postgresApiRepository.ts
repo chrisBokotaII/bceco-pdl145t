@@ -282,7 +282,7 @@ export async function updatePostgresAccountProfile(
 export async function changePostgresAccountPassword(
   token: string,
   input: ChangeOwnPasswordInput
-): Promise<void> {
+): Promise<{ token: string; user: UserProfile }> {
   const res = await fetch('/api/v1/account/password', {
     method: 'POST',
     headers: {
@@ -295,6 +295,10 @@ export async function changePostgresAccountPassword(
   if (!res.ok) {
     throw new Error(data.error || 'Échec du changement de mot de passe.');
   }
+  if (!data.token || !data.user) {
+    throw new Error('Réponse de changement de mot de passe incomplète.');
+  }
+  return { token: data.token as string, user: data.user as UserProfile };
 }
 
 export type PostgresSessionVerificationResult =

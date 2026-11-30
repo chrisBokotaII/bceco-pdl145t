@@ -12,6 +12,7 @@
     "db:migrate": "tsx scripts/migrate.mjs",
     "db:seed:staging": "tsx scripts/seed-staging.ts",
     "db:seed:prod-admin": "tsx scripts/seed-production-admin.ts",
+    "db:reset:prod-coord-password": "tsx scripts/reset-production-coordinator-password.ts",
     "db:cleanup-orphans": "tsx scripts/cleanup-orphan-photos.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js api/index.js api/index.cjs",
@@ -19,7 +20,7 @@
     "test:security": "tsx --test src/server/__tests__/securityGates.test.ts",
     "test:offline": "tsx --test src/services/offline/__tests__/reassignmentConflict.test.ts",
     "test:export": "tsx --test src/services/export/__tests__/exportArtifacts.test.ts",
-    "test": "tsx --test src/server/__tests__/securityGates.test.ts src/services/offline/__tests__/reassignmentConflict.test.ts src/services/export/__tests__/exportArtifacts.test.ts src/server/__tests__/photoAccess.test.ts src/server/__tests__/forgedIdAuthorization.test.ts src/server/__tests__/productionGuards.test.ts",
+    "test": "tsx --test src/server/__tests__/securityGates.test.ts src/services/offline/__tests__/reassignmentConflict.test.ts src/services/export/__tests__/exportArtifacts.test.ts src/server/__tests__/photoAccess.test.ts src/server/__tests__/forgedIdAuthorization.test.ts src/server/__tests__/productionGuards.test.ts src/domain/__tests__/passwordPolicy.test.ts src/server/__tests__/mustChangePasswordGate.test.ts",
     "test:idor": "tsx --test src/server/__tests__/forgedIdAuthorization.test.ts",
     "test:staging-e2e": "tsx scripts/staging-e2e.mts"
   },

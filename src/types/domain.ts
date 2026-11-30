@@ -65,6 +65,11 @@ export interface UserProfile {
   provinceScope: string;
   /** Optional profile picture (data URL or served URL). */
   avatarUrl?: string;
+  /**
+   * When true, the user must replace a temporary password before accessing
+   * the dashboard or other protected application surfaces.
+   */
+  mustChangePassword?: boolean;
   isActive: boolean;
   isDemoData: boolean;
   createdAt: string;

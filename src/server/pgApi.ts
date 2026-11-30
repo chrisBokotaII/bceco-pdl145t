@@ -53,6 +53,7 @@ import type {
 } from '../types/domain.ts';
 import {
   authenticateEmailPassword,
+  createSession,
   hashPassword,
   resolveUserFromBearer,
   revokeAllSessionsForUser,
@@ -64,6 +65,11 @@ import {
   storeImageDataUrl,
 } from './blobStore.ts';
 import { assertProductionRuntimeGuards, isProduction, isStagingLike } from './env.ts';
+import {
+  isAllowedWhileMustChangePassword,
+  MUST_CHANGE_PASSWORD_CODE,
+  validatePasswordComplexity,
+} from '../domain/passwordPolicy.ts';
 import { signedPhotoContentPath, verifyPhotoAccessToken } from './photoAccess.ts';
 import { checkRateLimit, clientKeyFromRequest } from './rateLimit.ts';
 import { stripEmbeddedPhotoDataUrls } from './reportSanitize.ts';
@@ -122,6 +128,16 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
       return;
     }
     req.user = user;
+    if (
+      user.mustChangePassword &&
+      !isAllowedWhileMustChangePassword(req.method, req.path)
+    ) {
+      res.status(403).json({
+        error: 'Changement de mot de passe obligatoire avant de continuer.',
+        code: MUST_CHANGE_PASSWORD_CODE,
+      });
+      return;
+    }
     next();
   } catch (err) {
     console.error(err);
@@ -406,17 +422,44 @@ export function createPostgresApiApp(): Express {
       res.status(401).json({ error: 'Mot de passe actuel incorrect.' });
       return;
     }
-    if (newPassword.length < 8 || newPassword.length > 128) {
-      res.status(400).json({ error: 'Le nouveau mot de passe doit contenir entre 8 et 128 caractères.' });
+    const complexityError = validatePasswordComplexity(newPassword);
+    if (complexityError) {
+      res.status(400).json({ error: complexityError });
       return;
     }
+    if (currentPassword === newPassword) {
+      res.status(400).json({ error: 'Le nouveau mot de passe doit être différent de l’actuel.' });
+      return;
+    }
+    const passwordHash = await hashPassword(newPassword);
+    const now = new Date();
     await db
       .update(users)
-      .set({ passwordHash: await hashPassword(newPassword), updatedAt: new Date() })
+      .set({
+        passwordHash,
+        mustChangePassword: false,
+        updatedAt: now,
+      })
       .where(eq(users.id, user.id));
     await revokeAllSessionsForUser(user.id);
-    await appendAudit(user, 'CHANGEMENT_MOT_DE_PASSE', 'USER', user.id, 'Mot de passe modifié; sessions révoquées.');
-    res.json({ ok: true, reauthRequired: true });
+    const { token } = await createSession(user.id);
+    const refreshed = await db.select().from(users).where(eq(users.id, user.id)).limit(1);
+    const updatedUser = publicUserProfile(toUserProfile(refreshed[0]!));
+    await appendAudit(
+      updatedUser,
+      'CHANGEMENT_MOT_DE_PASSE',
+      'USER',
+      updatedUser.id,
+      row.mustChangePassword
+        ? 'Mot de passe temporaire remplacé; flag first-login levé; sessions régénérées.'
+        : 'Mot de passe modifié; sessions régénérées.'
+    );
+    res.json({
+      ok: true,
+      token,
+      user: updatedUser,
+      reauthRequired: false,
+    });
   };
 
   app.post('/api/v1/account/password', requireAuth, (req, res) => {
@@ -552,6 +595,7 @@ export function createPostgresApiApp(): Express {
       functionTitle,
       provinceScope,
       passwordHash: await hashPassword(password),
+      mustChangePassword: false,
       isActive: true,
       isDemoData: false,
       createdAt: now,

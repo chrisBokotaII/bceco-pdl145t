@@ -1,5 +1,7 @@
 # Production monitoring & incident response — BCECO / PDL-145T
 
+**Gate status (2026-11-29T22:08Z):** **NOT VERIFIED** — rules/docs alone do not pass this gate.
+
 ## What the application emits
 
 | Signal | Mechanism |
@@ -12,15 +14,30 @@
 
 **Never log:** passwords, Bearer tokens, signed photo query strings, `SESSION_SECRET`, Blob tokens, full report JSON with PII beyond audit summaries.
 
-## Required operator wiring (NOT VERIFIED until configured)
+## Live configuration evidence (2026-11-29T22:08Z)
 
-**Provider in use:** Vercel Runtime Logs (Hobby retention ~1h) + Neon Console metrics. No log drain / pager configured yet.
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Monitoring provider | **PARTIAL** | Vercel Runtime Logs (Hobby ~1h retention) + Neon Console metrics available by default |
+| Log drains | **FAIL / empty** | `vercel drains ls` → **No drains** in team |
+| Webhooks | **FAIL / empty** | `vercel webhooks ls` → **0 webhook(s)** |
+| Alert conditions configured | **NOT VERIFIED** | No drain/webhook destination to attach 5xx / health / duration rules |
+| Named operational contacts | **NOT VERIFIED** | Table below still empty |
+| Test alert timestamp | **NOT RUN** | No destination |
+| Confirmation of receipt | **NOT RUN** | — |
+| Escalation procedure | **DOCUMENTED only** | Playbooks below; not exercised |
 
-- [ ] Vercel Runtime Logs / Log Drain to agreed sink  
+**Do not mark monitoring PASS merely because alert-rule text exists.**
+
+## Required operator wiring
+
+**Provider (proposed):** Vercel Runtime Logs + Log Drain (or agreed external sink) + Neon compute alerts.
+
+- [ ] Vercel Log Drain / webhook to agreed sink  
 - [ ] Alerts on 5xx rate, function duration, and health-check failures  
 - [ ] Neon connection / compute alerts (suspension, storage)  
 - [ ] Named recipients for alerts  
-- [ ] Non-destructive alert test executed (date/time + recipient)
+- [ ] Non-destructive alert test executed (date/time + recipient confirmation)
 
 | Role | Contact | Escalation |
 | --- | --- | --- |

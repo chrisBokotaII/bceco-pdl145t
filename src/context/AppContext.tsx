@@ -60,10 +60,7 @@ import type {
 
 const DEMO_SESSION_STORAGE_KEY = 'bceco_pdl145t_session_v2';
 const SIM_OFFLINE_KEY = 'bceco_pdl145t_simulated_offline';
-const USE_NEON_API =
-  (typeof import.meta !== 'undefined' &&
-    (import.meta as ImportMeta & { env?: Record<string, string> }).env?.VITE_API_MODE === 'postgres') ||
-  false;
+const USE_NEON_API = import.meta.env.VITE_API_MODE === 'postgres';
 
 export interface ToastNotice {
   id: string;
@@ -452,7 +449,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [currentUser, repository, isOnline, loadLocalOfflineData, pushToast]);
 
   useEffect(() => {
-    if (currentUser && repository) {
+    if (currentUser && repository && !currentUser.mustChangePassword) {
       refreshData();
     }
   }, [currentUser, repository, refreshData]);
@@ -586,13 +583,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         );
       }
       if (authMode === 'NEON_POSTGRES') {
-        await changePostgresAccountPassword(demoToken, input);
-      } else {
-        await changeDemoAccountPassword(demoToken, input);
+        const { token, user } = await changePostgresAccountPassword(demoToken, input);
+        setDemoToken(token);
+        setCurrentUser(user);
+        await persistCurrentUser(user);
+        localStorage.setItem(DEMO_SESSION_STORAGE_KEY, JSON.stringify({ token, user }));
+        pushToast(
+          'success',
+          'Mot de passe modifié',
+          user.mustChangePassword
+            ? 'Veuillez finaliser le changement de mot de passe.'
+            : 'Votre session a été renouvelée avec le nouveau mot de passe.'
+        );
+        return;
+      }
+      const demoResult = await changeDemoAccountPassword(demoToken, input);
+      if (demoResult.token && demoResult.user) {
+        setDemoToken(demoResult.token);
+        setCurrentUser(demoResult.user);
+        await persistCurrentUser(demoResult.user);
+        localStorage.setItem(
+          DEMO_SESSION_STORAGE_KEY,
+          JSON.stringify({ token: demoResult.token, user: demoResult.user })
+        );
       }
       pushToast('success', 'Mot de passe modifié', 'Utilisez le nouveau mot de passe à la prochaine connexion.');
     },
-    [authMode, demoToken, pushToast]
+    [authMode, demoToken, persistCurrentUser, pushToast]
   );
 
   // Active Draft Recovery Pointer
@@ -1193,9 +1210,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const seedFirestoreWithDemo = useCallback(async () => {
+    // Production Neon builds (VITE_API_MODE=postgres) must not pull demoSeed into the client graph.
+    if (USE_NEON_API) {
+      pushToast('error', 'Seed démo interdit', 'Le peuplement de démonstration est désactivé en mode opérationnel.');
+      return;
+    }
     if (!currentUser || authMode !== 'FIREBASE_AUTH') return;
-    const fbRepo = new FirebaseRepository();
-    await fbRepo.seedDemoDataToFirestore(currentUser);
+    const { seedDemoDataToFirestore } = await import('../services/repository/seedDemoFirestore');
+    await seedDemoDataToFirestore(currentUser);
     await refreshData();
     pushToast('success', 'Jeu de démonstration initialisé dans Firestore', '24 ouvrages et 34 fiches fictives créés.');
   }, [currentUser, authMode, refreshData, pushToast]);

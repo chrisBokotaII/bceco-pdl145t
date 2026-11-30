@@ -5010,6 +5010,8 @@ var users = (0, import_pg_core.pgTable)(
     provinceScope: (0, import_pg_core.text)("province_scope").notNull().default(""),
     avatarUrl: (0, import_pg_core.text)("avatar_url"),
     passwordHash: (0, import_pg_core.text)("password_hash").notNull(),
+    /** When true, authenticated user may only call me/logout/password-change until cleared. */
+    mustChangePassword: (0, import_pg_core.boolean)("must_change_password").notNull().default(false),
     isActive: (0, import_pg_core.boolean)("is_active").notNull().default(true),
     isDemoData: (0, import_pg_core.boolean)("is_demo_data").notNull().default(false),
     createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -5295,6 +5297,7 @@ function toUserProfile(row) {
     functionTitle: row.functionTitle,
     provinceScope: row.provinceScope,
     avatarUrl: row.avatarUrl ?? void 0,
+    mustChangePassword: Boolean(row.mustChangePassword),
     isActive: row.isActive,
     isDemoData: row.isDemoData,
     createdAt: iso(row.createdAt),
@@ -5792,6 +5795,36 @@ async function readPrivateBlob(storageUrlOrPath) {
   throw lastErr;
 }
 
+// src/domain/passwordPolicy.ts
+var MIN_PASSWORD_LEN = 12;
+var MAX_PASSWORD_LEN = 128;
+var MUST_CHANGE_PASSWORD_CODE = "MUST_CHANGE_PASSWORD";
+var ALLOWED_WHILE_MUST_CHANGE = [
+  { method: "GET", path: "/api/auth/me" },
+  { method: "GET", path: "/api/demo/auth/me" },
+  { method: "POST", path: "/api/auth/logout" },
+  { method: "POST", path: "/api/demo/auth/logout" },
+  { method: "POST", path: "/api/v1/account/password" },
+  { method: "POST", path: "/api/demo/account/password" }
+];
+function isAllowedWhileMustChangePassword(method, path2) {
+  const m = method.toUpperCase();
+  const p = path2.split("?")[0] || path2;
+  return ALLOWED_WHILE_MUST_CHANGE.some((rule) => rule.method === m && rule.path === p);
+}
+function validatePasswordComplexity(password) {
+  if (password.length < MIN_PASSWORD_LEN || password.length > MAX_PASSWORD_LEN) {
+    return `Le mot de passe doit contenir entre ${MIN_PASSWORD_LEN} et ${MAX_PASSWORD_LEN} caract\xE8res.`;
+  }
+  if (!/[a-z]/.test(password)) return "Le mot de passe doit contenir une lettre minuscule.";
+  if (!/[A-Z]/.test(password)) return "Le mot de passe doit contenir une lettre majuscule.";
+  if (!/[0-9]/.test(password)) return "Le mot de passe doit contenir un chiffre.";
+  if (!/[^A-Za-z0-9]/.test(password)) {
+    return "Le mot de passe doit contenir un caract\xE8re non alphanum\xE9rique.";
+  }
+  return null;
+}
+
 // src/server/photoAccess.ts
 var import_node_crypto2 = __toESM(require("node:crypto"), 1);
 function secret() {
@@ -5907,6 +5940,7 @@ async function seedStagingDemoData() {
       provinceScope: u.provinceScope,
       avatarUrl: u.avatarUrl ?? null,
       passwordHash: hash,
+      mustChangePassword: false,
       isActive: u.isActive,
       isDemoData: true,
       createdAt: new Date(u.createdAt),
@@ -6012,6 +6046,13 @@ async function requireAuth(req, res, next) {
       return;
     }
     req.user = user;
+    if (user.mustChangePassword && !isAllowedWhileMustChangePassword(req.method, req.path)) {
+      res.status(403).json({
+        error: "Changement de mot de passe obligatoire avant de continuer.",
+        code: MUST_CHANGE_PASSWORD_CODE
+      });
+      return;
+    }
     next();
   } catch (err) {
     console.error(err);
@@ -6257,14 +6298,39 @@ function createPostgresApiApp() {
       res.status(401).json({ error: "Mot de passe actuel incorrect." });
       return;
     }
-    if (newPassword.length < 8 || newPassword.length > 128) {
-      res.status(400).json({ error: "Le nouveau mot de passe doit contenir entre 8 et 128 caract\xE8res." });
+    const complexityError = validatePasswordComplexity(newPassword);
+    if (complexityError) {
+      res.status(400).json({ error: complexityError });
       return;
     }
-    await db.update(users).set({ passwordHash: await hashPassword(newPassword), updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm4.eq)(users.id, user.id));
+    if (currentPassword === newPassword) {
+      res.status(400).json({ error: "Le nouveau mot de passe doit \xEAtre diff\xE9rent de l\u2019actuel." });
+      return;
+    }
+    const passwordHash = await hashPassword(newPassword);
+    const now = /* @__PURE__ */ new Date();
+    await db.update(users).set({
+      passwordHash,
+      mustChangePassword: false,
+      updatedAt: now
+    }).where((0, import_drizzle_orm4.eq)(users.id, user.id));
     await revokeAllSessionsForUser(user.id);
-    await appendAudit(user, "CHANGEMENT_MOT_DE_PASSE", "USER", user.id, "Mot de passe modifi\xE9; sessions r\xE9voqu\xE9es.");
-    res.json({ ok: true, reauthRequired: true });
+    const { token } = await createSession(user.id);
+    const refreshed = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, user.id)).limit(1);
+    const updatedUser = publicUserProfile(toUserProfile(refreshed[0]));
+    await appendAudit(
+      updatedUser,
+      "CHANGEMENT_MOT_DE_PASSE",
+      "USER",
+      updatedUser.id,
+      row.mustChangePassword ? "Mot de passe temporaire remplac\xE9; flag first-login lev\xE9; sessions r\xE9g\xE9n\xE9r\xE9es." : "Mot de passe modifi\xE9; sessions r\xE9g\xE9n\xE9r\xE9es."
+    );
+    res.json({
+      ok: true,
+      token,
+      user: updatedUser,
+      reauthRequired: false
+    });
   };
   app.post("/api/v1/account/password", requireAuth, (req, res) => {
     void changePassword(req, res).catch((err) => {
@@ -6382,6 +6448,7 @@ function createPostgresApiApp() {
       functionTitle,
       provinceScope,
       passwordHash: await hashPassword(password),
+      mustChangePassword: false,
       isActive: true,
       isDemoData: false,
       createdAt: now,

@@ -55,10 +55,15 @@ for (const entry of journal.entries || []) {
     process.exit(1);
   }
   const raw = readFileSync(file, 'utf8');
-  const statements = raw
+  // Strip full-line SQL comments so a leading "-- note" cannot swallow the DDL chunk.
+  const withoutLineComments = raw
+    .split(/\r?\n/)
+    .filter((line) => !/^\s*--/.test(line))
+    .join('\n');
+  const statements = withoutLineComments
     .split(';')
     .map((s) => s.trim())
-    .filter((s) => s.length > 0 && !s.startsWith('--'));
+    .filter((s) => s.length > 0);
 
   console.log(`→ applying ${tag} (${statements.length} statements)`);
   for (const statement of statements) {

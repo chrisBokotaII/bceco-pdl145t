@@ -49,13 +49,14 @@ async function main() {
     phone: '',
     functionTitle: 'Coordonnateur PDL-145T',
     provinceScope: 'National',
-    passwordHash: await hashPassword(password),
-    isActive: true,
-    isDemoData: false,
-    createdAt: now,
-    updatedAt: now,
-  });
-  console.log('Created production coordinator:', { id, email, fullName });
+      passwordHash: await hashPassword(password),
+      mustChangePassword: true,
+      isActive: true,
+      isDemoData: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+  console.log('Created production coordinator:', { id, email, fullName, mustChangePassword: true });
 }
 
 main().catch((err) => {

@@ -5,6 +5,7 @@ import { AgentReportsHistoryView } from './components/agent/AgentReportsHistoryV
 import { AgentRoadmapView } from './components/agent/AgentRoadmapView';
 import { AgentSyncView } from './components/agent/AgentSyncView';
 import { FieldReportForm } from './components/agent/FieldReportForm';
+import { ForcePasswordChangeScreen } from './components/auth/ForcePasswordChangeScreen';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { MotionPage } from './components/common/MotionPage';
@@ -111,6 +112,10 @@ const AppWorkspace: React.FC = () => {
 
   if (!currentUser) {
     return <LoginScreen />;
+  }
+
+  if (currentUser.mustChangePassword) {
+    return <ForcePasswordChangeScreen />;
   }
 
   // Strict Two-Role Routing: COORDINATEUR vs AGENT_TERRAIN

@@ -261,7 +261,7 @@ export async function updateDemoAccountProfile(
 export async function changeDemoAccountPassword(
   token: string,
   input: ChangeOwnPasswordInput
-): Promise<void> {
+): Promise<{ token?: string; user?: UserProfile }> {
   const res = await fetch('/api/demo/account/password', {
     method: 'POST',
     headers: {
@@ -274,6 +274,10 @@ export async function changeDemoAccountPassword(
   if (!res.ok) {
     throw new Error(data.error || 'Échec du changement de mot de passe.');
   }
+  return {
+    token: typeof data.token === 'string' ? data.token : undefined,
+    user: data.user as UserProfile | undefined,
+  };
 }
 
 export type DemoSessionVerificationResult =

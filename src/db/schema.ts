@@ -24,6 +24,8 @@ export const users = pgTable(
     provinceScope: text('province_scope').notNull().default(''),
     avatarUrl: text('avatar_url'),
     passwordHash: text('password_hash').notNull(),
+    /** When true, authenticated user may only call me/logout/password-change until cleared. */
+    mustChangePassword: boolean('must_change_password').notNull().default(false),
     isActive: boolean('is_active').notNull().default(true),
     isDemoData: boolean('is_demo_data').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

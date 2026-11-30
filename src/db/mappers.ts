@@ -33,6 +33,7 @@ export function toUserProfile(row: DbUser): UserProfile {
     functionTitle: row.functionTitle,
     provinceScope: row.provinceScope,
     avatarUrl: row.avatarUrl ?? undefined,
+    mustChangePassword: Boolean(row.mustChangePassword),
     isActive: row.isActive,
     isDemoData: row.isDemoData,
     createdAt: iso(row.createdAt)!,
