@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Building2 } from 'lucide-react';
+import { AgentMessagesView } from './components/agent/AgentMessagesView';
 import { AgentProjectsView } from './components/agent/AgentProjectsView';
 import { AgentReportsHistoryView } from './components/agent/AgentReportsHistoryView';
 import { AgentRoadmapView } from './components/agent/AgentRoadmapView';
 import { AgentSyncView } from './components/agent/AgentSyncView';
 import { FieldReportForm } from './components/agent/FieldReportForm';
+import { ForcePasswordChangeScreen } from './components/auth/ForcePasswordChangeScreen';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { MotionPage } from './components/common/MotionPage';
@@ -13,6 +15,7 @@ import { AgentsManagementView } from './components/coordinator/AgentsManagementV
 import { AssignmentsView } from './components/coordinator/AssignmentsView';
 import { AuditLogsView } from './components/coordinator/AuditLogsView';
 import { CoordinatorDashboard } from './components/coordinator/CoordinatorDashboard';
+import { CoordinatorMessagesView } from './components/coordinator/CoordinatorMessagesView';
 import { ProjectRegisterView } from './components/coordinator/ProjectRegisterView';
 import { ReportingEngineView } from './components/coordinator/ReportingEngineView';
 import { SubmissionsReviewView } from './components/coordinator/SubmissionsReviewView';
@@ -34,6 +37,7 @@ const COORD_SECTIONS = [
   'assignments',
   'agents',
   'reviews',
+  'messages',
   'reporting',
   'audit',
 ] as const satisfies readonly CoordinatorSection[];
@@ -43,6 +47,7 @@ const AGENT_TABS = [
   'form',
   'roadmap',
   'history',
+  'messages',
   'sync',
 ] as const satisfies readonly AgentTab[];
 
@@ -113,6 +118,10 @@ const AppWorkspace: React.FC = () => {
     return <LoginScreen />;
   }
 
+  if (currentUser.mustChangePassword) {
+    return <ForcePasswordChangeScreen />;
+  }
+
   // Strict Two-Role Routing: COORDINATEUR vs AGENT_TERRAIN
   if (currentUser.role === 'COORDINATEUR') {
     const handleInspectProject = (projectId: string) => {
@@ -152,6 +161,7 @@ const AppWorkspace: React.FC = () => {
           )}
           {coordinatorSection === 'agents' && <AgentsManagementView />}
           {coordinatorSection === 'reviews' && <SubmissionsReviewView />}
+          {coordinatorSection === 'messages' && <CoordinatorMessagesView />}
           {coordinatorSection === 'reporting' && <ReportingEngineView />}
           {coordinatorSection === 'audit' && <AuditLogsView />}
         </MotionPage>
@@ -212,6 +222,7 @@ const AppWorkspace: React.FC = () => {
         {agentTab === 'history' && (
           <AgentReportsHistoryView onEditReport={handleEditReport} />
         )}
+        {agentTab === 'messages' && <AgentMessagesView />}
         {agentTab === 'sync' && <AgentSyncView onEditReport={handleEditReport} />}
       </MotionPage>
     </AgentLayout>

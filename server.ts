@@ -35,6 +35,11 @@ import type {
 } from './src/types/domain';
 import { createPostgresApiApp } from './src/server/pgApi.ts';
 import { assertProductionRuntimeGuards, isProduction } from './src/server/env.ts';
+import {
+  createEmptyMessagingState,
+  registerMemoryMessagingRoutes,
+  type MemoryMessagingState,
+} from './src/server/messagingMemory.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const STORE_PATH = '/tmp/bceco-pdl145t-demo-store-v2.json';
@@ -67,6 +72,7 @@ type PersistedDemoStore = DemoDataset & {
   uploadedPhotos?: Record<string, StoredPhotoMeta>;
   generatedReportRecipes?: Record<string, StoredReportRecipe>;
   demoPasswords?: Record<string, string>;
+  messaging?: MemoryMessagingState;
 };
 
 const DEFAULT_SEEDED_RECIPES: Record<string, StoredReportRecipe> = {
@@ -107,6 +113,7 @@ function loadStore(): PersistedDemoStore {
         if (!parsed.generatedReportRecipes) {
           parsed.generatedReportRecipes = { ...DEFAULT_SEEDED_RECIPES };
         }
+        if (!parsed.messaging) parsed.messaging = createEmptyMessagingState();
         parsed.demoPasswords = { ...DEFAULT_DEMO_PASSWORDS, ...(parsed.demoPasswords || {}) };
         return parsed;
       }
@@ -117,6 +124,7 @@ function loadStore(): PersistedDemoStore {
   const fresh: PersistedDemoStore = {
     ...createDemoDataset(),
     uploadedPhotos: {},
+    messaging: createEmptyMessagingState(),
     generatedReportRecipes: { ...DEFAULT_SEEDED_RECIPES },
     demoPasswords: { ...DEFAULT_DEMO_PASSWORDS },
   };
@@ -1522,6 +1530,7 @@ export function createMemoryDemoApiApp(): Express {
     store = {
       ...createDemoDataset(),
       uploadedPhotos: {},
+      messaging: createEmptyMessagingState(),
       generatedReportRecipes: { ...DEFAULT_SEEDED_RECIPES },
       demoPasswords: { ...DEFAULT_DEMO_PASSWORDS },
     };
@@ -1534,6 +1543,18 @@ export function createMemoryDemoApiApp(): Express {
     }
     saveStore(store);
     res.json({ ok: true });
+  });
+
+  registerMemoryMessagingRoutes(app, {
+    requireAuth: requireDemoAuth,
+    getUsers: () => store.users,
+    getProjects: () => store.projects,
+    getActiveAssignments: () => store.assignments,
+    getState: () => {
+      if (!store.messaging) store.messaging = createEmptyMessagingState();
+      return store.messaging;
+    },
+    persist: () => saveStore(store),
   });
 
   // Clean JSON 404 for unknown API endpoints (prevents HTML SPA fallback on /api/*)

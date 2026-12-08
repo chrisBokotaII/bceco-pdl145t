@@ -10,7 +10,6 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { createDemoDataset } from '../../data/demoSeed';
 import {
   calculateTepTefGap,
   detectPotentialDuplicates,
@@ -132,51 +131,6 @@ export class FirebaseRepository implements DataRepository {
       };
     } catch (error) {
       handleFirestoreError(error, OperationType.LIST, 'projects');
-    }
-  }
-
-  /**
-   * Initialise le jeu de données de démonstration (clairement marqué isDemoData: true) dans Firestore
-   * lorsque la base cloud est vide et que le Coordonnateur déclenche explicitement le peuplement démo.
-   */
-  async seedDemoDataToFirestore(coordinator: UserProfile): Promise<void> {
-    const demo = createDemoDataset();
-    const batch = writeBatch(db);
-
-    for (const u of demo.users) {
-      if (u.id === coordinator.id) continue;
-      batch.set(doc(db, 'users', u.id), stripUndefined(u as unknown as Record<string, unknown>));
-    }
-    for (const p of demo.projects) {
-      batch.set(doc(db, 'projects', p.id), stripUndefined(p as unknown as Record<string, unknown>));
-    }
-    for (const a of demo.assignments) {
-      batch.set(
-        doc(db, 'agent_assignments', a.id),
-        stripUndefined({ ...a, assignedBy: coordinator.id } as unknown as Record<string, unknown>)
-      );
-    }
-    for (const r of demo.reports) {
-      batch.set(doc(db, 'field_reports', r.id), stripUndefined(r as unknown as Record<string, unknown>));
-    }
-    for (const g of demo.generatedReports) {
-      batch.set(
-        doc(db, 'generated_reports', g.id),
-        stripUndefined({ ...g, generatedBy: coordinator.id } as unknown as Record<string, unknown>)
-      );
-    }
-
-    try {
-      await batch.commit();
-      await this.logAudit(
-        coordinator,
-        'INITIALISATION_DEMO_FIRESTORE',
-        'SYSTEME',
-        'SEED-DEMO',
-        `Peuplement initial du jeu de données de démonstration dans Cloud Firestore (${demo.projects.length} ouvrages, ${demo.reports.length} fiches).`
-      );
-    } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, 'projects');
     }
   }
 
@@ -757,6 +711,126 @@ export class FirebaseRepository implements DataRepository {
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, `sync_logs/${id}`);
     }
+  }
+
+  async listConversations(): Promise<import('../../types/domain').ConversationSummary[]> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async openConversation(): Promise<import('../../types/domain').ConversationSummary> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async listMessages(): Promise<import('../../types/domain').ChatMessage[]> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async sendMessage(): Promise<{
+    message: import('../../types/domain').ChatMessage;
+    idempotentReplay?: boolean;
+  }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async markConversationRead(): Promise<{ unreadCount: number }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async getUnreadMessageCount(): Promise<number> {
+    return 0;
+  }
+
+  async setConversationPresence(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async getConversationPresence(): Promise<{
+    state: 'idle' | 'typing' | 'recording';
+    updatedAt: string | null;
+  }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async reactToMessage(): Promise<{ ok: boolean; removed: boolean; emoji: string }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async pinMessage(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async unpinMessage(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async starMessage(): Promise<{ starred: boolean }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async editMessage(): Promise<{ message: import('../../types/domain').ChatMessage }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async deleteMessage(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async forwardMessage(): Promise<{ message: import('../../types/domain').ChatMessage }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async listStarredMessages(): Promise<
+    Array<{ id: string; messageId: string; conversationId: string; starredAt: string }>
+  > {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async searchMessages(): Promise<{
+    messages: import('../../types/domain').ChatMessage[];
+    nextBefore?: string | null;
+  }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async acknowledgeMessage(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async markConversationUnread(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async clearConversationForMe(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async upsertMessagingPublicKey(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async getMessagingPublicKey(): Promise<string | null> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async listConversationKeyWraps(
+    _conversationId: string
+  ): Promise<
+    Array<{
+      userId: string;
+      wrap: { ephemeralPublicKey: string; iv: string; ciphertext: string };
+    }>
+  > {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async putConversationKeyWraps(
+    _conversationId: string,
+    _wraps: Array<{
+      userId: string;
+      wrap: { ephemeralPublicKey: string; iv: string; ciphertext: string };
+    }>
+  ): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
   }
 }
 

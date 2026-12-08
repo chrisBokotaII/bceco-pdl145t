@@ -60,10 +60,7 @@ import type {
 
 const DEMO_SESSION_STORAGE_KEY = 'bceco_pdl145t_session_v2';
 const SIM_OFFLINE_KEY = 'bceco_pdl145t_simulated_offline';
-const USE_NEON_API =
-  (typeof import.meta !== 'undefined' &&
-    (import.meta as ImportMeta & { env?: Record<string, string> }).env?.VITE_API_MODE === 'postgres') ||
-  false;
+const USE_NEON_API = import.meta.env.VITE_API_MODE === 'postgres';
 
 export interface ToastNotice {
   id: string;
@@ -80,6 +77,8 @@ interface StoredDemoSession {
 interface AppContextValue {
   // Auth & Session
   currentUser: UserProfile | null;
+  /** Bearer token for Neon/demo API sessions (null for Firebase). Used by authenticated media fetches. */
+  sessionToken: string | null;
   authMode: AuthProviderMode | null;
   authLoading: boolean;
   dataLoading: boolean;
@@ -89,6 +88,10 @@ interface AppContextValue {
   logout: () => Promise<void>;
   updateOwnProfile: (input: UpdateOwnProfileInput) => Promise<UserProfile>;
   changeOwnPassword: (input: ChangeOwnPasswordInput) => Promise<void>;
+  /** Active data repository (Neon / demo / Firebase). Null before auth. */
+  repository: DataRepository | null;
+  unreadMessageCount: number;
+  refreshUnreadMessages: () => Promise<void>;
 
   // Connectivity & Offline Sync
   isOnline: boolean;
@@ -200,10 +203,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isSyncing, setIsSyncing] = useState(false);
 
   const [toasts, setToasts] = useState<ToastNotice[]>([]);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const syncingRef = useRef(false);
   const recoveredUsersRef = useRef<Set<string>>(new Set());
   const wasOnlineRef = useRef<boolean>(isOnline);
   const initialAutoSyncDoneRef = useRef<string | null>(null);
+  const lastUnreadNotifiedRef = useRef(0);
 
   const pushToast = useCallback((tone: ToastNotice['tone'], title: string, detail?: string) => {
     const id = generateUniqueId('MSG');
@@ -230,6 +235,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return null;
   }, [authMode, demoToken]);
 
+  const refreshUnreadMessages = useCallback(async () => {
+    if (!currentUser || !repository) {
+      setUnreadMessageCount(0);
+      return;
+    }
+    if (authMode !== 'NEON_POSTGRES' && authMode !== 'DEMO_ADAPTER') {
+      setUnreadMessageCount(0);
+      return;
+    }
+    try {
+      const count = await repository.getUnreadMessageCount(currentUser);
+      setUnreadMessageCount(count);
+      if (count > lastUnreadNotifiedRef.current) {
+        pushToast(
+          'info',
+          'Nouveau message',
+          count === 1
+            ? 'Vous avez 1 message non lu.'
+            : `Vous avez ${count} messages non lus.`
+        );
+      }
+      lastUnreadNotifiedRef.current = count;
+    } catch {
+      /* keep previous count */
+    }
+  }, [currentUser, repository, authMode, pushToast]);
+
+  useEffect(() => {
+    if (!currentUser || (authMode !== 'NEON_POSTGRES' && authMode !== 'DEMO_ADAPTER')) return;
+    void refreshUnreadMessages();
+    const timer = window.setInterval(() => void refreshUnreadMessages(), 30_000);
+    const onFocus = () => void refreshUnreadMessages();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [currentUser, authMode, refreshUnreadMessages]);
+
   // Startup Firestore connectivity probe (mandatory per Firebase guidelines)
   useEffect(() => {
     testFirestoreConnection().then(setFirestoreReachable);
@@ -242,11 +286,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!recoveredUsersRef.current.has(userId)) {
           recoveredUsersRef.current.add(userId);
           const recovered = await offlineStorage.recoverInterruptedUploads(userId);
-          if (recovered.recoveredPhotos > 0 || recovered.recoveredReports > 0) {
+          if (
+            recovered.recoveredPhotos > 0 ||
+            recovered.recoveredReports > 0 ||
+            recovered.recoveredMessages > 0
+          ) {
             pushToast(
               'info',
               'Reprise après redémarrage',
-              `${recovered.recoveredReports} fiche(s) et ${recovered.recoveredPhotos} photo(s) interrompue(s) restaurée(s) en file.`
+              `${recovered.recoveredReports} fiche(s), ${recovered.recoveredPhotos} photo(s) et ${recovered.recoveredMessages} message(s) interrompu(s) restauré(s) en file.`
             );
           }
         }
@@ -452,7 +500,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [currentUser, repository, isOnline, loadLocalOfflineData, pushToast]);
 
   useEffect(() => {
-    if (currentUser && repository) {
+    if (currentUser && repository && !currentUser.mustChangePassword) {
       refreshData();
     }
   }, [currentUser, repository, refreshData]);
@@ -497,7 +545,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [pushToast]);
 
   const logout = useCallback(async () => {
-    const unsyncedCount = localDrafts.length + syncQueue.length + photoQueue.filter((p) => p.status !== 'UPLOADED').length;
+    const pendingMessages = currentUser
+      ? await offlineStorage.countPendingMessages(currentUser.id).catch(() => 0)
+      : 0;
+    const unsyncedCount =
+      localDrafts.length +
+      syncQueue.length +
+      photoQueue.filter((p) => p.status !== 'UPLOADED').length +
+      pendingMessages;
     localStorage.removeItem(DEMO_SESSION_STORAGE_KEY);
     setDemoToken(null);
     if (authMode === 'FIREBASE_AUTH') {
@@ -524,7 +579,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         `${unsyncedCount} élément(s) non synchronisé(s) reste(nt) conservé(s) sur cet appareil pour votre prochaine connexion.`
       );
     }
-  }, [authMode, localDrafts.length, syncQueue.length, photoQueue, pushToast]);
+  }, [authMode, currentUser, localDrafts.length, syncQueue.length, photoQueue, pushToast]);
 
   const persistCurrentUser = useCallback(async (user: UserProfile) => {
     setCurrentUser(user);
@@ -586,13 +641,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         );
       }
       if (authMode === 'NEON_POSTGRES') {
-        await changePostgresAccountPassword(demoToken, input);
-      } else {
-        await changeDemoAccountPassword(demoToken, input);
+        const { token, user } = await changePostgresAccountPassword(demoToken, input);
+        setDemoToken(token);
+        setCurrentUser(user);
+        await persistCurrentUser(user);
+        localStorage.setItem(DEMO_SESSION_STORAGE_KEY, JSON.stringify({ token, user }));
+        pushToast(
+          'success',
+          'Mot de passe modifié',
+          user.mustChangePassword
+            ? 'Veuillez finaliser le changement de mot de passe.'
+            : 'Votre session a été renouvelée avec le nouveau mot de passe.'
+        );
+        return;
+      }
+      const demoResult = await changeDemoAccountPassword(demoToken, input);
+      if (demoResult.token && demoResult.user) {
+        setDemoToken(demoResult.token);
+        setCurrentUser(demoResult.user);
+        await persistCurrentUser(demoResult.user);
+        localStorage.setItem(
+          DEMO_SESSION_STORAGE_KEY,
+          JSON.stringify({ token: demoResult.token, user: demoResult.user })
+        );
       }
       pushToast('success', 'Mot de passe modifié', 'Utilisez le nouveau mot de passe à la prochaine connexion.');
     },
-    [authMode, demoToken, pushToast]
+    [authMode, demoToken, persistCurrentUser, pushToast]
   );
 
   // Active Draft Recovery Pointer
@@ -1193,9 +1268,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const seedFirestoreWithDemo = useCallback(async () => {
+    // Production Neon builds (VITE_API_MODE=postgres) must not pull demoSeed into the client graph.
+    if (USE_NEON_API) {
+      pushToast('error', 'Seed démo interdit', 'Le peuplement de démonstration est désactivé en mode opérationnel.');
+      return;
+    }
     if (!currentUser || authMode !== 'FIREBASE_AUTH') return;
-    const fbRepo = new FirebaseRepository();
-    await fbRepo.seedDemoDataToFirestore(currentUser);
+    const { seedDemoDataToFirestore } = await import('../services/repository/seedDemoFirestore');
+    await seedDemoDataToFirestore(currentUser);
     await refreshData();
     pushToast('success', 'Jeu de démonstration initialisé dans Firestore', '24 ouvrages et 34 fiches fictives créés.');
   }, [currentUser, authMode, refreshData, pushToast]);
@@ -1204,6 +1284,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         currentUser,
+        sessionToken: demoToken,
         authMode,
         authLoading,
         dataLoading,
@@ -1213,6 +1294,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         logout,
         updateOwnProfile,
         changeOwnPassword,
+        repository,
+        unreadMessageCount,
+        refreshUnreadMessages,
         isOnline,
         browserOnline,
         simulatedOffline,

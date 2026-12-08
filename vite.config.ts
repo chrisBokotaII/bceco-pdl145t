@@ -55,6 +55,11 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
           runtimeCaching: [
             {
+              // Never cache API — avoids sticky "Endpoint API introuvable" after route deploys
+              urlPattern: /\/api\/.*/i,
+              handler: 'NetworkOnly',
+            },
+            {
               // Keep Leaflet basemap tiles out of Workbox caching / stale SW responses
               urlPattern: /^https:\/\/([a-z0-9-]+\.)?(tile\.openstreetmap\.org|basemaps\.cartocdn\.com|server\.arcgisonline\.com)\/.*/i,
               handler: 'NetworkOnly',

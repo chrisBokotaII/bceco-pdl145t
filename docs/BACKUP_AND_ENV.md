@@ -114,11 +114,14 @@ Prefer a staging dry-run first. Do not cascade-delete photos attached to submitt
 
 ## RPO / RTO targets (require operator approval)
 
-| Objective | Proposed target | Status |
-| --- | --- | --- |
-| **RPO** (max data loss) | Neon history retention currently **6 hours** (`history_retention_seconds=21600`) on Build plan — propose ≤ 1 hour after paid PITR upgrade | **REQUIRES OPERATOR APPROVAL** |
-| **RTO** (time to restore service) | ≤ 4 hours for DB fork + env swap + smoke; Blob object restore may extend if no off-platform Blob backup | **REQUIRES OPERATOR APPROVAL** |
-| Blob object RPO | Last successful off-platform Blob backup (weekly recommended) | **REQUIRES OPERATOR APPROVAL** |
+Formal signature worksheet: `PRODUCTION_RPO_RTO_APPROVAL.md` (**unsigned** as of 2026-11-29T22:08Z).
+
+| Objective | Proposed target | Current capability check | Status |
+| --- | --- | --- | --- |
+| **Database RPO** | **1 hour** | Neon `history_retention_seconds=21600` (**6h**) on Build — **does not meet 1h** without plan/retention change | **REQUIRES OPERATOR APPROVAL** |
+| **Application RTO** | **4 hours** | Staging restore drill PASS; Production drill not run | **REQUIRES OPERATOR APPROVAL** |
+| **Photo RPO** | **24 hours** | Depends on off-platform Blob backup; none receipted for Production | **REQUIRES OPERATOR APPROVAL** |
+| **Photo recovery RTO** | **8 hours** | Procedure documented; timed Production drill not run | **REQUIRES OPERATOR APPROVAL** |
 
 ### Neon “empty snapshots” clarification (2026-11-29)
 

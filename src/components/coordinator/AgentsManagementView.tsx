@@ -309,7 +309,7 @@ export const AgentsManagementView: React.FC = () => {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="agent4.demo@pd145t.test"
+                    placeholder="agent.terrain@bceco.cd"
                     className="ui-input text-xs font-mono"
                   />
                 </div>

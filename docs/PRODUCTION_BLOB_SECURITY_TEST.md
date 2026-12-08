@@ -1,7 +1,7 @@
 # Production Blob security verification
 
 **Status:** STORE READY — **live matrix NOT RUN** (awaiting authorized accounts)  
-**Verification date:** 2026-11-29 ~21:46 UTC  
+**Verification date:** 2026-11-29T22:08Z (store/API still ready; matrix not executed)  
 
 ---
 

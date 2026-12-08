@@ -46,3 +46,44 @@ export function signedPhotoContentPath(photoId: string, userId: string): string 
   const t = mintPhotoAccessToken(photoId, userId);
   return `/api/v1/photos/${encodeURIComponent(photoId)}/content?t=${encodeURIComponent(t)}`;
 }
+
+/** Short-lived HMAC so <img src> can load private avatars without Bearer headers. */
+export function mintAvatarAccessToken(
+  targetUserId: string,
+  viewerUserId: string,
+  ttlMs = 15 * 60 * 1000
+): string {
+  const exp = Date.now() + ttlMs;
+  const payload = `avatar.${targetUserId}.${viewerUserId}.${exp}`;
+  const sig = crypto.createHmac('sha256', secret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export function verifyAvatarAccessToken(
+  token: string,
+  targetUserId: string
+): { ok: true; viewerUserId: string } | { ok: false } {
+  const parts = token.split('.');
+  if (parts.length !== 5 || parts[0] !== 'avatar') return { ok: false };
+  const [, tid, viewerUserId, expStr, sig] = parts;
+  if (tid !== targetUserId || !viewerUserId) return { ok: false };
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp < Date.now()) return { ok: false };
+  const payload = `avatar.${tid}.${viewerUserId}.${expStr}`;
+  let expected: string;
+  try {
+    expected = crypto.createHmac('sha256', secret()).update(payload).digest('base64url');
+  } catch {
+    return { ok: false };
+  }
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return { ok: false };
+  return { ok: true, viewerUserId };
+}
+
+export function signedAvatarPath(targetUserId: string, viewerUserId: string): string {
+  const t = mintAvatarAccessToken(targetUserId, viewerUserId);
+  // Use profile-image (not "avatar") — some client blockers filter paths containing "avatar".
+  return `/api/v1/account/profile-image?userId=${encodeURIComponent(targetUserId)}&t=${encodeURIComponent(t)}`;
+}

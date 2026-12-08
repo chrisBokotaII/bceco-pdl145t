@@ -67,6 +67,7 @@ export async function seedStagingDemoData(): Promise<{
       provinceScope: u.provinceScope,
       avatarUrl: u.avatarUrl ?? null,
       passwordHash: hash,
+      mustChangePassword: false,
       isActive: u.isActive,
       isDemoData: true,
       createdAt: new Date(u.createdAt),

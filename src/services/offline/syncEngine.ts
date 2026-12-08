@@ -341,6 +341,17 @@ export async function runFullOfflineSynchronization(
 ): Promise<SyncRunSummary> {
   await offlineStorage.recoverInterruptedUploads(user.id);
 
+  // Drain private messaging outbox alongside field-report sync (same reconnect lifecycle).
+  if (!options?.targetReportId && user.role === 'AGENT_TERRAIN') {
+    try {
+      const { flushMessageOutbox, flushMessageActionOutbox } = await import('./indexedDb');
+      await flushMessageOutbox(user, repository);
+      await flushMessageActionOutbox(user, repository);
+    } catch {
+      /* keep report sync independent of messaging failures */
+    }
+  }
+
   const allQueued = await offlineStorage.getSyncQueue(user.id);
   const targets = options?.targetReportId
     ? allQueued.filter((q) => q.id === options.targetReportId)

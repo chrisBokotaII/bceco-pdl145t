@@ -1,15 +1,28 @@
 import type {
   AgentAssignment,
   AuditLog,
+  ChatMessage,
+  ConversationSummary,
   FieldReport,
   GeneratedReportRecord,
+  MessageAttachment,
+  MessageDeliveryStatus,
+  MessageType,
   Project,
   ProjectReceptions,
   SyncLog,
   UserProfile,
   UserRole,
 } from '../types/domain.ts';
-import type { DbAssignment, DbFieldReport, DbProject, DbUser } from './schema.ts';
+import type {
+  DbAssignment,
+  DbConversation,
+  DbFieldReport,
+  DbMessage,
+  DbMessageAttachment,
+  DbProject,
+  DbUser,
+} from './schema.ts';
 
 function num(v: string | number | null | undefined): number {
   if (v == null) return 0;
@@ -33,6 +46,7 @@ export function toUserProfile(row: DbUser): UserProfile {
     functionTitle: row.functionTitle,
     provinceScope: row.provinceScope,
     avatarUrl: row.avatarUrl ?? undefined,
+    mustChangePassword: Boolean(row.mustChangePassword),
     isActive: row.isActive,
     isDemoData: row.isDemoData,
     createdAt: iso(row.createdAt)!,
@@ -313,5 +327,134 @@ export function toGeneratedReport(row: {
     averageTef: num(row.averageTef),
     isDemoData: row.isDemoData,
     createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export function toMessageAttachment(
+  row: DbMessageAttachment,
+  contentUrl: string
+): MessageAttachment {
+  return {
+    id: row.id,
+    messageId: row.messageId,
+    fileName: row.fileName,
+    mimeType: row.mimeType,
+    fileSize: row.fileSize,
+    contentUrl,
+    durationMs: row.durationMs ?? null,
+    caption: (row as { caption?: string | null }).caption ?? null,
+    createdAt: iso(row.createdAt)!,
+  };
+}
+
+export function resolveMessageDeliveryStatus(row: {
+  deliveryStatus?: string | null;
+  deliveredAt?: Date | string | null;
+  readAt?: Date | string | null;
+}): MessageDeliveryStatus {
+  if (row.readAt) return 'READ';
+  if (row.deliveryStatus === 'READ') return 'READ';
+  if (row.deliveryStatus === 'FAILED') return 'FAILED';
+  if (row.deliveredAt || row.deliveryStatus === 'DELIVERED') return 'DELIVERED';
+  return 'SENT';
+}
+
+export function toChatMessage(
+  row: DbMessage,
+  attachments: MessageAttachment[] = [],
+  extras?: {
+    senderName?: string;
+    projectLabel?: string | null;
+    replyTo?: ChatMessage['replyTo'];
+    reactions?: ChatMessage['reactions'];
+    pinned?: boolean;
+    pinInfo?: ChatMessage['pinInfo'];
+    starredByMe?: boolean;
+    fieldReportLabel?: string | null;
+    acknowledgement?: ChatMessage['acknowledgement'];
+  }
+): ChatMessage {
+  const deleted = Boolean(row.deletedForEveryoneAt);
+  return {
+    id: row.id,
+    conversationId: row.conversationId,
+    senderId: row.senderId,
+    senderRole: row.senderRole as UserRole,
+    senderName: extras?.senderName,
+    messageType: row.messageType as MessageType,
+    content: deleted ? '' : row.content,
+    clientMessageId: row.clientMessageId,
+    projectId: row.projectId ?? null,
+    projectLabel: extras?.projectLabel ?? null,
+    createdAt: iso(row.createdAt)!,
+    updatedAt: iso(row.updatedAt)!,
+    sentAt: iso(row.sentAt)!,
+    deliveredAt: iso(row.deliveredAt) ?? null,
+    readAt: iso(row.readAt) ?? null,
+    deliveryStatus: resolveMessageDeliveryStatus(row),
+    attachments: deleted ? [] : attachments,
+    replyToMessageId: row.replyToMessageId ?? null,
+    replyTo: extras?.replyTo ?? null,
+    forwardedFromMessageId: row.forwardedFromMessageId ?? null,
+    forwardedFromSenderName: row.forwardedFromSenderName ?? null,
+    editedAt: iso(row.editedAt) ?? null,
+    deletedForEveryone: deleted,
+    pinned: extras?.pinned ?? false,
+    pinInfo: extras?.pinInfo ?? null,
+    starredByMe: extras?.starredByMe ?? false,
+    reactions: extras?.reactions ?? [],
+    isUrgent: Boolean((row as { isUrgent?: boolean }).isUrgent),
+    fieldReportId: (row as { fieldReportId?: string | null }).fieldReportId ?? null,
+    fieldReportLabel: extras?.fieldReportLabel ?? null,
+    requiresAcknowledgement: Boolean(
+      (row as { requiresAcknowledgement?: boolean }).requiresAcknowledgement
+    ),
+    acknowledgement: extras?.acknowledgement ?? null,
+  };
+}
+
+export function conversationPeer(
+  row: DbConversation,
+  viewer: UserProfile
+): { peerId: string; peerRole: UserRole } {
+  if (viewer.role === 'COORDINATEUR') {
+    return { peerId: row.agentId, peerRole: 'AGENT_TERRAIN' };
+  }
+  return { peerId: row.coordinatorId, peerRole: 'COORDINATEUR' };
+}
+
+export function toConversationSummary(
+  row: DbConversation,
+  viewer: UserProfile,
+  peer: UserProfile,
+  extras: {
+    unreadCount: number;
+    lastMessagePreview?: string;
+    lastMessageSenderId?: string;
+    hasAttachment?: boolean;
+    projectLabel?: string | null;
+    hasUrgent?: boolean;
+  }
+): ConversationSummary {
+  const { peerId, peerRole } = conversationPeer(row, viewer);
+  return {
+    id: row.id,
+    agentId: row.agentId,
+    coordinatorId: row.coordinatorId,
+    projectId: row.projectId ?? null,
+    createdAt: iso(row.createdAt)!,
+    updatedAt: iso(row.updatedAt)!,
+    lastMessageAt: iso(row.lastMessageAt) ?? null,
+    peerId,
+    peerName: peer.fullName,
+    peerRole,
+    peerAvatarUrl: peer.avatarUrl,
+    peerProvinceScope: peer.provinceScope,
+    lastMessagePreview: extras.lastMessagePreview,
+    lastMessageSenderId: extras.lastMessageSenderId,
+    unreadCount: extras.unreadCount,
+    hasAttachment: extras.hasAttachment,
+    projectLabel: extras.projectLabel ?? null,
+    hasUrgent: extras.hasUrgent ?? false,
   };
 }

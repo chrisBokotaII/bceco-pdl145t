@@ -53,6 +53,7 @@ import type {
 } from '../types/domain.ts';
 import {
   authenticateEmailPassword,
+  createSession,
   hashPassword,
   resolveUserFromBearer,
   revokeAllSessionsForUser,
@@ -64,7 +65,18 @@ import {
   storeImageDataUrl,
 } from './blobStore.ts';
 import { assertProductionRuntimeGuards, isProduction, isStagingLike } from './env.ts';
-import { signedPhotoContentPath, verifyPhotoAccessToken } from './photoAccess.ts';
+import {
+  isAllowedWhileMustChangePassword,
+  MUST_CHANGE_PASSWORD_CODE,
+  validatePasswordComplexity,
+} from '../domain/passwordPolicy.ts';
+import {
+  signedAvatarPath,
+  signedPhotoContentPath,
+  verifyAvatarAccessToken,
+  verifyPhotoAccessToken,
+} from './photoAccess.ts';
+import { registerMessagingRoutes } from './messagingApi.ts';
 import { checkRateLimit, clientKeyFromRequest } from './rateLimit.ts';
 import { stripEmbeddedPhotoDataUrls } from './reportSanitize.ts';
 import { seedStagingDemoData } from './seedStaging.ts';
@@ -102,15 +114,18 @@ interface AuthedRequest extends Request {
   user?: UserProfile;
 }
 
-/** Never expose raw private Blob URLs in API JSON — use authenticated avatar proxy. */
-function publicUserProfile(user: UserProfile): UserProfile {
+/**
+ * Never expose raw private Blob URLs in API JSON.
+ * Mint a short-lived signed proxy URL so <img src> works without Bearer headers
+ * (same pattern as private report photos).
+ */
+function publicUserProfile(user: UserProfile, viewerId: string): UserProfile {
   const avatarUrl = user.avatarUrl;
   if (!avatarUrl) return user;
   if (avatarUrl.startsWith('data:')) return user;
-  if (avatarUrl.startsWith('/api/')) return user;
   return {
     ...user,
-    avatarUrl: `/api/v1/account/avatar?userId=${encodeURIComponent(user.id)}`,
+    avatarUrl: signedAvatarPath(user.id, viewerId),
   };
 }
 
@@ -122,6 +137,16 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
       return;
     }
     req.user = user;
+    if (
+      user.mustChangePassword &&
+      !isAllowedWhileMustChangePassword(req.method, req.path)
+    ) {
+      res.status(403).json({
+        error: 'Changement de mot de passe obligatoire avant de continuer.',
+        code: MUST_CHANGE_PASSWORD_CODE,
+      });
+      return;
+    }
     next();
   } catch (err) {
     console.error(err);
@@ -185,7 +210,8 @@ export function createPostgresApiApp(): Express {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'no-referrer');
-    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+    // microphone=(self) required for in-app voice notes; camera stays blocked.
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(self)');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     if (isProduction()) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -233,7 +259,7 @@ export function createPostgresApiApp(): Express {
     res.json({
       adapter: 'NEON_POSTGRES',
       token: result.token,
-      user: publicUserProfile(result.user),
+      user: publicUserProfile(result.user, result.user.id),
     });
   };
 
@@ -255,7 +281,7 @@ export function createPostgresApiApp(): Express {
   });
 
   app.get('/api/auth/me', requireAuth, (req: AuthedRequest, res) => {
-    res.json({ adapter: 'NEON_POSTGRES', user: publicUserProfile(req.user!) });
+    res.json({ adapter: 'NEON_POSTGRES', user: publicUserProfile(req.user!, req.user!.id) });
   });
 
   app.post('/api/demo/auth/login', (req, res) => {
@@ -266,7 +292,7 @@ export function createPostgresApiApp(): Express {
   });
 
   app.get('/api/demo/auth/me', requireAuth, (req: AuthedRequest, res) => {
-    res.json({ adapter: 'NEON_POSTGRES', user: publicUserProfile(req.user!) });
+    res.json({ adapter: 'NEON_POSTGRES', user: publicUserProfile(req.user!, req.user!.id) });
   });
 
   // --- Account ---
@@ -309,20 +335,41 @@ export function createPostgresApiApp(): Express {
 
     await db.update(users).set(patch).where(eq(users.id, user.id));
     const rows = await db.select().from(users).where(eq(users.id, user.id)).limit(1);
-    const updated = publicUserProfile(toUserProfile(rows[0]!));
+    const updated = publicUserProfile(toUserProfile(rows[0]!), user.id);
     await appendAudit(updated, 'MAJ_PROFIL_COMPTE', 'USER', updated.id, 'Mise à jour profil.');
     res.json({ adapter: 'NEON_POSTGRES', user: updated });
   };
 
   /** Stream own (or coordinator-visible) avatar without leaking private Blob URLs. */
   const serveAccountAvatar = async (req: AuthedRequest, res: Response) => {
-    const self = req.user!;
-    const requestedId = typeof req.query.userId === 'string' ? req.query.userId.trim() : self.id;
+    const queryToken = typeof req.query.t === 'string' ? req.query.t : '';
+    const requestedIdRaw =
+      typeof req.query.userId === 'string' ? req.query.userId.trim() : '';
+    const db = getDb();
+
+    let self = req.user;
+    if (!self && queryToken && requestedIdRaw) {
+      const verified = verifyAvatarAccessToken(queryToken, requestedIdRaw);
+      if (verified.ok) {
+        const uRows = await db.select().from(users).where(eq(users.id, verified.viewerUserId)).limit(1);
+        if (
+          uRows[0]?.isActive &&
+          !(isProduction() && (uRows[0].isDemoData || uRows[0].email.endsWith('@pd145t.test')))
+        ) {
+          self = toUserProfile(uRows[0]);
+        }
+      }
+    }
+    if (!self) {
+      res.status(401).json({ error: 'Authentification requise.' });
+      return;
+    }
+
+    const requestedId = requestedIdRaw || self.id;
     if (self.role !== 'COORDINATEUR' && requestedId !== self.id) {
       res.status(403).json({ error: 'Accès avatar non autorisé.' });
       return;
     }
-    const db = getDb();
     const rows = await db.select().from(users).where(eq(users.id, requestedId)).limit(1);
     const row = rows[0];
     if (!row?.avatarUrl) {
@@ -354,18 +401,23 @@ export function createPostgresApiApp(): Express {
     res.status(200).send(Buffer.concat(chunks.map((c) => Buffer.from(c))));
   };
 
-  app.get('/api/v1/account/avatar', requireAuth, (req, res) => {
-    void serveAccountAvatar(req, res).catch((err) => {
-      console.error(err);
-      res.status(500).json({ error: 'Échec lecture avatar.' });
+  // Bearer OR short-lived signed query token (for <img src>).
+  // Keep /avatar for back-compat; prefer /profile-image (fewer client blockers).
+  const mountAvatarGet = (path: string) => {
+    app.get(path, async (req, res, next) => {
+      try {
+        const user = await resolveUserFromBearer(req.headers.authorization);
+        if (user) (req as AuthedRequest).user = user;
+        await serveAccountAvatar(req as AuthedRequest, res);
+      } catch (e) {
+        next(e);
+      }
     });
-  });
-  app.get('/api/demo/account/avatar', requireAuth, (req, res) => {
-    void serveAccountAvatar(req, res).catch((err) => {
-      console.error(err);
-      res.status(500).json({ error: 'Échec lecture avatar.' });
-    });
-  });
+  };
+  mountAvatarGet('/api/v1/account/avatar');
+  mountAvatarGet('/api/v1/account/profile-image');
+  mountAvatarGet('/api/demo/account/avatar');
+  mountAvatarGet('/api/demo/account/profile-image');
 
   app.patch('/api/v1/account/profile', requireAuth, (req, res) => {
     void patchProfile(req, res).catch((err) => {
@@ -406,17 +458,44 @@ export function createPostgresApiApp(): Express {
       res.status(401).json({ error: 'Mot de passe actuel incorrect.' });
       return;
     }
-    if (newPassword.length < 8 || newPassword.length > 128) {
-      res.status(400).json({ error: 'Le nouveau mot de passe doit contenir entre 8 et 128 caractères.' });
+    const complexityError = validatePasswordComplexity(newPassword);
+    if (complexityError) {
+      res.status(400).json({ error: complexityError });
       return;
     }
+    if (currentPassword === newPassword) {
+      res.status(400).json({ error: 'Le nouveau mot de passe doit être différent de l’actuel.' });
+      return;
+    }
+    const passwordHash = await hashPassword(newPassword);
+    const now = new Date();
     await db
       .update(users)
-      .set({ passwordHash: await hashPassword(newPassword), updatedAt: new Date() })
+      .set({
+        passwordHash,
+        mustChangePassword: false,
+        updatedAt: now,
+      })
       .where(eq(users.id, user.id));
     await revokeAllSessionsForUser(user.id);
-    await appendAudit(user, 'CHANGEMENT_MOT_DE_PASSE', 'USER', user.id, 'Mot de passe modifié; sessions révoquées.');
-    res.json({ ok: true, reauthRequired: true });
+    const { token } = await createSession(user.id);
+    const refreshed = await db.select().from(users).where(eq(users.id, user.id)).limit(1);
+    const updatedUser = publicUserProfile(toUserProfile(refreshed[0]!), user.id);
+    await appendAudit(
+      updatedUser,
+      'CHANGEMENT_MOT_DE_PASSE',
+      'USER',
+      updatedUser.id,
+      row.mustChangePassword
+        ? 'Mot de passe temporaire remplacé; flag first-login levé; sessions régénérées.'
+        : 'Mot de passe modifié; sessions régénérées.'
+    );
+    res.json({
+      ok: true,
+      token,
+      user: updatedUser,
+      reauthRequired: false,
+    });
   };
 
   app.post('/api/v1/account/password', requireAuth, (req, res) => {
@@ -453,7 +532,7 @@ export function createPostgresApiApp(): Express {
       );
       res.json({
         adapter: 'NEON_POSTGRES',
-        users: uRows.map((r) => publicUserProfile(toUserProfile(r))),
+        users: uRows.map((r) => publicUserProfile(toUserProfile(r), user.id)),
         projects: pRows.map(toProject),
         assignments: aRows.map(toAssignment),
         reports: rRows.map(toFieldReport),
@@ -489,7 +568,7 @@ export function createPostgresApiApp(): Express {
 
     res.json({
       adapter: 'NEON_POSTGRES',
-      users: [publicUserProfile(user)],
+      users: [publicUserProfile(user, user.id)],
       projects: pRows.map(toProject),
       assignments: aRows.map(toAssignment),
       reports: rRows.map(toFieldReport),
@@ -552,13 +631,14 @@ export function createPostgresApiApp(): Express {
       functionTitle,
       provinceScope,
       passwordHash: await hashPassword(password),
+      mustChangePassword: false,
       isActive: true,
       isDemoData: false,
       createdAt: now,
       updatedAt: now,
     });
     const row = (await db.select().from(users).where(eq(users.id, id)).limit(1))[0]!;
-    const agent = toUserProfile(row);
+    const agent = publicUserProfile(toUserProfile(row), coord.id);
     await appendAudit(coord, 'CREATION_AGENT', 'USER', agent.id, `Création agent ${agent.fullName}`);
     res.status(201).json({ agent });
   };
@@ -594,7 +674,7 @@ export function createPostgresApiApp(): Express {
     if (body.isActive !== undefined) patch.isActive = Boolean(body.isActive);
     await db.update(users).set(patch).where(eq(users.id, agentId));
     const row = (await db.select().from(users).where(eq(users.id, agentId)).limit(1))[0]!;
-    const agent = toUserProfile(row);
+    const agent = publicUserProfile(toUserProfile(row), coord.id);
     await appendAudit(coord, 'MAJ_AGENT', 'USER', agent.id, `Mise à jour agent ${agent.fullName}`);
     res.json({ agent });
   };
@@ -1676,6 +1756,9 @@ export function createPostgresApiApp(): Express {
       res.status(500).json({ error: err instanceof Error ? err.message : 'Seed échoué.' });
     }
   });
+
+  registerMessagingRoutes(app, { apiPrefix: '/api/v1', requireAuth });
+  registerMessagingRoutes(app, { apiPrefix: '/api/demo', requireAuth });
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Endpoint API introuvable.' });

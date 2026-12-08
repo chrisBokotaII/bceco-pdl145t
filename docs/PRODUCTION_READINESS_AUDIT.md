@@ -1,8 +1,8 @@
 # Production readiness audit — BCECO / PDL-145T
 
 **Audit date:** 2026-11-29  
-**Re-verified:** 2026-11-29 ~21:46 UTC (blocker-closure pass)  
-**Deploy under test:** `dpl_gw4zDaMDP3cY99QtbBJnWmrYmXLt` / `a174df1`  
+**Re-verified:** 2026-11-29T22:08Z (operator gate-closure pass)  
+**Deploy under test:** API `dpl_gw4zDaMDP3cY99QtbBJnWmrYmXLt` / `a174df1`; latest Production `dpl_J7N3rGdCxDnBX4Fw8zC78n2NpxNq` / `a7fb5b1`  
 **Scope:** Repository code, automated tests, Vercel env *names/targets* (no secret values), Neon branch inventory, live Production HTTP probes.  
 **Rule:** Staging PASS ≠ production PASS. Do not mark operator actions complete without live proof.
 
@@ -24,7 +24,7 @@ Statuses: `PASS` | `FAIL` | `NOT VERIFIED` | `NOT APPLICABLE`
 | Distinct production `SESSION_SECRET` | **PASS** | Separate Production env id `Z597tZhd4imXq9QS` (rotated 2026-11-29). |
 | Remove `DEMO_SESSION_SECRET` from production | **PASS** | Production target removed 2026-11-29T21:40Z. |
 | Secrets absent from client bundle | **PASS** | Client uses `VITE_API_MODE` only. |
-| Production endpoints intended | **PASS** (live) | `/api/health` **200** production/neon; `/api/auth/me` unauth **401** (2026-11-29T21:46Z). |
+| Production endpoints intended | **PASS** (live) | `/api/health` **200** production/neon; `/api/auth/me` unauth **401** (2026-11-29T21:46Z; health re-probed 22:08Z). |
 
 ### Production provisioning checklist (names only)
 
@@ -66,7 +66,7 @@ Statuses: `PASS` | `FAIL` | `NOT VERIFIED` | `NOT APPLICABLE`
 | Bounded DB retries | **PASS** | `withDbRetry` max 4; photo insert checks existing id. |
 | Neon free-tier suspend | **NOT VERIFIED** / residual risk | Project default `suspend_timeout_seconds=0`; ConnectTimeout mitigated by warm/retry — paid compute still recommended. |
 | Production restore drill | **NOT VERIFIED** | Staging restore PASS; `list_snapshots` → `[]` on 2026-11-29; production restore must use isolated fork. |
-| RPO/RTO | **NOT VERIFIED** | Still requires operator approval (`BACKUP_AND_ENV.md`). |
+| RPO/RTO | **NOT VERIFIED** | Draft `PRODUCTION_RPO_RTO_APPROVAL.md` unsigned; proposed DB RPO 1h unmet by 6h Neon history. |
 
 ---
 
@@ -147,7 +147,7 @@ Statuses: `PASS` | `FAIL` | `NOT VERIFIED` | `NOT APPLICABLE`
 | --- | --- | --- |
 | Real coordinator in Production DB | **PARTIAL** | 1 active `COORDINATEUR`, domain `@bceco.cd`, `is_demo_data=false` |
 | Zero demo users | **PASS** | demo_emails=0, demo_flagged=0 |
-| Coordinator login / dashboard / exports | **NOT VERIFIED** | Blocked by live `/api/auth` 404 |
+| Coordinator login / dashboard / exports | **NOT VERIFIED** | API healthy; blocked on OOB credentials (not held by agent) |
 | Agent create requires explicit password | **PASS** (code) | API + UI; live UI not exercised on Production |
 
 ## 11. Monitoring / recovery ops
@@ -155,9 +155,9 @@ Statuses: `PASS` | `FAIL` | `NOT VERIFIED` | `NOT APPLICABLE`
 | Requirement | Status | Evidence |
 | --- | --- | --- |
 | Structured logs / correlation | **PASS** (code) | Not proven on live Production function logs |
-| Alerts configured and tested | **NOT VERIFIED** | `PRODUCTION_MONITORING.md` contacts still empty |
-| Rollback documented | **PASS** (docs) | Executable only after a known-good Production deploy exists |
-| Staging Blob rotated | **NOT VERIFIED** | Same staging store/token env id as prior audit |
+| Alerts configured and tested | **NOT VERIFIED** | No drains/webhooks; contacts empty; no alert receipt (`PRODUCTION_MONITORING.md`) |
+| Rollback documented | **PASS** (docs) | Known-good Production deploys exist (`dpl_gw4zDaMDP3cY99QtbBJnWmrYmXLt`, `dpl_J7N3rGdCxDnBX4Fw8zC78n2NpxNq`) |
+| Staging Blob rotated | **PARTIAL** | Env rebound + OIDC vars; token hash unchanged — dashboard revoke/restore still required |
 
 ---
 

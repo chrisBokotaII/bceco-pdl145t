@@ -1,27 +1,30 @@
-import React, { useState } from 'react';
-import { AlertCircle, Building2, Lock, Mail, UserCheck, WifiOff } from 'lucide-react';
+import React, { lazy, Suspense, useState } from 'react';
+import { AlertCircle, Building2, Lock, Mail, WifiOff } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
-import {
-  APP_TITLE,
-  DEMO_ACCOUNTS_DISPLAY,
-  DEMO_BANNER_TEXT,
-  INSTITUTION_REF,
-} from '../../domain/constants';
+import { APP_TITLE, INSTITUTION_REF } from '../../domain/constants';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { fadeUp, staggerContainer } from '../../motion/presets';
 import { PWAInstallButton } from '../common/PWAInstallButton';
 import { ThemeSwitcher } from '../common/ThemeSwitcher';
 
+/** True when the SPA is built for Neon/Postgres API (Production / staging preview). */
+const USE_NEON_API = import.meta.env.VITE_API_MODE === 'postgres';
+
+/** Compile-time eliminated when VITE_API_MODE=postgres (Production). */
+const DemoAccountPicker = USE_NEON_API
+  ? null
+  : lazy(() => import('./DemoAccountPicker').then((m) => ({ default: m.DemoAccountPicker })));
+
 export const LoginScreen: React.FC = () => {
   const { loginDemo, isOnline } = useApp();
   const reduced = usePrefersReducedMotion();
-  const [email, setEmail] = useState('coordinateur.demo@pd145t.test');
-  const [password, setPassword] = useState('Demo2026!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleDemoSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
@@ -56,10 +59,13 @@ export const LoginScreen: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-app-page flex flex-col">
-      {/* Institutional Demonstration Notice */}
-      <div className="bg-amber-50 border-b border-amber-200 px-3 sm:px-4 py-2 text-xs font-medium text-amber-950">
-        <p className="text-center">{DEMO_BANNER_TEXT}</p>
-      </div>
+      {!USE_NEON_API ? (
+        <div className="bg-amber-50 border-b border-amber-200 px-3 sm:px-4 py-2 text-xs font-medium text-amber-950">
+          <p className="text-center">
+            Environnement de démonstration — données fictives, hors Production opérationnelle.
+          </p>
+        </div>
+      ) : null}
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-8 lg:p-12">
         <motion.div
@@ -68,7 +74,6 @@ export const LoginScreen: React.FC = () => {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: reduced ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
         >
-          {/* Left Institutional Panel */}
           <section className="lg:col-span-5 bg-app-sidebar text-white p-8 lg:p-10 flex flex-col justify-between">
             <motion.div
               className="space-y-6"
@@ -101,7 +106,6 @@ export const LoginScreen: React.FC = () => {
             </div>
           </section>
 
-          {/* Right Authentication Panel */}
           <section className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-center">
             <motion.div
               className="max-w-lg w-full mx-auto space-y-6"
@@ -113,7 +117,9 @@ export const LoginScreen: React.FC = () => {
                 <div>
                   <h2 className="text-xl font-bold text-app-primary">Connexion à la plateforme</h2>
                   <p className="text-sm text-app-secondary mt-1">
-                    Sélectionnez un compte de démonstration préconfiguré pour accéder à la plateforme.
+                    {USE_NEON_API
+                      ? 'Saisissez vos identifiants professionnels BCECO pour accéder à la plateforme.'
+                      : 'Sélectionnez un compte de démonstration préconfiguré pour accéder à la plateforme.'}
                   </p>
                 </div>
                 <ThemeSwitcher variant="segmented" showLabel className="shrink-0" />
@@ -139,13 +145,16 @@ export const LoginScreen: React.FC = () => {
                 </div>
               )}
 
-              {/* Isolated Demo Authentication Form */}
-              <form onSubmit={handleDemoSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-700">
-                    Adaptateur de démonstration isolé (comptes fictifs)
+                    {USE_NEON_API
+                      ? 'Authentification sécurisée'
+                      : 'Adaptateur de démonstration isolé (comptes fictifs)'}
                   </span>
-                  <span className="text-xs text-slate-500">Contrôle RBAC actif</span>
+                  <span className="text-xs text-slate-500">
+                    {USE_NEON_API ? 'Environnement opérationnel' : 'Contrôle RBAC actif'}
+                  </span>
                 </div>
 
                 <div>
@@ -158,9 +167,10 @@ export const LoginScreen: React.FC = () => {
                       id="login-email"
                       type="email"
                       required
+                      autoComplete="username"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="coordinateur.demo@pd145t.test"
+                      placeholder={USE_NEON_API ? 'prenom.nom@bceco.cd' : 'email@example.test'}
                       className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-md bg-white text-slate-900 focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
                     />
                   </div>
@@ -176,6 +186,7 @@ export const LoginScreen: React.FC = () => {
                       id="login-password"
                       type="password"
                       required
+                      autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-md bg-white text-slate-900 focus:border-blue-700 focus:ring-1 focus:ring-blue-700"
@@ -188,50 +199,24 @@ export const LoginScreen: React.FC = () => {
                   disabled={submitting}
                   className="w-full py-2.5 px-4 bg-[#0F2544] text-white text-sm font-semibold rounded-md hover:bg-[#16325B] disabled:opacity-60 transition-colors min-h-[44px]"
                 >
-                  {submitting ? 'Authentification en cours…' : 'Se connecter (Mode Démonstration)'}
+                  {submitting
+                    ? 'Authentification en cours…'
+                    : USE_NEON_API
+                      ? 'Se connecter'
+                      : 'Se connecter (Mode Démonstration)'}
                 </button>
               </form>
 
-              {/* Quick-fill & Direct Access Demo Credentials */}
-              <div className="border-t border-slate-200 pt-5 space-y-2.5">
-                <p className="text-xs font-semibold text-slate-700">
-                  Comptes de démonstration préconfigurés (mot de passe : <span className="font-mono">Demo2026!</span>)
-                </p>
-                <div className="divide-y divide-slate-200 border border-slate-200 rounded-md">
-                  {DEMO_ACCOUNTS_DISPLAY.map((acc) => {
-                    const isSelected = email.toLowerCase() === acc.email.toLowerCase();
-                    return (
-                      <div
-                        key={acc.email}
-                        className={`px-3.5 py-2.5 transition-colors flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 ${
-                          isSelected ? 'bg-blue-50/70' : 'bg-white hover:bg-slate-50'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => handleQuickFill(acc.email, acc.passwordHint)}
-                          className="min-w-0 flex-1 text-left"
-                        >
-                          <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
-                            <UserCheck className="w-3.5 h-3.5 text-blue-700 shrink-0" />
-                            <span className="truncate">{acc.label}</span>
-                          </div>
-                          <p className="text-xs font-mono text-slate-600 mt-0.5 truncate">{acc.email}</p>
-                          <p className="text-[11px] text-slate-500 mt-0.5">{acc.scope}</p>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={submitting}
-                          onClick={() => handleQuickLogin(acc.email, acc.passwordHint)}
-                          className="px-3 py-1.5 text-xs font-semibold text-[#0F2544] bg-white border border-slate-300 rounded-md hover:bg-slate-100 whitespace-nowrap shrink-0 min-h-[36px] disabled:opacity-50"
-                        >
-                          Accéder
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+              {!USE_NEON_API && DemoAccountPicker ? (
+                <Suspense fallback={null}>
+                  <DemoAccountPicker
+                    email={email}
+                    submitting={submitting}
+                    onQuickFill={handleQuickFill}
+                    onQuickLogin={handleQuickLogin}
+                  />
+                </Suspense>
+              ) : null}
             </motion.div>
           </section>
         </motion.div>
