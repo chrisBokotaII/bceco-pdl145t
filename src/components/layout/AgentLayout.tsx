@@ -7,6 +7,7 @@ import {
   FolderKanban,
   History,
   MapPinned,
+  MessageCircle,
   RefreshCw,
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -17,7 +18,7 @@ import { OfflineSyncBanner } from '../common/OfflineSyncBanner';
 import { PWAInstallButton } from '../common/PWAInstallButton';
 import { UserAccountMenu } from '../common/UserAccountMenu';
 
-export type AgentTab = 'projects' | 'form' | 'roadmap' | 'history' | 'sync';
+export type AgentTab = 'projects' | 'form' | 'roadmap' | 'history' | 'messages' | 'sync';
 
 interface Props {
   activeTab: AgentTab;
@@ -32,11 +33,35 @@ export const AgentLayout: React.FC<Props> = ({ activeTab, onSelectTab, children 
     localDrafts,
     reports,
     isSyncing,
+    unreadMessageCount,
+    currentUser,
   } = useApp();
   const reduced = usePrefersReducedMotion();
+  const [pendingMessageCount, setPendingMessageCount] = React.useState(0);
+
+  React.useEffect(() => {
+    if (!currentUser) {
+      setPendingMessageCount(0);
+      return;
+    }
+    let cancelled = false;
+    const tick = () => {
+      void import('../../services/offline/indexedDb').then(({ offlineStorage }) =>
+        offlineStorage.countPendingMessages(currentUser.id).then((n) => {
+          if (!cancelled) setPendingMessageCount(n);
+        })
+      );
+    };
+    tick();
+    const id = window.setInterval(tick, 15_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [currentUser, isSyncing, unreadMessageCount]);
 
   const returnedCount = reports.filter((r) => r.status === 'RETOURNE').length;
-  const pendingSyncCount = syncQueue.length;
+  const pendingSyncCount = syncQueue.length + pendingMessageCount;
   const conflictCount =
     syncQueue.filter((q) => q.conflictDetected).length +
     reports.filter((r) => r.syncStatus === 'CONFLIT_AFFECTATION').length;
@@ -57,6 +82,13 @@ export const AgentLayout: React.FC<Props> = ({ activeTab, onSelectTab, children 
       shortLabel: 'Fiches',
       icon: History,
       count: returnedCount + localDrafts.length,
+    },
+    {
+      id: 'messages',
+      label: 'Messages',
+      shortLabel: 'Msgs',
+      icon: MessageCircle,
+      count: unreadMessageCount || undefined,
     },
     {
       id: 'sync',
@@ -149,7 +181,7 @@ export const AgentLayout: React.FC<Props> = ({ activeTab, onSelectTab, children 
       {/* Mobile Fixed Bottom Thumb-Zone Navigation (56px height, >= 44px touch targets) */}
       <nav
         aria-label="Navigation mobile Agent"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-app-nav border-t border-app-border grid grid-cols-5 pb-safe no-print"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-app-nav border-t border-app-border grid grid-cols-6 pb-safe no-print"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -160,7 +192,7 @@ export const AgentLayout: React.FC<Props> = ({ activeTab, onSelectTab, children 
               type="button"
               onClick={() => onSelectTab(tab.id)}
               className={`min-h-[54px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium relative transition-colors ${
-                active ? 'text-app-brand font-semibold' : 'text-app-muted-fg'
+                active ? 'text-app-brand dark:text-app-accent font-semibold' : 'text-app-muted-fg'
               }`}
             >
               {active && !reduced && (

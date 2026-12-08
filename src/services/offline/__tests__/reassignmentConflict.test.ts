@@ -157,6 +157,38 @@ function mockRepo(opts: { submitImpl: () => Promise<SubmitReportResult> }): Data
       summary: 'conflict',
       createdAt: new Date().toISOString(),
     }),
+    listConversations: async () => [],
+    openConversation: async () => {
+      throw new Error('unused');
+    },
+    listMessages: async () => [],
+    sendMessage: async () => {
+      throw new Error('unused');
+    },
+    markConversationRead: async () => ({ unreadCount: 0 }),
+    getUnreadMessageCount: async () => 0,
+    setConversationPresence: async () => undefined,
+    getConversationPresence: async () => ({ state: 'idle' as const, updatedAt: null }),
+    reactToMessage: async () => ({ ok: true, removed: false, emoji: '👍' }),
+    pinMessage: async () => undefined,
+    unpinMessage: async () => undefined,
+    starMessage: async () => ({ starred: true }),
+    editMessage: async () => {
+      throw new Error('unused');
+    },
+    deleteMessage: async () => undefined,
+    forwardMessage: async () => {
+      throw new Error('unused');
+    },
+    listStarredMessages: async () => [],
+    searchMessages: async () => ({ messages: [], nextBefore: null }),
+    acknowledgeMessage: async () => undefined,
+    markConversationUnread: async () => undefined,
+    clearConversationForMe: async () => undefined,
+    upsertMessagingPublicKey: async () => undefined,
+    getMessagingPublicKey: async () => null,
+    listConversationKeyWraps: async () => [],
+    putConversationKeyWraps: async () => undefined,
   };
 }
 

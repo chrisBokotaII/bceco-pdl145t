@@ -3,11 +3,13 @@ import { generateUniqueId } from '../../domain/formatters';
 import type {
   AgentAssignment,
   FieldReport,
+  OfflineMessageSyncStatus,
   Project,
   ReportPhoto,
   SyncLog,
   UserProfile,
 } from '../../types/domain';
+import type { DataRepository } from '../repository/types';
 
 export type QueuedPhotoStatus = 'QUEUED' | 'UPLOADING' | 'UPLOADED' | 'FAILED';
 
@@ -73,6 +75,49 @@ export interface LocalBackupExport {
   syncLogs: SyncLog[];
 }
 
+export interface QueuedMessageItem {
+  id: string;
+  clientMessageId: string;
+  conversationId: string;
+  agentId: string;
+  content: string;
+  messageType?: 'TEXT' | 'IMAGE' | 'FILE' | 'VOICE';
+  projectId?: string | null;
+  replyToMessageId?: string | null;
+  attachments?: Array<{
+    fileName: string;
+    mimeType: string;
+    dataUrl: string;
+    durationMs?: number | null;
+  }>;
+  status: OfflineMessageSyncStatus;
+  queuedAt: string;
+  retryCount: number;
+  lastError?: string;
+  lastAttemptAt?: string;
+}
+
+export type QueuedMessageActionKind =
+  | 'react'
+  | 'pin'
+  | 'unpin'
+  | 'star'
+  | 'edit'
+  | 'delete';
+
+export interface QueuedMessageActionItem {
+  id: string;
+  clientActionId: string;
+  userId: string;
+  messageId: string;
+  kind: QueuedMessageActionKind;
+  payload?: { emoji?: string; content?: string; scope?: 'me' | 'everyone' };
+  status: OfflineMessageSyncStatus;
+  queuedAt: string;
+  retryCount: number;
+  lastError?: string;
+}
+
 interface BcecoOfflineDB extends DBSchema {
   assignedProjects: {
     key: string; // `${userId}::${project.id}`
@@ -113,10 +158,20 @@ interface BcecoOfflineDB extends DBSchema {
     key: string;
     value: OfflineMetaRecord;
   };
+  messageOutbox: {
+    key: string;
+    value: QueuedMessageItem;
+    indexes: { 'by-agent': string; 'by-status': string; 'by-client-id': string };
+  };
+  messageActionOutbox: {
+    key: string;
+    value: QueuedMessageActionItem;
+    indexes: { 'by-user': string; 'by-status': string; 'by-client-action-id': string };
+  };
 }
 
 export const OFFLINE_DB_NAME = 'bceco_pdl145t_terrain_offline_v1';
-export const OFFLINE_DB_VERSION = 3;
+export const OFFLINE_DB_VERSION = 5;
 
 let dbPromise: Promise<IDBPDatabase<BcecoOfflineDB>> | null = null;
 
@@ -182,10 +237,197 @@ function getOfflineDb(): Promise<IDBPDatabase<BcecoOfflineDB>> {
         if (!db.objectStoreNames.contains('meta')) {
           db.createObjectStore('meta', { keyPath: 'key' });
         }
+        if (!db.objectStoreNames.contains('messageOutbox')) {
+          const store = db.createObjectStore('messageOutbox', { keyPath: 'id' });
+          store.createIndex('by-agent', 'agentId');
+          store.createIndex('by-status', 'status');
+          store.createIndex('by-client-id', 'clientMessageId');
+        }
+        if (!db.objectStoreNames.contains('messageActionOutbox')) {
+          const store = db.createObjectStore('messageActionOutbox', { keyPath: 'id' });
+          store.createIndex('by-user', 'userId');
+          store.createIndex('by-status', 'status');
+          store.createIndex('by-client-action-id', 'clientActionId');
+        }
       },
     });
   }
   return dbPromise;
+}
+
+export async function listMessageOutbox(agentId: string): Promise<QueuedMessageItem[]> {
+  const db = await getOfflineDb();
+  const rows = await db.getAllFromIndex('messageOutbox', 'by-agent', agentId);
+  return rows
+    .filter((r) => r.status === 'PENDING' || r.status === 'SENDING' || r.status === 'FAILED')
+    .sort((a, b) => a.queuedAt.localeCompare(b.queuedAt));
+}
+
+export async function enqueueMessageOutbox(item: QueuedMessageItem): Promise<void> {
+  const db = await getOfflineDb();
+  const existing = await db.getFromIndex('messageOutbox', 'by-client-id', item.clientMessageId);
+  if (existing) return;
+  await db.put('messageOutbox', item);
+}
+
+async function sendOutboxItem(
+  item: QueuedMessageItem,
+  currentUser: UserProfile,
+  repository: DataRepository
+): Promise<void> {
+  const db = await getOfflineDb();
+  await db.put('messageOutbox', {
+    ...item,
+    status: 'SENDING',
+    lastAttemptAt: new Date().toISOString(),
+  });
+  try {
+    const hasVoice = item.messageType === 'VOICE' ||
+      item.attachments?.some((a) => a.mimeType.startsWith('audio/'));
+    const base = {
+      clientMessageId: item.clientMessageId,
+      content: item.content,
+      projectId: item.projectId,
+      replyToMessageId: item.replyToMessageId ?? null,
+      attachments: item.attachments,
+      messageType: (hasVoice
+        ? 'VOICE'
+        : item.attachments?.length
+          ? item.messageType === 'FILE'
+            ? 'FILE'
+            : 'IMAGE'
+          : 'TEXT') as 'TEXT' | 'IMAGE' | 'FILE' | 'VOICE',
+    };
+    let payload: import('../repository/types').SendChatMessageInput = base;
+    try {
+      const { encryptOutgoingMessage } = await import('../e2e/e2eMessaging');
+      const list = await repository.listConversations(currentUser);
+      const conv = list.find((c) => c.id === item.conversationId);
+      if (conv && !item.content.startsWith('BCECO-E2E:v1:')) {
+        payload = await encryptOutgoingMessage(currentUser, repository, conv, base);
+      }
+    } catch {
+      /* send plaintext only if E2E setup unavailable; server still stores what client sends */
+    }
+    await repository.sendMessage(currentUser, item.conversationId, payload);
+    await db.delete('messageOutbox', item.id);
+  } catch (err) {
+    await db.put('messageOutbox', {
+      ...item,
+      status: 'FAILED',
+      retryCount: item.retryCount + 1,
+      lastError: err instanceof Error ? err.message : 'Échec de synchronisation',
+      lastAttemptAt: new Date().toISOString(),
+    });
+    throw err;
+  }
+}
+
+export async function enqueueMessageActionOutbox(item: QueuedMessageActionItem): Promise<void> {
+  const db = await getOfflineDb();
+  const existing = await db.getFromIndex(
+    'messageActionOutbox',
+    'by-client-action-id',
+    item.clientActionId
+  );
+  if (existing) return;
+  await db.put('messageActionOutbox', item);
+}
+
+async function sendActionOutboxItem(
+  item: QueuedMessageActionItem,
+  currentUser: UserProfile,
+  repository: DataRepository
+): Promise<void> {
+  const db = await getOfflineDb();
+  await db.put('messageActionOutbox', { ...item, status: 'SENDING' });
+  try {
+    switch (item.kind) {
+      case 'react':
+        await repository.reactToMessage(currentUser, item.messageId, String(item.payload?.emoji || ''));
+        break;
+      case 'pin':
+        await repository.pinMessage(currentUser, item.messageId);
+        break;
+      case 'unpin':
+        await repository.unpinMessage(currentUser, item.messageId);
+        break;
+      case 'star':
+        await repository.starMessage(currentUser, item.messageId);
+        break;
+      case 'edit':
+        await repository.editMessage(currentUser, item.messageId, String(item.payload?.content || ''));
+        break;
+      case 'delete':
+        await repository.deleteMessage(
+          currentUser,
+          item.messageId,
+          item.payload?.scope === 'everyone' ? 'everyone' : 'me'
+        );
+        break;
+      default:
+        break;
+    }
+    await db.delete('messageActionOutbox', item.id);
+  } catch (err) {
+    await db.put('messageActionOutbox', {
+      ...item,
+      status: 'FAILED',
+      retryCount: item.retryCount + 1,
+      lastError: err instanceof Error ? err.message : 'Échec de synchronisation',
+    });
+    throw err;
+  }
+}
+
+export async function flushMessageActionOutbox(
+  currentUser: UserProfile,
+  repository: DataRepository
+): Promise<void> {
+  const db = await getOfflineDb();
+  const rows = await db.getAllFromIndex('messageActionOutbox', 'by-user', currentUser.id);
+  for (const item of rows.filter((r) => r.status === 'PENDING' || r.status === 'FAILED' || r.status === 'SENDING')) {
+    try {
+      await sendActionOutboxItem(
+        item.status === 'SENDING' ? { ...item, status: 'PENDING' } : item,
+        currentUser,
+        repository
+      );
+    } catch {
+      /* continue */
+    }
+  }
+}
+
+export async function flushMessageOutbox(
+  currentUser: UserProfile,
+  repository: DataRepository
+): Promise<void> {
+  const rows = await listMessageOutbox(currentUser.id);
+  for (const item of rows) {
+    // Retry PENDING / FAILED / stale SENDING. Server idempotency on clientMessageId
+    // makes concurrent or interrupted SENDING retries safe.
+    try {
+      await sendOutboxItem(
+        item.status === 'SENDING' ? { ...item, status: 'PENDING' } : item,
+        currentUser,
+        repository
+      );
+    } catch {
+      // continue remaining items
+    }
+  }
+}
+
+export async function retryMessageOutboxItem(
+  clientMessageId: string,
+  currentUser: UserProfile,
+  repository: DataRepository
+): Promise<void> {
+  const db = await getOfflineDb();
+  const item = await db.getFromIndex('messageOutbox', 'by-client-id', clientMessageId);
+  if (!item || item.agentId !== currentUser.id) return;
+  await sendOutboxItem({ ...item, status: 'PENDING' }, currentUser, repository);
 }
 
 /**
@@ -584,10 +826,13 @@ export const offlineStorage = {
   // ---------------------------------------------------------------------------
   // Crash / App Restart Recovery (resets interrupted UPLOADING / SYNCING items)
   // ---------------------------------------------------------------------------
-  async recoverInterruptedUploads(userId?: string): Promise<{ recoveredPhotos: number; recoveredReports: number }> {
+  async recoverInterruptedUploads(
+    userId?: string
+  ): Promise<{ recoveredPhotos: number; recoveredReports: number; recoveredMessages: number }> {
     const db = await getOfflineDb();
     let recoveredPhotos = 0;
     let recoveredReports = 0;
+    let recoveredMessages = 0;
 
     const photos = userId
       ? await db.getAllFromIndex('photoQueue', 'by-agent', userId)
@@ -615,7 +860,41 @@ export const offlineStorage = {
       }
     }
 
-    return { recoveredPhotos, recoveredReports };
+    const messages = userId
+      ? await db.getAllFromIndex('messageOutbox', 'by-agent', userId)
+      : await db.getAll('messageOutbox');
+    for (const m of messages) {
+      if (m.status === 'SENDING') {
+        await db.put('messageOutbox', {
+          ...m,
+          status: 'PENDING',
+          lastError: 'Envoi interrompu par redémarrage — remis en file automatiquement.',
+        });
+        recoveredMessages += 1;
+      }
+    }
+
+    return { recoveredPhotos, recoveredReports, recoveredMessages };
+  },
+
+  async countPendingMessages(userId: string): Promise<number> {
+    const rows = await listMessageOutbox(userId);
+    return rows.length;
+  },
+
+  async cacheAgentConversation(userId: string, conversation: unknown): Promise<void> {
+    const db = await getOfflineDb();
+    await db.put('meta', {
+      key: `agentMessagingConversation:${userId}`,
+      value: conversation,
+      updatedAt: new Date().toISOString(),
+    });
+  },
+
+  async getCachedAgentConversation<T = unknown>(userId: string): Promise<T | null> {
+    const db = await getOfflineDb();
+    const row = await db.get('meta', `agentMessagingConversation:${userId}`);
+    return (row?.value as T) ?? null;
   },
 
   // ---------------------------------------------------------------------------

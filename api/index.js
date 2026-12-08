@@ -8,11 +8,11 @@ var __export = (target, all) => {
   for (var name in all)
     __defProp(target, name, { get: all[name], enumerable: true });
 };
-var __copyProps = (to, from, except, desc2) => {
+var __copyProps = (to, from, except, desc4) => {
   if (from && typeof from === "object" || typeof from === "function") {
     for (let key of __getOwnPropNames(from))
       if (!__hasOwnProp.call(to, key) && key !== except)
-        __defProp(to, key, { get: () => from[key], enumerable: !(desc2 = __getOwnPropDesc(from, key)) || desc2.enumerable });
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc4 = __getOwnPropDesc(from, key)) || desc4.enumerable });
   }
   return to;
 };
@@ -4977,7 +4977,7 @@ Actions requises: ${report.constraints.urgentActionsRequired || "\u2014"}`
 // src/server/pgApi.ts
 var import_node_crypto3 = __toESM(require("node:crypto"), 1);
 var import_express = __toESM(require("express"), 1);
-var import_drizzle_orm4 = require("drizzle-orm");
+var import_drizzle_orm8 = require("drizzle-orm");
 
 // src/db/client.ts
 var import_serverless = require("@neondatabase/serverless");
@@ -4989,8 +4989,21 @@ var schema_exports = {};
 __export(schema_exports, {
   assignments: () => assignments,
   auditLogs: () => auditLogs,
+  conversationKeyWraps: () => conversationKeyWraps,
+  conversations: () => conversations,
   fieldReports: () => fieldReports,
   generatedReports: () => generatedReports,
+  messageAcknowledgements: () => messageAcknowledgements,
+  messageAttachments: () => messageAttachments,
+  messageDeletesForMe: () => messageDeletesForMe,
+  messageEditHistory: () => messageEditHistory,
+  messagePins: () => messagePins,
+  messageReactions: () => messageReactions,
+  messageStars: () => messageStars,
+  messages: () => messages,
+  messagingAuditLog: () => messagingAuditLog,
+  messagingPresence: () => messagingPresence,
+  messagingUserKeys: () => messagingUserKeys,
   photos: () => photos,
   projects: () => projects,
   sessions: () => sessions,
@@ -5221,6 +5234,207 @@ var auditLogs = (0, import_pg_core.pgTable)(
   },
   (t) => [(0, import_pg_core.index)("audit_logs_created_idx").on(t.createdAt)]
 );
+var conversations = (0, import_pg_core.pgTable)(
+  "conversations",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    agentId: (0, import_pg_core.text)("agent_id").notNull().references(() => users.id),
+    coordinatorId: (0, import_pg_core.text)("coordinator_id").notNull().references(() => users.id),
+    projectId: (0, import_pg_core.text)("project_id").references(() => projects.id),
+    createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: (0, import_pg_core.timestamp)("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    lastMessageAt: (0, import_pg_core.timestamp)("last_message_at", { withTimezone: true })
+  },
+  (t) => [
+    (0, import_pg_core.uniqueIndex)("conversations_agent_coord_uidx").on(t.agentId, t.coordinatorId),
+    (0, import_pg_core.index)("conversations_agent_idx").on(t.agentId),
+    (0, import_pg_core.index)("conversations_coord_idx").on(t.coordinatorId),
+    (0, import_pg_core.index)("conversations_last_msg_idx").on(t.lastMessageAt)
+  ]
+);
+var messages = (0, import_pg_core.pgTable)(
+  "messages",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    conversationId: (0, import_pg_core.text)("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+    senderId: (0, import_pg_core.text)("sender_id").notNull().references(() => users.id),
+    senderRole: (0, import_pg_core.text)("sender_role").notNull(),
+    messageType: (0, import_pg_core.text)("message_type").notNull().default("TEXT"),
+    content: (0, import_pg_core.text)("content").notNull().default(""),
+    clientMessageId: (0, import_pg_core.text)("client_message_id").notNull(),
+    projectId: (0, import_pg_core.text)("project_id").references(() => projects.id),
+    createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: (0, import_pg_core.timestamp)("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    sentAt: (0, import_pg_core.timestamp)("sent_at", { withTimezone: true }).notNull().defaultNow(),
+    deliveredAt: (0, import_pg_core.timestamp)("delivered_at", { withTimezone: true }),
+    readAt: (0, import_pg_core.timestamp)("read_at", { withTimezone: true }),
+    deliveryStatus: (0, import_pg_core.text)("delivery_status").notNull().default("SENT"),
+    // Self-FK enforced in SQL migration (drizzle circular ref avoided here).
+    replyToMessageId: (0, import_pg_core.text)("reply_to_message_id"),
+    forwardedFromMessageId: (0, import_pg_core.text)("forwarded_from_message_id"),
+    forwardedFromSenderName: (0, import_pg_core.text)("forwarded_from_sender_name"),
+    editedAt: (0, import_pg_core.timestamp)("edited_at", { withTimezone: true }),
+    deletedForEveryoneAt: (0, import_pg_core.timestamp)("deleted_for_everyone_at", { withTimezone: true }),
+    isUrgent: (0, import_pg_core.boolean)("is_urgent").notNull().default(false),
+    fieldReportId: (0, import_pg_core.text)("field_report_id").references(() => fieldReports.id, {
+      onDelete: "set null"
+    }),
+    requiresAcknowledgement: (0, import_pg_core.boolean)("requires_acknowledgement").notNull().default(false)
+  },
+  (t) => [
+    (0, import_pg_core.uniqueIndex)("messages_client_msg_uidx").on(t.senderId, t.clientMessageId),
+    (0, import_pg_core.index)("messages_conversation_created_idx").on(t.conversationId, t.createdAt),
+    (0, import_pg_core.index)("messages_unread_idx").on(t.conversationId, t.readAt),
+    (0, import_pg_core.index)("messages_reply_to_idx").on(t.replyToMessageId),
+    (0, import_pg_core.index)("messages_field_report_idx").on(t.fieldReportId)
+  ]
+);
+var messageAttachments = (0, import_pg_core.pgTable)(
+  "message_attachments",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    messageId: (0, import_pg_core.text)("message_id").notNull().references(() => messages.id, { onDelete: "cascade" }),
+    fileName: (0, import_pg_core.text)("file_name").notNull(),
+    mimeType: (0, import_pg_core.text)("mime_type").notNull(),
+    fileSize: (0, import_pg_core.integer)("file_size").notNull().default(0),
+    storageKey: (0, import_pg_core.text)("storage_key").notNull(),
+    durationMs: (0, import_pg_core.integer)("duration_ms"),
+    caption: (0, import_pg_core.text)("caption"),
+    createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [(0, import_pg_core.index)("message_attachments_message_idx").on(t.messageId)]
+);
+var messageReactions = (0, import_pg_core.pgTable)(
+  "message_reactions",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    messageId: (0, import_pg_core.text)("message_id").notNull().references(() => messages.id, { onDelete: "cascade" }),
+    userId: (0, import_pg_core.text)("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    emoji: (0, import_pg_core.text)("emoji").notNull(),
+    createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: (0, import_pg_core.timestamp)("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    (0, import_pg_core.uniqueIndex)("message_reactions_user_msg_uidx").on(t.messageId, t.userId),
+    (0, import_pg_core.index)("message_reactions_message_idx").on(t.messageId)
+  ]
+);
+var messagePins = (0, import_pg_core.pgTable)(
+  "message_pins",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    conversationId: (0, import_pg_core.text)("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+    messageId: (0, import_pg_core.text)("message_id").notNull().references(() => messages.id, { onDelete: "cascade" }),
+    pinnedBy: (0, import_pg_core.text)("pinned_by").notNull().references(() => users.id),
+    pinnedAt: (0, import_pg_core.timestamp)("pinned_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    (0, import_pg_core.uniqueIndex)("message_pins_conv_msg_uidx").on(t.conversationId, t.messageId),
+    (0, import_pg_core.index)("message_pins_conversation_idx").on(t.conversationId)
+  ]
+);
+var messageStars = (0, import_pg_core.pgTable)(
+  "message_stars",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    userId: (0, import_pg_core.text)("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    messageId: (0, import_pg_core.text)("message_id").notNull().references(() => messages.id, { onDelete: "cascade" }),
+    conversationId: (0, import_pg_core.text)("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+    starredAt: (0, import_pg_core.timestamp)("starred_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    (0, import_pg_core.uniqueIndex)("message_stars_user_msg_uidx").on(t.userId, t.messageId),
+    (0, import_pg_core.index)("message_stars_user_idx").on(t.userId)
+  ]
+);
+var messageEditHistory = (0, import_pg_core.pgTable)(
+  "message_edit_history",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    messageId: (0, import_pg_core.text)("message_id").notNull().references(() => messages.id, { onDelete: "cascade" }),
+    previousContent: (0, import_pg_core.text)("previous_content").notNull(),
+    editedBy: (0, import_pg_core.text)("edited_by").notNull().references(() => users.id),
+    editedAt: (0, import_pg_core.timestamp)("edited_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [(0, import_pg_core.index)("message_edit_history_message_idx").on(t.messageId)]
+);
+var messageDeletesForMe = (0, import_pg_core.pgTable)(
+  "message_deletes_for_me",
+  {
+    userId: (0, import_pg_core.text)("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    messageId: (0, import_pg_core.text)("message_id").notNull().references(() => messages.id, { onDelete: "cascade" }),
+    deletedAt: (0, import_pg_core.timestamp)("deleted_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [(0, import_pg_core.primaryKey)({ columns: [t.userId, t.messageId] })]
+);
+var messageAcknowledgements = (0, import_pg_core.pgTable)(
+  "message_acknowledgements",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    messageId: (0, import_pg_core.text)("message_id").notNull().references(() => messages.id, { onDelete: "cascade" }),
+    conversationId: (0, import_pg_core.text)("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+    requestedBy: (0, import_pg_core.text)("requested_by").notNull().references(() => users.id),
+    requiredFrom: (0, import_pg_core.text)("required_from").notNull().references(() => users.id),
+    acknowledgedAt: (0, import_pg_core.timestamp)("acknowledged_at", { withTimezone: true }),
+    acknowledgedBy: (0, import_pg_core.text)("acknowledged_by").references(() => users.id),
+    createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    (0, import_pg_core.uniqueIndex)("message_acknowledgements_msg_uidx").on(t.messageId),
+    (0, import_pg_core.index)("message_acknowledgements_required_idx").on(t.requiredFrom, t.acknowledgedAt)
+  ]
+);
+var messagingAuditLog = (0, import_pg_core.pgTable)(
+  "messaging_audit_log",
+  {
+    id: (0, import_pg_core.text)("id").primaryKey(),
+    conversationId: (0, import_pg_core.text)("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+    messageId: (0, import_pg_core.text)("message_id").references(() => messages.id, { onDelete: "set null" }),
+    actorId: (0, import_pg_core.text)("actor_id").notNull().references(() => users.id),
+    action: (0, import_pg_core.text)("action").notNull(),
+    metadataJson: (0, import_pg_core.text)("metadata_json"),
+    createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    (0, import_pg_core.index)("messaging_audit_conversation_idx").on(t.conversationId, t.createdAt),
+    (0, import_pg_core.index)("messaging_audit_actor_idx").on(t.actorId, t.createdAt)
+  ]
+);
+var messagingPresence = (0, import_pg_core.pgTable)(
+  "messaging_presence",
+  {
+    conversationId: (0, import_pg_core.text)("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+    userId: (0, import_pg_core.text)("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    state: (0, import_pg_core.text)("state").notNull().default("idle"),
+    updatedAt: (0, import_pg_core.timestamp)("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    (0, import_pg_core.primaryKey)({ columns: [t.conversationId, t.userId] }),
+    (0, import_pg_core.index)("messaging_presence_updated_idx").on(t.updatedAt)
+  ]
+);
+var messagingUserKeys = (0, import_pg_core.pgTable)("messaging_user_keys", {
+  userId: (0, import_pg_core.text)("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  publicKeySpki: (0, import_pg_core.text)("public_key_spki").notNull(),
+  createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: (0, import_pg_core.timestamp)("updated_at", { withTimezone: true }).notNull().defaultNow()
+});
+var conversationKeyWraps = (0, import_pg_core.pgTable)(
+  "conversation_key_wraps",
+  {
+    conversationId: (0, import_pg_core.text)("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+    userId: (0, import_pg_core.text)("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    ephemeralPublicKey: (0, import_pg_core.text)("ephemeral_public_key").notNull(),
+    iv: (0, import_pg_core.text)("iv").notNull(),
+    ciphertext: (0, import_pg_core.text)("ciphertext").notNull(),
+    createdAt: (0, import_pg_core.timestamp)("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: (0, import_pg_core.timestamp)("updated_at", { withTimezone: true }).notNull().defaultNow()
+  },
+  (t) => [
+    (0, import_pg_core.primaryKey)({ columns: [t.conversationId, t.userId] }),
+    (0, import_pg_core.index)("conversation_key_wraps_user_idx").on(t.userId)
+  ]
+);
 
 // src/db/client.ts
 var cached = null;
@@ -5235,8 +5449,8 @@ function getDb() {
     throw new Error("DATABASE_URL is required for the Postgres-backed API.");
   }
   if (!cached) {
-    const sql = (0, import_serverless.neon)(url);
-    cached = (0, import_neon_http.drizzle)(sql, { schema: schema_exports });
+    const sql4 = (0, import_serverless.neon)(url);
+    cached = (0, import_neon_http.drizzle)(sql4, { schema: schema_exports });
   }
   return cached;
 }
@@ -5536,6 +5750,94 @@ function toGeneratedReport(row) {
     createdAt: row.createdAt.toISOString()
   };
 }
+function toMessageAttachment(row, contentUrl) {
+  return {
+    id: row.id,
+    messageId: row.messageId,
+    fileName: row.fileName,
+    mimeType: row.mimeType,
+    fileSize: row.fileSize,
+    contentUrl,
+    durationMs: row.durationMs ?? null,
+    caption: row.caption ?? null,
+    createdAt: iso(row.createdAt)
+  };
+}
+function resolveMessageDeliveryStatus(row) {
+  if (row.readAt) return "READ";
+  if (row.deliveryStatus === "READ") return "READ";
+  if (row.deliveryStatus === "FAILED") return "FAILED";
+  if (row.deliveredAt || row.deliveryStatus === "DELIVERED") return "DELIVERED";
+  return "SENT";
+}
+function toChatMessage(row, attachments = [], extras) {
+  const deleted = Boolean(row.deletedForEveryoneAt);
+  return {
+    id: row.id,
+    conversationId: row.conversationId,
+    senderId: row.senderId,
+    senderRole: row.senderRole,
+    senderName: extras?.senderName,
+    messageType: row.messageType,
+    content: deleted ? "" : row.content,
+    clientMessageId: row.clientMessageId,
+    projectId: row.projectId ?? null,
+    projectLabel: extras?.projectLabel ?? null,
+    createdAt: iso(row.createdAt),
+    updatedAt: iso(row.updatedAt),
+    sentAt: iso(row.sentAt),
+    deliveredAt: iso(row.deliveredAt) ?? null,
+    readAt: iso(row.readAt) ?? null,
+    deliveryStatus: resolveMessageDeliveryStatus(row),
+    attachments: deleted ? [] : attachments,
+    replyToMessageId: row.replyToMessageId ?? null,
+    replyTo: extras?.replyTo ?? null,
+    forwardedFromMessageId: row.forwardedFromMessageId ?? null,
+    forwardedFromSenderName: row.forwardedFromSenderName ?? null,
+    editedAt: iso(row.editedAt) ?? null,
+    deletedForEveryone: deleted,
+    pinned: extras?.pinned ?? false,
+    pinInfo: extras?.pinInfo ?? null,
+    starredByMe: extras?.starredByMe ?? false,
+    reactions: extras?.reactions ?? [],
+    isUrgent: Boolean(row.isUrgent),
+    fieldReportId: row.fieldReportId ?? null,
+    fieldReportLabel: extras?.fieldReportLabel ?? null,
+    requiresAcknowledgement: Boolean(
+      row.requiresAcknowledgement
+    ),
+    acknowledgement: extras?.acknowledgement ?? null
+  };
+}
+function conversationPeer(row, viewer) {
+  if (viewer.role === "COORDINATEUR") {
+    return { peerId: row.agentId, peerRole: "AGENT_TERRAIN" };
+  }
+  return { peerId: row.coordinatorId, peerRole: "COORDINATEUR" };
+}
+function toConversationSummary(row, viewer, peer, extras) {
+  const { peerId, peerRole } = conversationPeer(row, viewer);
+  return {
+    id: row.id,
+    agentId: row.agentId,
+    coordinatorId: row.coordinatorId,
+    projectId: row.projectId ?? null,
+    createdAt: iso(row.createdAt),
+    updatedAt: iso(row.updatedAt),
+    lastMessageAt: iso(row.lastMessageAt) ?? null,
+    peerId,
+    peerName: peer.fullName,
+    peerRole,
+    peerAvatarUrl: peer.avatarUrl,
+    peerProvinceScope: peer.provinceScope,
+    lastMessagePreview: extras.lastMessagePreview,
+    lastMessageSenderId: extras.lastMessageSenderId,
+    unreadCount: extras.unreadCount,
+    hasAttachment: extras.hasAttachment,
+    projectLabel: extras.projectLabel ?? null,
+    hasUrgent: extras.hasUrgent ?? false
+  };
+}
 
 // src/server/auth.ts
 var import_bcryptjs = __toESM(require("bcryptjs"), 1);
@@ -5805,7 +6107,11 @@ var ALLOWED_WHILE_MUST_CHANGE = [
   { method: "POST", path: "/api/auth/logout" },
   { method: "POST", path: "/api/demo/auth/logout" },
   { method: "POST", path: "/api/v1/account/password" },
-  { method: "POST", path: "/api/demo/account/password" }
+  { method: "POST", path: "/api/demo/account/password" },
+  { method: "GET", path: "/api/v1/account/avatar" },
+  { method: "GET", path: "/api/v1/account/profile-image" },
+  { method: "GET", path: "/api/demo/account/avatar" },
+  { method: "GET", path: "/api/demo/account/profile-image" }
 ];
 function isAllowedWhileMustChangePassword(method, path2) {
   const m = method.toUpperCase();
@@ -5864,6 +6170,1508 @@ function signedPhotoContentPath(photoId, userId) {
   const t = mintPhotoAccessToken(photoId, userId);
   return `/api/v1/photos/${encodeURIComponent(photoId)}/content?t=${encodeURIComponent(t)}`;
 }
+function mintAvatarAccessToken(targetUserId, viewerUserId, ttlMs = 15 * 60 * 1e3) {
+  const exp = Date.now() + ttlMs;
+  const payload = `avatar.${targetUserId}.${viewerUserId}.${exp}`;
+  const sig = import_node_crypto2.default.createHmac("sha256", secret()).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+function verifyAvatarAccessToken(token, targetUserId) {
+  const parts = token.split(".");
+  if (parts.length !== 5 || parts[0] !== "avatar") return { ok: false };
+  const [, tid, viewerUserId, expStr, sig] = parts;
+  if (tid !== targetUserId || !viewerUserId) return { ok: false };
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp < Date.now()) return { ok: false };
+  const payload = `avatar.${tid}.${viewerUserId}.${expStr}`;
+  let expected;
+  try {
+    expected = import_node_crypto2.default.createHmac("sha256", secret()).update(payload).digest("base64url");
+  } catch {
+    return { ok: false };
+  }
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !import_node_crypto2.default.timingSafeEqual(a, b)) return { ok: false };
+  return { ok: true, viewerUserId };
+}
+function signedAvatarPath(targetUserId, viewerUserId) {
+  const t = mintAvatarAccessToken(targetUserId, viewerUserId);
+  return `/api/v1/account/profile-image?userId=${encodeURIComponent(targetUserId)}&t=${encodeURIComponent(t)}`;
+}
+
+// src/server/messagingApi.ts
+var import_drizzle_orm6 = require("drizzle-orm");
+
+// src/server/messagingAudit.ts
+async function recordMessagingAudit(input) {
+  try {
+    const db = getDb();
+    await db.insert(messagingAuditLog).values({
+      id: generateUniqueId("MAL"),
+      conversationId: input.conversationId,
+      messageId: input.messageId ?? null,
+      actorId: input.actorId,
+      action: input.action,
+      metadataJson: input.metadata ? JSON.stringify(input.metadata) : null,
+      createdAt: /* @__PURE__ */ new Date()
+    });
+  } catch (err) {
+    console.error("messaging audit write failed", err);
+  }
+}
+
+// src/server/messagingPresence.ts
+var import_drizzle_orm3 = require("drizzle-orm");
+var PRESENCE_TTL_MS = 8e3;
+var memoryStore = /* @__PURE__ */ new Map();
+function pruneMemory(conversationId) {
+  const byUser = memoryStore.get(conversationId);
+  if (!byUser) return;
+  const now = Date.now();
+  for (const [uid, snap] of byUser) {
+    if (snap.state === "idle" || now - snap.updatedAt > PRESENCE_TTL_MS) {
+      byUser.delete(uid);
+    }
+  }
+  if (byUser.size === 0) memoryStore.delete(conversationId);
+}
+function setMessagingPresence(conversationId, userId, state) {
+  if (!conversationId || !userId) return;
+  if (state === "idle") {
+    const byUser2 = memoryStore.get(conversationId);
+    byUser2?.delete(userId);
+    if (byUser2 && byUser2.size === 0) memoryStore.delete(conversationId);
+    return;
+  }
+  let byUser = memoryStore.get(conversationId);
+  if (!byUser) {
+    byUser = /* @__PURE__ */ new Map();
+    memoryStore.set(conversationId, byUser);
+  }
+  byUser.set(userId, { userId, state, updatedAt: Date.now() });
+}
+function getPeerPresence(conversationId, viewerId) {
+  pruneMemory(conversationId);
+  const byUser = memoryStore.get(conversationId);
+  if (!byUser) return { state: "idle", updatedAt: null };
+  for (const snap of byUser.values()) {
+    if (snap.userId === viewerId) continue;
+    if (Date.now() - snap.updatedAt > PRESENCE_TTL_MS) continue;
+    return { state: snap.state, updatedAt: snap.updatedAt };
+  }
+  return { state: "idle", updatedAt: null };
+}
+async function setMessagingPresenceDb(conversationId, userId, state) {
+  if (!conversationId || !userId) return;
+  const db = getDb();
+  if (state === "idle") {
+    await db.delete(messagingPresence).where(
+      (0, import_drizzle_orm3.and)(
+        (0, import_drizzle_orm3.eq)(messagingPresence.conversationId, conversationId),
+        (0, import_drizzle_orm3.eq)(messagingPresence.userId, userId)
+      )
+    );
+    return;
+  }
+  const now = /* @__PURE__ */ new Date();
+  await db.insert(messagingPresence).values({
+    conversationId,
+    userId,
+    state,
+    updatedAt: now
+  }).onConflictDoUpdate({
+    target: [messagingPresence.conversationId, messagingPresence.userId],
+    set: { state, updatedAt: now }
+  });
+}
+async function getPeerPresenceDb(conversationId, viewerId) {
+  const db = getDb();
+  const cutoff = new Date(Date.now() - PRESENCE_TTL_MS);
+  await db.delete(messagingPresence).where(
+    (0, import_drizzle_orm3.and)(
+      (0, import_drizzle_orm3.eq)(messagingPresence.conversationId, conversationId),
+      import_drizzle_orm3.sql`${messagingPresence.updatedAt} < ${cutoff}`
+    )
+  );
+  const rows = await db.select().from(messagingPresence).where(
+    (0, import_drizzle_orm3.and)(
+      (0, import_drizzle_orm3.eq)(messagingPresence.conversationId, conversationId),
+      (0, import_drizzle_orm3.ne)(messagingPresence.userId, viewerId),
+      (0, import_drizzle_orm3.gt)(messagingPresence.updatedAt, cutoff),
+      (0, import_drizzle_orm3.ne)(messagingPresence.state, "idle")
+    )
+  ).limit(1);
+  const row = rows[0];
+  if (!row) return { state: "idle", updatedAt: null };
+  const state = row.state === "typing" || row.state === "recording" ? row.state : "idle";
+  return {
+    state,
+    updatedAt: row.updatedAt instanceof Date ? row.updatedAt.getTime() : Date.parse(String(row.updatedAt))
+  };
+}
+
+// src/server/messagingActions.ts
+var import_drizzle_orm4 = require("drizzle-orm");
+
+// src/domain/messagingActions.ts
+var MESSAGE_EDIT_WINDOW_MS = 15 * 60 * 1e3;
+var MESSAGE_DELETE_EVERYONE_WINDOW_MS = 15 * 60 * 1e3;
+var ALLOWED_MESSAGE_REACTIONS = [
+  "\u{1F44D}",
+  "\u2764\uFE0F",
+  "\u{1F602}",
+  "\u{1F62E}",
+  "\u{1F622}",
+  "\u{1F64F}",
+  "\u{1F44F}",
+  "\u{1F389}"
+];
+
+// src/server/messagingActions.ts
+function httpError(status, message) {
+  return Object.assign(new Error(message), { status });
+}
+async function assertParticipant(conversationId, user) {
+  const db = getDb();
+  const rows = await db.select().from(conversations).where((0, import_drizzle_orm4.eq)(conversations.id, conversationId)).limit(1);
+  const row = rows[0];
+  if (!row) throw httpError(404, "Conversation introuvable.");
+  const ok = user.role === "AGENT_TERRAIN" && row.agentId === user.id || user.role === "COORDINATEUR" && row.coordinatorId === user.id;
+  if (!ok) throw httpError(404, "Conversation introuvable.");
+  return row;
+}
+async function loadMessageOr404(messageId) {
+  const db = getDb();
+  const rows = await db.select().from(messages).where((0, import_drizzle_orm4.eq)(messages.id, messageId)).limit(1);
+  if (!rows[0]) throw httpError(404, "Message introuvable.");
+  return rows[0];
+}
+function registerMessagingActionRoutes(app, opts) {
+  const { apiPrefix, requireAuth: requireAuth2 } = opts;
+  const wrap2 = (fn) => (req, res) => {
+    void fn(req, res).catch((err) => {
+      const status = typeof err?.status === "number" ? err.status : 500;
+      if (status >= 500) console.error(err);
+      res.status(status).json({ error: err instanceof Error ? err.message : "Erreur messagerie." });
+    });
+  };
+  const react = async (req, res) => {
+    const user = req.user;
+    const messageId = String(req.params.messageId ?? "").trim();
+    const emoji = String(req.body?.emoji ?? "").trim();
+    if (!ALLOWED_MESSAGE_REACTIONS.includes(emoji)) {
+      throw httpError(400, "R\xE9action non autoris\xE9e.");
+    }
+    const msg = await loadMessageOr404(messageId);
+    await assertParticipant(msg.conversationId, user);
+    if (msg.deletedForEveryoneAt) throw httpError(400, "Message supprim\xE9.");
+    const db = getDb();
+    const existing = await db.select().from(messageReactions).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(messageReactions.messageId, messageId), (0, import_drizzle_orm4.eq)(messageReactions.userId, user.id))).limit(1);
+    if (existing[0] && existing[0].emoji === emoji) {
+      await db.delete(messageReactions).where((0, import_drizzle_orm4.eq)(messageReactions.id, existing[0].id));
+      res.json({ ok: true, removed: true, emoji });
+      return;
+    }
+    const now = /* @__PURE__ */ new Date();
+    if (existing[0]) {
+      await db.update(messageReactions).set({ emoji, updatedAt: now }).where((0, import_drizzle_orm4.eq)(messageReactions.id, existing[0].id));
+    } else {
+      await db.insert(messageReactions).values({
+        id: generateUniqueId("RXN"),
+        messageId,
+        userId: user.id,
+        emoji,
+        createdAt: now,
+        updatedAt: now
+      });
+    }
+    res.json({ ok: true, removed: false, emoji });
+  };
+  const pin = async (req, res) => {
+    const user = req.user;
+    const messageId = String(req.params.messageId ?? "").trim();
+    const msg = await loadMessageOr404(messageId);
+    await assertParticipant(msg.conversationId, user);
+    if (msg.deletedForEveryoneAt) throw httpError(400, "Message supprim\xE9.");
+    const db = getDb();
+    const existing = await db.select().from(messagePins).where(
+      (0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(messagePins.conversationId, msg.conversationId), (0, import_drizzle_orm4.eq)(messagePins.messageId, messageId))
+    ).limit(1);
+    if (existing[0]) {
+      res.json({ ok: true, pinned: true, already: true });
+      return;
+    }
+    await db.insert(messagePins).values({
+      id: generateUniqueId("PIN"),
+      conversationId: msg.conversationId,
+      messageId,
+      pinnedBy: user.id,
+      pinnedAt: /* @__PURE__ */ new Date()
+    });
+    await recordMessagingAudit({
+      conversationId: msg.conversationId,
+      messageId,
+      actorId: user.id,
+      action: "message.pin"
+    });
+    res.json({ ok: true, pinned: true });
+  };
+  const unpin = async (req, res) => {
+    const user = req.user;
+    const messageId = String(req.params.messageId ?? "").trim();
+    const msg = await loadMessageOr404(messageId);
+    await assertParticipant(msg.conversationId, user);
+    const db = getDb();
+    await db.delete(messagePins).where(
+      (0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(messagePins.conversationId, msg.conversationId), (0, import_drizzle_orm4.eq)(messagePins.messageId, messageId))
+    );
+    await recordMessagingAudit({
+      conversationId: msg.conversationId,
+      messageId,
+      actorId: user.id,
+      action: "message.unpin"
+    });
+    res.json({ ok: true, pinned: false });
+  };
+  const star = async (req, res) => {
+    const user = req.user;
+    const messageId = String(req.params.messageId ?? "").trim();
+    const msg = await loadMessageOr404(messageId);
+    await assertParticipant(msg.conversationId, user);
+    const db = getDb();
+    const existing = await db.select().from(messageStars).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(messageStars.messageId, messageId), (0, import_drizzle_orm4.eq)(messageStars.userId, user.id))).limit(1);
+    if (existing[0]) {
+      await db.delete(messageStars).where((0, import_drizzle_orm4.eq)(messageStars.id, existing[0].id));
+      res.json({ ok: true, starred: false });
+      return;
+    }
+    await db.insert(messageStars).values({
+      id: generateUniqueId("STR"),
+      userId: user.id,
+      messageId,
+      conversationId: msg.conversationId,
+      starredAt: /* @__PURE__ */ new Date()
+    });
+    res.json({ ok: true, starred: true });
+  };
+  const edit = async (req, res) => {
+    const user = req.user;
+    const messageId = String(req.params.messageId ?? "").trim();
+    const content = String(req.body?.content ?? "").trim();
+    if (!content || content.length > 12e3) throw httpError(400, "Contenu invalide.");
+    const msg = await loadMessageOr404(messageId);
+    await assertParticipant(msg.conversationId, user);
+    if (msg.senderId !== user.id) throw httpError(403, "Vous ne pouvez modifier que vos messages.");
+    if (msg.deletedForEveryoneAt) throw httpError(400, "Message supprim\xE9.");
+    if (msg.messageType !== "TEXT") throw httpError(400, "Seuls les messages texte peuvent \xEAtre modifi\xE9s.");
+    const age = Date.now() - new Date(msg.createdAt).getTime();
+    if (age > MESSAGE_EDIT_WINDOW_MS) {
+      throw httpError(400, "D\xE9lai de modification d\xE9pass\xE9 (15 minutes).");
+    }
+    const db = getDb();
+    const now = /* @__PURE__ */ new Date();
+    await db.insert(messageEditHistory).values({
+      id: generateUniqueId("EDH"),
+      messageId,
+      previousContent: msg.content,
+      editedBy: user.id,
+      editedAt: now
+    });
+    await db.update(messages).set({ content, editedAt: now, updatedAt: now }).where((0, import_drizzle_orm4.eq)(messages.id, messageId));
+    await recordMessagingAudit({
+      conversationId: msg.conversationId,
+      messageId,
+      actorId: user.id,
+      action: "message.edit"
+    });
+    const refreshed = (await db.select().from(messages).where((0, import_drizzle_orm4.eq)(messages.id, messageId)).limit(1))[0];
+    res.json({ message: toChatMessage(refreshed, [], { senderName: user.fullName }) });
+  };
+  const deleteMsg = async (req, res) => {
+    const user = req.user;
+    const messageId = String(req.params.messageId ?? "").trim();
+    const scope = String(req.body?.scope ?? "me").toLowerCase();
+    const msg = await loadMessageOr404(messageId);
+    await assertParticipant(msg.conversationId, user);
+    const db = getDb();
+    const now = /* @__PURE__ */ new Date();
+    if (scope === "everyone") {
+      if (msg.senderId !== user.id) {
+        throw httpError(403, "Vous ne pouvez supprimer pour tous que vos propres messages.");
+      }
+      const age = Date.now() - new Date(msg.createdAt).getTime();
+      if (age > MESSAGE_DELETE_EVERYONE_WINDOW_MS) {
+        throw httpError(400, "D\xE9lai de suppression pour tous d\xE9pass\xE9 (15 minutes).");
+      }
+      await db.update(messages).set({
+        content: "",
+        deletedForEveryoneAt: now,
+        updatedAt: now
+      }).where((0, import_drizzle_orm4.eq)(messages.id, messageId));
+      await recordMessagingAudit({
+        conversationId: msg.conversationId,
+        messageId,
+        actorId: user.id,
+        action: "message.delete_everyone"
+      });
+      res.json({ ok: true, scope: "everyone" });
+      return;
+    }
+    await db.insert(messageDeletesForMe).values({ userId: user.id, messageId, deletedAt: now }).onConflictDoNothing();
+    await recordMessagingAudit({
+      conversationId: msg.conversationId,
+      messageId,
+      actorId: user.id,
+      action: "message.delete_me"
+    });
+    res.json({ ok: true, scope: "me" });
+  };
+  const forward = async (req, res) => {
+    const user = req.user;
+    const messageId = String(req.params.messageId ?? "").trim();
+    const targetConversationId = String(req.body?.targetConversationId ?? "").trim();
+    const clientMessageId = String(req.body?.clientMessageId ?? "").trim();
+    if (!targetConversationId || !clientMessageId) {
+      throw httpError(400, "targetConversationId et clientMessageId requis.");
+    }
+    const msg = await loadMessageOr404(messageId);
+    const sourceConv = await assertParticipant(msg.conversationId, user);
+    if (msg.deletedForEveryoneAt) throw httpError(400, "Message supprim\xE9.");
+    if (user.role !== "COORDINATEUR") {
+      throw httpError(403, "Les agents ne peuvent pas transf\xE9rer de messages.");
+    }
+    if (msg.senderId !== user.id) {
+      throw httpError(
+        403,
+        "Seuls les messages que vous avez r\xE9dig\xE9s peuvent \xEAtre transf\xE9r\xE9s vers une autre conversation."
+      );
+    }
+    if (msg.senderRole === "AGENT_TERRAIN") {
+      throw httpError(403, "Un message d\u2019agent ne peut pas \xEAtre transf\xE9r\xE9 \xE0 un autre agent.");
+    }
+    const target = await assertParticipant(targetConversationId, user);
+    if (target.id === sourceConv.id) {
+      throw httpError(400, "Choisissez une autre conversation.");
+    }
+    const db = getDb();
+    const dup = await db.select().from(messages).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(messages.senderId, user.id), (0, import_drizzle_orm4.eq)(messages.clientMessageId, clientMessageId))).limit(1);
+    if (dup[0]) {
+      res.json({ message: toChatMessage(dup[0], [], { senderName: user.fullName }), idempotentReplay: true });
+      return;
+    }
+    if (msg.content.startsWith("BCECO-E2E:v1:")) {
+      throw httpError(
+        400,
+        "Message chiffr\xE9 : transf\xE9rez depuis l\u2019application (re-chiffrement E2E c\xF4t\xE9 client)."
+      );
+    }
+    const now = /* @__PURE__ */ new Date();
+    const newId = generateUniqueId("PMG");
+    const sender = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, msg.senderId)).limit(1);
+    await db.insert(messages).values({
+      id: newId,
+      conversationId: targetConversationId,
+      senderId: user.id,
+      senderRole: user.role,
+      messageType: msg.messageType === "VOICE" ? "TEXT" : msg.messageType,
+      content: msg.messageType === "VOICE" ? "[Note vocale \u2014 transfert de contenu audio non inclus; renvoyez le fichier si n\xE9cessaire]" : msg.content,
+      clientMessageId,
+      projectId: null,
+      createdAt: now,
+      updatedAt: now,
+      sentAt: now,
+      deliveredAt: null,
+      readAt: null,
+      deliveryStatus: "SENT",
+      replyToMessageId: null,
+      forwardedFromMessageId: msg.id,
+      forwardedFromSenderName: sender[0]?.fullName || user.fullName,
+      editedAt: null,
+      deletedForEveryoneAt: null
+    });
+    if (msg.messageType === "IMAGE" || msg.messageType === "FILE") {
+      const atts2 = await db.select().from(messageAttachments).where((0, import_drizzle_orm4.eq)(messageAttachments.messageId, msg.id));
+      for (const att of atts2) {
+        await db.insert(messageAttachments).values({
+          id: generateUniqueId("MAT"),
+          messageId: newId,
+          fileName: att.fileName,
+          mimeType: att.mimeType,
+          fileSize: att.fileSize,
+          storageKey: att.storageKey,
+          durationMs: att.durationMs,
+          createdAt: now
+        });
+      }
+    }
+    await db.update(conversations).set({ updatedAt: now, lastMessageAt: now }).where((0, import_drizzle_orm4.eq)(conversations.id, targetConversationId));
+    const row = (await db.select().from(messages).where((0, import_drizzle_orm4.eq)(messages.id, newId)).limit(1))[0];
+    const atts = await db.select().from(messageAttachments).where((0, import_drizzle_orm4.eq)(messageAttachments.messageId, newId));
+    const mapped = atts.map(
+      (a) => toMessageAttachment(a, `${apiPrefix}/messages/attachments/${encodeURIComponent(a.id)}/content`)
+    );
+    res.status(201).json({
+      message: toChatMessage(row, mapped, { senderName: user.fullName })
+    });
+  };
+  const listPins = async (req, res) => {
+    const user = req.user;
+    const conversationId = String(req.params.id ?? "").trim();
+    await assertParticipant(conversationId, user);
+    const db = getDb();
+    const pins = await db.select().from(messagePins).where((0, import_drizzle_orm4.eq)(messagePins.conversationId, conversationId)).orderBy((0, import_drizzle_orm4.asc)(messagePins.pinnedAt));
+    res.json({
+      pins: pins.map((p) => ({
+        id: p.id,
+        messageId: p.messageId,
+        pinnedBy: p.pinnedBy,
+        pinnedAt: p.pinnedAt.toISOString()
+      }))
+    });
+  };
+  const listStars = async (req, res) => {
+    const user = req.user;
+    const db = getDb();
+    const stars = await db.select().from(messageStars).where((0, import_drizzle_orm4.eq)(messageStars.userId, user.id)).orderBy((0, import_drizzle_orm4.asc)(messageStars.starredAt));
+    res.json({
+      stars: stars.map((s) => ({
+        id: s.id,
+        messageId: s.messageId,
+        conversationId: s.conversationId,
+        starredAt: s.starredAt.toISOString()
+      }))
+    });
+  };
+  const reactionUsers = async (req, res) => {
+    const user = req.user;
+    const messageId = String(req.params.messageId ?? "").trim();
+    const msg = await loadMessageOr404(messageId);
+    await assertParticipant(msg.conversationId, user);
+    const db = getDb();
+    const rows = await db.select().from(messageReactions).where((0, import_drizzle_orm4.eq)(messageReactions.messageId, messageId));
+    const userIds = [...new Set(rows.map((r) => r.userId))];
+    const profiles = userIds.length === 0 ? [] : await db.select().from(users).where((0, import_drizzle_orm4.inArray)(users.id, userIds));
+    const map = new Map(profiles.map((p) => [p.id, toUserProfile(p)]));
+    res.json({
+      reactions: rows.map((r) => ({
+        emoji: r.emoji,
+        userId: r.userId,
+        userName: map.get(r.userId)?.fullName || r.userId
+      }))
+    });
+  };
+  const acknowledge = async (req, res) => {
+    const user = req.user;
+    const messageId = String(req.params.messageId ?? "").trim();
+    const msg = await loadMessageOr404(messageId);
+    await assertParticipant(msg.conversationId, user);
+    const db = getDb();
+    const rows = await db.select().from(messageAcknowledgements).where((0, import_drizzle_orm4.eq)(messageAcknowledgements.messageId, messageId)).limit(1);
+    const ack = rows[0];
+    if (!ack) throw httpError(404, "Aucune demande d\u2019accus\xE9 de r\xE9ception.");
+    if (ack.requiredFrom !== user.id) {
+      throw httpError(403, "Vous n\u2019\xEAtes pas le destinataire de cette confirmation.");
+    }
+    if (ack.acknowledgedAt) {
+      res.json({ ok: true, already: true, acknowledgedAt: ack.acknowledgedAt.toISOString() });
+      return;
+    }
+    const now = /* @__PURE__ */ new Date();
+    await db.update(messageAcknowledgements).set({ acknowledgedAt: now, acknowledgedBy: user.id }).where((0, import_drizzle_orm4.eq)(messageAcknowledgements.id, ack.id));
+    await recordMessagingAudit({
+      conversationId: msg.conversationId,
+      messageId,
+      actorId: user.id,
+      action: "message.acknowledge"
+    });
+    res.json({ ok: true, acknowledgedAt: now.toISOString() });
+  };
+  const search = async (req, res) => {
+    const user = req.user;
+    const conversationId = String(req.params.id ?? "").trim();
+    await assertParticipant(conversationId, user);
+    const q = String(req.query.q ?? "").trim().slice(0, 120);
+    const messageType = String(req.query.messageType ?? "").trim().toUpperCase();
+    const from = String(req.query.from ?? "").trim();
+    const to = String(req.query.to ?? "").trim();
+    const before = String(req.query.before ?? "").trim();
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 30));
+    const db = getDb();
+    const filters = [(0, import_drizzle_orm4.eq)(messages.conversationId, conversationId), (0, import_drizzle_orm4.isNull)(messages.deletedForEveryoneAt)];
+    if (q) filters.push((0, import_drizzle_orm4.ilike)(messages.content, `%${q.replace(/[%_]/g, "\\$1")}%`));
+    if (messageType === "VOICE" || messageType === "IMAGE" || messageType === "FILE" || messageType === "TEXT") {
+      filters.push((0, import_drizzle_orm4.eq)(messages.messageType, messageType));
+    }
+    if (from) {
+      const d = new Date(from);
+      if (!Number.isNaN(d.getTime())) filters.push((0, import_drizzle_orm4.gt)(messages.createdAt, d));
+    }
+    if (to) {
+      const d = new Date(to);
+      if (!Number.isNaN(d.getTime())) filters.push((0, import_drizzle_orm4.lt)(messages.createdAt, d));
+    }
+    if (before) {
+      const d = new Date(before);
+      if (!Number.isNaN(d.getTime())) filters.push((0, import_drizzle_orm4.lt)(messages.createdAt, d));
+    }
+    const rows = await db.select().from(messages).where((0, import_drizzle_orm4.and)(...filters)).orderBy((0, import_drizzle_orm4.desc)(messages.createdAt)).limit(limit + 1);
+    const page = rows.slice(0, limit);
+    const enriched = await enrichMessagesForViewer(page.reverse(), user, apiPrefix);
+    res.json({
+      messages: enriched,
+      nextBefore: rows.length > limit ? rows[limit - 1]?.createdAt.toISOString() : null
+    });
+  };
+  const listAudit = async (req, res) => {
+    const user = req.user;
+    if (user.role !== "COORDINATEUR") throw httpError(403, "Audit r\xE9serv\xE9 au Coordonnateur.");
+    const conversationId = String(req.params.id ?? "").trim();
+    await assertParticipant(conversationId, user);
+    const db = getDb();
+    const rows = await db.select().from(messagingAuditLog).where((0, import_drizzle_orm4.eq)(messagingAuditLog.conversationId, conversationId)).orderBy((0, import_drizzle_orm4.desc)(messagingAuditLog.createdAt)).limit(100);
+    res.json({
+      audit: rows.map((r) => ({
+        id: r.id,
+        conversationId: r.conversationId,
+        messageId: r.messageId,
+        actorId: r.actorId,
+        action: r.action,
+        metadata: r.metadataJson ? JSON.parse(r.metadataJson) : null,
+        createdAt: r.createdAt.toISOString()
+      }))
+    });
+  };
+  const markUnread = async (req, res) => {
+    const user = req.user;
+    const conversationId = String(req.params.id ?? "").trim();
+    await assertParticipant(conversationId, user);
+    const db = getDb();
+    const peerMsgs = await db.select().from(messages).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(messages.conversationId, conversationId), (0, import_drizzle_orm4.ne)(messages.senderId, user.id))).orderBy((0, import_drizzle_orm4.desc)(messages.createdAt)).limit(5);
+    for (const m of peerMsgs) {
+      if (m.readAt) {
+        await db.update(messages).set({
+          readAt: null,
+          deliveryStatus: m.deliveredAt ? "DELIVERED" : "SENT",
+          updatedAt: /* @__PURE__ */ new Date()
+        }).where((0, import_drizzle_orm4.eq)(messages.id, m.id));
+      }
+    }
+    await recordMessagingAudit({
+      conversationId,
+      actorId: user.id,
+      action: "conversation.mark_unread"
+    });
+    res.json({ ok: true });
+  };
+  const clearForMe = async (req, res) => {
+    const user = req.user;
+    const conversationId = String(req.params.id ?? "").trim();
+    await assertParticipant(conversationId, user);
+    const db = getDb();
+    const rows = await db.select().from(messages).where((0, import_drizzle_orm4.eq)(messages.conversationId, conversationId));
+    const now = /* @__PURE__ */ new Date();
+    for (const m of rows) {
+      await db.insert(messageDeletesForMe).values({ userId: user.id, messageId: m.id, deletedAt: now }).onConflictDoNothing();
+    }
+    await recordMessagingAudit({
+      conversationId,
+      actorId: user.id,
+      action: "conversation.clear_for_me",
+      metadata: { count: rows.length }
+    });
+    res.json({ ok: true, cleared: rows.length });
+  };
+  app.post(`${apiPrefix}/messages/:messageId/react`, requireAuth2, wrap2(react));
+  app.post(`${apiPrefix}/messages/:messageId/pin`, requireAuth2, wrap2(pin));
+  app.delete(`${apiPrefix}/messages/:messageId/pin`, requireAuth2, wrap2(unpin));
+  app.post(`${apiPrefix}/messages/:messageId/star`, requireAuth2, wrap2(star));
+  app.patch(`${apiPrefix}/messages/:messageId`, requireAuth2, wrap2(edit));
+  app.post(`${apiPrefix}/messages/:messageId/delete`, requireAuth2, wrap2(deleteMsg));
+  app.post(`${apiPrefix}/messages/:messageId/forward`, requireAuth2, wrap2(forward));
+  app.post(`${apiPrefix}/messages/:messageId/acknowledge`, requireAuth2, wrap2(acknowledge));
+  app.get(`${apiPrefix}/messages/conversations/:id/pins`, requireAuth2, wrap2(listPins));
+  app.get(`${apiPrefix}/messages/conversations/:id/search`, requireAuth2, wrap2(search));
+  app.get(`${apiPrefix}/messages/conversations/:id/audit`, requireAuth2, wrap2(listAudit));
+  app.post(`${apiPrefix}/messages/conversations/:id/unread`, requireAuth2, wrap2(markUnread));
+  app.post(`${apiPrefix}/messages/conversations/:id/clear`, requireAuth2, wrap2(clearForMe));
+  app.get(`${apiPrefix}/messages/stars`, requireAuth2, wrap2(listStars));
+  app.get(`${apiPrefix}/messages/:messageId/reactions`, requireAuth2, wrap2(reactionUsers));
+}
+async function enrichMessagesForViewer(rows, viewer, apiPrefix) {
+  if (!rows.length) return [];
+  const db = getDb();
+  const ids = rows.map((r) => r.id);
+  const hidden = await db.select().from(messageDeletesForMe).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(messageDeletesForMe.userId, viewer.id), (0, import_drizzle_orm4.inArray)(messageDeletesForMe.messageId, ids)));
+  const hiddenSet = new Set(hidden.map((h) => h.messageId));
+  const visible = rows.filter((r) => !hiddenSet.has(r.id));
+  if (!visible.length) return [];
+  const visibleIds = visible.map((v) => v.id);
+  const reactionRows = await db.select().from(messageReactions).where((0, import_drizzle_orm4.inArray)(messageReactions.messageId, visibleIds));
+  const pinRows = await db.select().from(messagePins).where((0, import_drizzle_orm4.inArray)(messagePins.messageId, visibleIds));
+  const starRows = await db.select().from(messageStars).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(messageStars.userId, viewer.id), (0, import_drizzle_orm4.inArray)(messageStars.messageId, visibleIds)));
+  const pinByMsg = new Map(pinRows.map((p) => [p.messageId, p]));
+  const starSet = new Set(starRows.map((s) => s.messageId));
+  const ackRows = await db.select().from(messageAcknowledgements).where((0, import_drizzle_orm4.inArray)(messageAcknowledgements.messageId, visibleIds));
+  const ackByMsg = new Map(ackRows.map((a) => [a.messageId, a]));
+  const reportIds = [
+    ...new Set(visible.map((v) => v.fieldReportId).filter(Boolean))
+  ];
+  const reportRows = reportIds.length === 0 ? [] : await db.select().from(fieldReports).where((0, import_drizzle_orm4.inArray)(fieldReports.id, reportIds));
+  const reportMap = new Map(reportRows.map((r) => [r.id, r]));
+  const replyIds = [
+    ...new Set(visible.map((v) => v.replyToMessageId).filter(Boolean))
+  ];
+  const replyRows = replyIds.length === 0 ? [] : await db.select().from(messages).where((0, import_drizzle_orm4.inArray)(messages.id, replyIds));
+  const replyMap = new Map(replyRows.map((r) => [r.id, r]));
+  const pinActorIds = pinRows.map((p) => p.pinnedBy);
+  const senderIds = [
+    .../* @__PURE__ */ new Set([
+      ...visible.map((v) => v.senderId),
+      ...replyRows.map((r) => r.senderId),
+      ...pinActorIds
+    ])
+  ];
+  const senderRows = await db.select().from(users).where((0, import_drizzle_orm4.inArray)(users.id, senderIds));
+  const senderMap = new Map(senderRows.map((s) => [s.id, toUserProfile(s)]));
+  const result = [];
+  for (const row of visible) {
+    const atts = await db.select().from(messageAttachments).where((0, import_drizzle_orm4.eq)(messageAttachments.messageId, row.id));
+    const mappedAtts = atts.map(
+      (a) => toMessageAttachment(a, `${apiPrefix}/messages/attachments/${encodeURIComponent(a.id)}/content`)
+    );
+    const rx = reactionRows.filter((r) => r.messageId === row.id);
+    const byEmoji = /* @__PURE__ */ new Map();
+    for (const r of rx) {
+      const cur = byEmoji.get(r.emoji) || { count: 0, userIds: [], reactedByMe: false };
+      cur.count += 1;
+      cur.userIds.push(r.userId);
+      if (r.userId === viewer.id) cur.reactedByMe = true;
+      byEmoji.set(r.emoji, cur);
+    }
+    const replySrc = row.replyToMessageId ? replyMap.get(row.replyToMessageId) : null;
+    const pin = pinByMsg.get(row.id);
+    const ack = ackByMsg.get(row.id);
+    const report = row.fieldReportId ? reportMap.get(row.fieldReportId) : null;
+    result.push(
+      toChatMessage(row, mappedAtts, {
+        senderName: senderMap.get(row.senderId)?.fullName,
+        pinned: Boolean(pin),
+        pinInfo: pin ? {
+          pinnedBy: pin.pinnedBy,
+          pinnedByName: senderMap.get(pin.pinnedBy)?.fullName,
+          pinnedAt: pin.pinnedAt.toISOString()
+        } : null,
+        starredByMe: starSet.has(row.id),
+        fieldReportLabel: report ? `${report.matrixNumber} \xB7 ${report.status}` : null,
+        acknowledgement: ack ? {
+          id: ack.id,
+          requestedBy: ack.requestedBy,
+          requiredFrom: ack.requiredFrom,
+          acknowledgedAt: ack.acknowledgedAt?.toISOString() ?? null,
+          acknowledgedBy: ack.acknowledgedBy ?? null,
+          pendingForMe: ack.requiredFrom === viewer.id && !ack.acknowledgedAt
+        } : null,
+        reactions: [...byEmoji.entries()].map(([emoji, v]) => ({
+          emoji,
+          count: v.count,
+          reactedByMe: v.reactedByMe,
+          userIds: v.userIds
+        })),
+        replyTo: replySrc ? {
+          id: replySrc.id,
+          senderId: replySrc.senderId,
+          senderName: senderMap.get(replySrc.senderId)?.fullName,
+          content: replySrc.deletedForEveryoneAt ? "Message supprim\xE9" : replySrc.content.slice(0, 160) || (replySrc.messageType === "VOICE" ? "Note vocale" : "Pi\xE8ce jointe"),
+          messageType: replySrc.messageType,
+          deleted: Boolean(replySrc.deletedForEveryoneAt)
+        } : null
+      })
+    );
+  }
+  return result;
+}
+
+// src/server/messagingE2e.ts
+var import_drizzle_orm5 = require("drizzle-orm");
+function httpError2(status, message) {
+  return Object.assign(new Error(message), { status });
+}
+function wrap(handler) {
+  return (req, res, next) => {
+    handler(req, res).catch(next);
+  };
+}
+async function assertParticipant2(conversationId, user) {
+  const db = getDb();
+  const rows = await db.select().from(conversations).where((0, import_drizzle_orm5.eq)(conversations.id, conversationId)).limit(1);
+  const row = rows[0];
+  if (!row) throw httpError2(404, "Conversation introuvable.");
+  if (row.agentId !== user.id && row.coordinatorId !== user.id) {
+    throw httpError2(403, "Acc\xE8s refus\xE9 \xE0 cette conversation.");
+  }
+  return row;
+}
+function registerMessagingE2eRoutes(app, opts) {
+  const { apiPrefix, requireAuth: requireAuth2 } = opts;
+  const upsertMyKey = async (req, res) => {
+    const user = req.user;
+    const publicKeySpki = String(req.body?.publicKeySpki ?? "").trim();
+    if (!publicKeySpki || publicKeySpki.length < 80 || publicKeySpki.length > 2e3) {
+      throw httpError2(400, "Cl\xE9 publique invalide.");
+    }
+    const db = getDb();
+    const now = /* @__PURE__ */ new Date();
+    const existing = await db.select().from(messagingUserKeys).where((0, import_drizzle_orm5.eq)(messagingUserKeys.userId, user.id)).limit(1);
+    if (existing[0]) {
+      await db.update(messagingUserKeys).set({ publicKeySpki, updatedAt: now }).where((0, import_drizzle_orm5.eq)(messagingUserKeys.userId, user.id));
+    } else {
+      await db.insert(messagingUserKeys).values({
+        userId: user.id,
+        publicKeySpki,
+        createdAt: now,
+        updatedAt: now
+      });
+    }
+    res.json({ ok: true, publicKeySpki });
+  };
+  const getUserKey = async (req, res) => {
+    const user = req.user;
+    const userId = String(req.params.userId ?? "").trim();
+    if (!userId) throw httpError2(400, "userId requis.");
+    void user;
+    const db = getDb();
+    const rows = await db.select().from(messagingUserKeys).where((0, import_drizzle_orm5.eq)(messagingUserKeys.userId, userId)).limit(1);
+    res.json({ publicKeySpki: rows[0]?.publicKeySpki ?? null });
+  };
+  const listWraps = async (req, res) => {
+    const user = req.user;
+    const conversationId = String(req.params.id ?? "").trim();
+    const conv = await assertParticipant2(conversationId, user);
+    const db = getDb();
+    const rows = await db.select().from(conversationKeyWraps).where((0, import_drizzle_orm5.eq)(conversationKeyWraps.conversationId, conversationId));
+    const allowed = /* @__PURE__ */ new Set([conv.agentId, conv.coordinatorId]);
+    res.json({
+      wraps: rows.filter((r) => allowed.has(r.userId)).map((r) => ({
+        userId: r.userId,
+        wrap: {
+          ephemeralPublicKey: r.ephemeralPublicKey,
+          iv: r.iv,
+          ciphertext: r.ciphertext
+        }
+      }))
+    });
+  };
+  const putWraps = async (req, res) => {
+    const user = req.user;
+    const conversationId = String(req.params.id ?? "").trim();
+    const conv = await assertParticipant2(conversationId, user);
+    const body = req.body;
+    const wraps = Array.isArray(body?.wraps) ? body.wraps : [];
+    if (!wraps.length || wraps.length > 4) throw httpError2(400, "wraps invalides.");
+    const allowed = /* @__PURE__ */ new Set([conv.agentId, conv.coordinatorId]);
+    const db = getDb();
+    const now = /* @__PURE__ */ new Date();
+    for (const item of wraps) {
+      const userId = String(item?.userId ?? "").trim();
+      const wrap2 = item?.wrap;
+      if (!allowed.has(userId)) throw httpError2(403, "Participant invalide.");
+      if (!wrap2?.ephemeralPublicKey || !wrap2.iv || !wrap2.ciphertext) {
+        throw httpError2(400, "Wrap incomplet.");
+      }
+      const existing = await db.select().from(conversationKeyWraps).where(
+        (0, import_drizzle_orm5.and)(
+          (0, import_drizzle_orm5.eq)(conversationKeyWraps.conversationId, conversationId),
+          (0, import_drizzle_orm5.eq)(conversationKeyWraps.userId, userId)
+        )
+      ).limit(1);
+      if (existing[0]) {
+        await db.update(conversationKeyWraps).set({
+          ephemeralPublicKey: String(wrap2.ephemeralPublicKey).slice(0, 2e3),
+          iv: String(wrap2.iv).slice(0, 128),
+          ciphertext: String(wrap2.ciphertext).slice(0, 4e3),
+          updatedAt: now
+        }).where(
+          (0, import_drizzle_orm5.and)(
+            (0, import_drizzle_orm5.eq)(conversationKeyWraps.conversationId, conversationId),
+            (0, import_drizzle_orm5.eq)(conversationKeyWraps.userId, userId)
+          )
+        );
+      } else {
+        await db.insert(conversationKeyWraps).values({
+          conversationId,
+          userId,
+          ephemeralPublicKey: String(wrap2.ephemeralPublicKey).slice(0, 2e3),
+          iv: String(wrap2.iv).slice(0, 128),
+          ciphertext: String(wrap2.ciphertext).slice(0, 4e3),
+          createdAt: now,
+          updatedAt: now
+        });
+      }
+    }
+    res.json({ ok: true });
+  };
+  app.put(`${apiPrefix}/messages/e2e/keys/me`, requireAuth2, wrap(upsertMyKey));
+  app.get(`${apiPrefix}/messages/e2e/keys/:userId`, requireAuth2, wrap(getUserKey));
+  app.get(`${apiPrefix}/messages/conversations/:id/e2e/wraps`, requireAuth2, wrap(listWraps));
+  app.put(`${apiPrefix}/messages/conversations/:id/e2e/wraps`, requireAuth2, wrap(putWraps));
+}
+
+// src/domain/e2eCrypto.ts
+var E2E_PREFIX = "BCECO-E2E:v1:";
+var E2E_PREVIEW_PLACEHOLDER = "Message chiffr\xE9";
+
+// src/server/messagingApi.ts
+var MAX_CONTENT_LEN = 12e3;
+var MAX_ATTACHMENT_BYTES = Math.floor(4.5 * 1024 * 1024);
+var MAX_VOICE_BYTES = 5 * 1024 * 1024;
+var MAX_VOICE_DURATION_MS = 10 * 60 * 1e3;
+var ALLOWED_ATTACHMENT_MIME = /* @__PURE__ */ new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+  "application/octet-stream",
+  "audio/webm",
+  "audio/ogg",
+  "audio/mp4",
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/wav"
+]);
+function messagePreview(content, hasAttachment) {
+  if (content.startsWith(E2E_PREFIX)) return E2E_PREVIEW_PLACEHOLDER;
+  return content.slice(0, 120) || (hasAttachment ? "Pi\xE8ce jointe" : "");
+}
+function detectAudioKind(buffer) {
+  if (buffer.length >= 4 && buffer[0] === 26 && buffer[1] === 69 && buffer[2] === 223 && buffer[3] === 163) {
+    return { mimeType: "audio/webm", ext: "webm" };
+  }
+  if (buffer.length >= 4 && buffer.subarray(0, 4).toString("ascii") === "OggS") {
+    return { mimeType: "audio/ogg", ext: "ogg" };
+  }
+  if (buffer.length >= 12 && buffer.subarray(4, 8).toString("ascii") === "ftyp") {
+    return { mimeType: "audio/mp4", ext: "m4a" };
+  }
+  if (buffer.length >= 3 && buffer.subarray(0, 3).toString("ascii") === "ID3") {
+    return { mimeType: "audio/mpeg", ext: "mp3" };
+  }
+  if (buffer.length >= 2 && buffer[0] === 255 && (buffer[1] & 224) === 224) {
+    return { mimeType: "audio/mpeg", ext: "mp3" };
+  }
+  if (buffer.length >= 12 && buffer.subarray(0, 4).toString("ascii") === "RIFF" && buffer.subarray(8, 12).toString("ascii") === "WAVE") {
+    return { mimeType: "audio/wav", ext: "wav" };
+  }
+  return null;
+}
+function httpError3(status, message) {
+  return Object.assign(new Error(message), { status });
+}
+function attachmentContentPath(attachmentId, apiPrefix) {
+  return `${apiPrefix}/messages/attachments/${encodeURIComponent(attachmentId)}/content`;
+}
+async function assertParticipant3(conversationId, user) {
+  const db = getDb();
+  const rows = await db.select().from(conversations).where((0, import_drizzle_orm6.eq)(conversations.id, conversationId)).limit(1);
+  const row = rows[0];
+  if (!row) throw httpError3(404, "Conversation introuvable.");
+  const isParticipant = user.role === "AGENT_TERRAIN" && row.agentId === user.id || user.role === "COORDINATEUR" && row.coordinatorId === user.id;
+  if (!isParticipant) throw httpError3(404, "Conversation introuvable.");
+  return row;
+}
+async function resolveActiveCoordinator() {
+  const db = getDb();
+  const rows = await db.select().from(users).where((0, import_drizzle_orm6.and)((0, import_drizzle_orm6.eq)(users.role, "COORDINATEUR"), (0, import_drizzle_orm6.eq)(users.isActive, true))).orderBy((0, import_drizzle_orm6.asc)(users.createdAt));
+  const live = rows.filter(
+    (r) => !(isProduction() && (r.isDemoData || r.email.endsWith("@pd145t.test")))
+  );
+  const pick = isProduction() ? live[0] : live[0] ?? rows[0];
+  if (!pick) throw httpError3(503, "Aucun coordonnateur actif disponible.");
+  return toUserProfile(pick);
+}
+async function assertAgentAccessible(agentId) {
+  const db = getDb();
+  const rows = await db.select().from(users).where((0, import_drizzle_orm6.eq)(users.id, agentId)).limit(1);
+  const row = rows[0];
+  if (!row || row.role !== "AGENT_TERRAIN") throw httpError3(404, "Agent introuvable.");
+  if (!row.isActive) throw httpError3(400, "Cet agent est d\xE9sactiv\xE9.");
+  if (isProduction() && (row.isDemoData || row.email.endsWith("@pd145t.test"))) {
+    throw httpError3(404, "Agent introuvable.");
+  }
+  return toUserProfile(row);
+}
+async function assertProjectReadable(user, projectId) {
+  if (!projectId) return null;
+  const db = getDb();
+  const rows = await db.select().from(projects).where((0, import_drizzle_orm6.eq)(projects.id, projectId)).limit(1);
+  const project = rows[0];
+  if (!project) throw httpError3(400, "Projet introuvable.");
+  if (user.role === "COORDINATEUR") {
+    return project;
+  }
+  const active = await db.select().from(assignments).where(
+    (0, import_drizzle_orm6.and)(
+      (0, import_drizzle_orm6.eq)(assignments.agentId, user.id),
+      (0, import_drizzle_orm6.eq)(assignments.projectId, projectId),
+      (0, import_drizzle_orm6.eq)(assignments.status, "ACTIVE")
+    )
+  ).limit(1);
+  if (!active[0]) throw httpError3(403, "Projet non autoris\xE9 pour cet agent.");
+  return project;
+}
+async function loadAttachments(messageId, apiPrefix) {
+  const db = getDb();
+  const rows = await db.select().from(messageAttachments).where((0, import_drizzle_orm6.eq)(messageAttachments.messageId, messageId));
+  return rows.map((r) => toMessageAttachment(r, attachmentContentPath(r.id, apiPrefix)));
+}
+async function enrichConversation(row, viewer, apiPrefix) {
+  const db = getDb();
+  const peerId = viewer.role === "COORDINATEUR" ? row.agentId : row.coordinatorId;
+  const peerRows = await db.select().from(users).where((0, import_drizzle_orm6.eq)(users.id, peerId)).limit(1);
+  const peer = peerRows[0] ? toUserProfile(peerRows[0]) : {
+    id: peerId,
+    email: "",
+    fullName: "Utilisateur",
+    role: viewer.role === "COORDINATEUR" ? "AGENT_TERRAIN" : "COORDINATEUR",
+    phone: "",
+    functionTitle: "",
+    provinceScope: "",
+    isActive: true,
+    isDemoData: false,
+    createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+    updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  const unreadRows = await db.select({ count: import_drizzle_orm6.sql`count(*)::int` }).from(messages).where(
+    (0, import_drizzle_orm6.and)(
+      (0, import_drizzle_orm6.eq)(messages.conversationId, row.id),
+      (0, import_drizzle_orm6.ne)(messages.senderId, viewer.id),
+      (0, import_drizzle_orm6.isNull)(messages.readAt)
+    )
+  );
+  const unreadCount = Number(unreadRows[0]?.count ?? 0);
+  const lastMsg = await db.select().from(messages).where((0, import_drizzle_orm6.eq)(messages.conversationId, row.id)).orderBy((0, import_drizzle_orm6.desc)(messages.createdAt)).limit(1);
+  const last = lastMsg[0];
+  let hasAttachment = false;
+  if (last) {
+    const att = await db.select({ id: messageAttachments.id }).from(messageAttachments).where((0, import_drizzle_orm6.eq)(messageAttachments.messageId, last.id)).limit(1);
+    hasAttachment = Boolean(att[0]);
+  }
+  let projectLabel = null;
+  const projectId = last?.projectId ?? row.projectId;
+  if (projectId) {
+    const pRows = await db.select().from(projects).where((0, import_drizzle_orm6.eq)(projects.id, projectId)).limit(1);
+    if (pRows[0]) {
+      projectLabel = `${pRows[0].matrixNumber} \u2014 ${pRows[0].projectName}`;
+    }
+  }
+  void apiPrefix;
+  const urgentRows = await db.select({ count: import_drizzle_orm6.sql`count(*)::int` }).from(messages).where(
+    (0, import_drizzle_orm6.and)(
+      (0, import_drizzle_orm6.eq)(messages.conversationId, row.id),
+      (0, import_drizzle_orm6.eq)(messages.isUrgent, true),
+      (0, import_drizzle_orm6.isNull)(messages.deletedForEveryoneAt)
+    )
+  );
+  return toConversationSummary(row, viewer, peer, {
+    unreadCount,
+    hasUrgent: Number(urgentRows[0]?.count ?? 0) > 0,
+    lastMessagePreview: last ? messagePreview(last.content, hasAttachment) : void 0,
+    lastMessageSenderId: last?.senderId,
+    hasAttachment,
+    projectLabel
+  });
+}
+function registerMessagingRoutes(app, opts) {
+  const { apiPrefix, requireAuth: requireAuth2 } = opts;
+  const listConversations = async (req, res) => {
+    const user = req.user;
+    const db = getDb();
+    const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
+    const unreadOnly = String(req.query.unread ?? "") === "1" || String(req.query.unread) === "true";
+    const rows = user.role === "COORDINATEUR" ? await db.select().from(conversations).where((0, import_drizzle_orm6.eq)(conversations.coordinatorId, user.id)).orderBy((0, import_drizzle_orm6.desc)(conversations.lastMessageAt), (0, import_drizzle_orm6.desc)(conversations.updatedAt)) : await db.select().from(conversations).where((0, import_drizzle_orm6.eq)(conversations.agentId, user.id)).orderBy((0, import_drizzle_orm6.desc)(conversations.lastMessageAt), (0, import_drizzle_orm6.desc)(conversations.updatedAt));
+    let summaries = await Promise.all(rows.map((r) => enrichConversation(r, user, apiPrefix)));
+    if (q) {
+      summaries = summaries.filter(
+        (s) => s.peerName.toLowerCase().includes(q) || (s.projectLabel ?? "").toLowerCase().includes(q) || (s.lastMessagePreview ?? "").toLowerCase().includes(q)
+      );
+    }
+    if (unreadOnly) {
+      summaries = summaries.filter((s) => s.unreadCount > 0);
+    }
+    res.json({ conversations: summaries });
+  };
+  const openConversation = async (req, res) => {
+    const user = req.user;
+    const db = getDb();
+    const body = req.body ?? {};
+    const projectId = body.projectId === null || body.projectId === void 0 || body.projectId === "" ? null : String(body.projectId);
+    let agentId;
+    let coordinatorId;
+    if (user.role === "AGENT_TERRAIN") {
+      agentId = user.id;
+      const coord = await resolveActiveCoordinator();
+      coordinatorId = coord.id;
+      if (body.agentId && String(body.agentId) !== user.id) {
+        throw httpError3(403, "Un agent ne peut ouvrir une conversation que pour lui-m\xEAme.");
+      }
+      if (body.coordinatorId && String(body.coordinatorId) !== coordinatorId) {
+      }
+    } else if (user.role === "COORDINATEUR") {
+      coordinatorId = user.id;
+      agentId = String(body.agentId ?? "").trim();
+      if (!agentId) throw httpError3(400, "agentId requis.");
+      await assertAgentAccessible(agentId);
+    } else {
+      throw httpError3(403, "R\xF4le non autoris\xE9.");
+    }
+    await assertProjectReadable(user, projectId);
+    const existing = await db.select().from(conversations).where((0, import_drizzle_orm6.and)((0, import_drizzle_orm6.eq)(conversations.agentId, agentId), (0, import_drizzle_orm6.eq)(conversations.coordinatorId, coordinatorId))).limit(1);
+    if (existing[0]) {
+      if (projectId && existing[0].projectId !== projectId) {
+        await db.update(conversations).set({ projectId, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm6.eq)(conversations.id, existing[0].id));
+        const refreshed = (await db.select().from(conversations).where((0, import_drizzle_orm6.eq)(conversations.id, existing[0].id)).limit(1))[0];
+        res.json({ conversation: await enrichConversation(refreshed, user, apiPrefix) });
+        return;
+      }
+      res.json({ conversation: await enrichConversation(existing[0], user, apiPrefix) });
+      return;
+    }
+    const now = /* @__PURE__ */ new Date();
+    const id = generateUniqueId("THR");
+    await db.insert(conversations).values({
+      id,
+      agentId,
+      coordinatorId,
+      projectId,
+      createdAt: now,
+      updatedAt: now,
+      lastMessageAt: null
+    });
+    const row = (await db.select().from(conversations).where((0, import_drizzle_orm6.eq)(conversations.id, id)).limit(1))[0];
+    res.status(201).json({ conversation: await enrichConversation(row, user, apiPrefix) });
+  };
+  const listMessages = async (req, res) => {
+    const user = req.user;
+    const conversationId = String(req.params.id ?? "").trim();
+    await assertParticipant3(conversationId, user);
+    const db = getDb();
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+    const before = typeof req.query.before === "string" ? req.query.before : "";
+    const conditions = [(0, import_drizzle_orm6.eq)(messages.conversationId, conversationId)];
+    if (before) {
+      conditions.push(import_drizzle_orm6.sql`${messages.createdAt} < ${new Date(before)}`);
+    }
+    const rows = await db.select().from(messages).where((0, import_drizzle_orm6.and)(...conditions)).orderBy((0, import_drizzle_orm6.desc)(messages.createdAt)).limit(limit);
+    const now = /* @__PURE__ */ new Date();
+    const undelivered = rows.filter(
+      (m) => m.senderId !== user.id && !m.deliveredAt && !m.readAt && m.deliveryStatus === "SENT"
+    );
+    if (undelivered.length) {
+      await db.update(messages).set({ deliveredAt: now, deliveryStatus: "DELIVERED", updatedAt: now }).where(
+        (0, import_drizzle_orm6.and)(
+          (0, import_drizzle_orm6.eq)(messages.conversationId, conversationId),
+          (0, import_drizzle_orm6.ne)(messages.senderId, user.id),
+          (0, import_drizzle_orm6.isNull)(messages.deliveredAt),
+          (0, import_drizzle_orm6.isNull)(messages.readAt),
+          (0, import_drizzle_orm6.eq)(messages.deliveryStatus, "SENT")
+        )
+      );
+      for (const m of undelivered) {
+        m.deliveredAt = now;
+        m.deliveryStatus = "DELIVERED";
+        m.updatedAt = now;
+      }
+    }
+    const chronological = [...rows].reverse();
+    const result = await enrichMessagesForViewer(chronological, user, apiPrefix);
+    res.json({ messages: result });
+  };
+  const sendMessage = async (req, res) => {
+    const user = req.user;
+    const conversationId = String(req.params.id ?? "").trim();
+    const conv = await assertParticipant3(conversationId, user);
+    const db = getDb();
+    const body = req.body ?? {};
+    const clientMessageId = String(body.clientMessageId ?? "").trim();
+    if (!clientMessageId || clientMessageId.length > 128) {
+      throw httpError3(400, "clientMessageId requis (max 128 caract\xE8res).");
+    }
+    const existing = await db.select().from(messages).where((0, import_drizzle_orm6.and)((0, import_drizzle_orm6.eq)(messages.senderId, user.id), (0, import_drizzle_orm6.eq)(messages.clientMessageId, clientMessageId))).limit(1);
+    if (existing[0]) {
+      if (existing[0].conversationId !== conversationId) {
+        throw httpError3(409, "Identifiant de message d\xE9j\xE0 utilis\xE9 pour une autre conversation.");
+      }
+      const attachments2 = await loadAttachments(existing[0].id, apiPrefix);
+      res.json({
+        message: toChatMessage(existing[0], attachments2, { senderName: user.fullName }),
+        idempotentReplay: true
+      });
+      return;
+    }
+    const content = String(body.content ?? "").trim();
+    const messageType = String(body.messageType ?? "TEXT").toUpperCase() || "TEXT";
+    if (!["TEXT", "IMAGE", "FILE", "VOICE"].includes(messageType)) {
+      throw httpError3(400, "Type de message invalide.");
+    }
+    if (content.length > MAX_CONTENT_LEN) {
+      throw httpError3(400, `Message trop long (maximum ${MAX_CONTENT_LEN} caract\xE8res).`);
+    }
+    const projectId = body.projectId === null || body.projectId === void 0 || body.projectId === "" ? null : String(body.projectId);
+    await assertProjectReadable(user, projectId);
+    const attachmentPayloads = Array.isArray(body.attachments) ? body.attachments : [];
+    if (attachmentPayloads.length > 3) {
+      throw httpError3(400, "Maximum 3 pi\xE8ces jointes par message.");
+    }
+    if (!content && attachmentPayloads.length === 0) {
+      throw httpError3(400, "Le message doit contenir du texte ou une pi\xE8ce jointe.");
+    }
+    const replyToMessageIdRaw = String(body.replyToMessageId ?? "").trim();
+    let replyToMessageId = null;
+    if (replyToMessageIdRaw) {
+      const replyRows = await db.select().from(messages).where((0, import_drizzle_orm6.eq)(messages.id, replyToMessageIdRaw)).limit(1);
+      const reply = replyRows[0];
+      if (!reply || reply.conversationId !== conversationId) {
+        throw httpError3(400, "Message de r\xE9ponse introuvable dans cette conversation.");
+      }
+      replyToMessageId = reply.id;
+    }
+    const isUrgent = Boolean(body.isUrgent);
+    const requiresAcknowledgement = Boolean(body.requiresAcknowledgement);
+    let fieldReportId = null;
+    const fieldReportRaw = String(body.fieldReportId ?? "").trim();
+    if (fieldReportRaw) {
+      const reportRows = await db.select().from(fieldReports).where((0, import_drizzle_orm6.eq)(fieldReports.id, fieldReportRaw)).limit(1);
+      const report = reportRows[0];
+      if (!report) throw httpError3(404, "Fiche de terrain introuvable.");
+      if (user.role === "AGENT_TERRAIN" && report.agentId !== user.id) {
+        throw httpError3(403, "Cette fiche ne vous est pas accessible.");
+      }
+      if (user.role === "COORDINATEUR") {
+        if (report.agentId !== conv.agentId) {
+          throw httpError3(403, "Fiche hors p\xE9rim\xE8tre de cette conversation.");
+        }
+      }
+      fieldReportId = report.id;
+    }
+    const now = /* @__PURE__ */ new Date();
+    const messageId = generateUniqueId("PMG");
+    const hasVoiceIntent = messageType === "VOICE" || attachmentPayloads.some(
+      (a) => String(a?.mimeType ?? "").toLowerCase().startsWith("audio/")
+    );
+    const resolvedType = hasVoiceIntent && !content ? "VOICE" : attachmentPayloads.length && !content ? messageType === "FILE" ? "FILE" : "IMAGE" : "TEXT";
+    await db.insert(messages).values({
+      id: messageId,
+      conversationId,
+      senderId: user.id,
+      senderRole: user.role,
+      messageType: resolvedType,
+      content,
+      clientMessageId,
+      projectId: projectId ?? conv.projectId,
+      createdAt: now,
+      updatedAt: now,
+      sentAt: now,
+      deliveredAt: null,
+      readAt: null,
+      deliveryStatus: "SENT",
+      replyToMessageId,
+      forwardedFromMessageId: null,
+      forwardedFromSenderName: null,
+      editedAt: null,
+      deletedForEveryoneAt: null,
+      isUrgent,
+      fieldReportId,
+      requiresAcknowledgement
+    });
+    if (requiresAcknowledgement) {
+      const requiredFrom = user.id === conv.agentId ? conv.coordinatorId : conv.agentId;
+      await db.insert(messageAcknowledgements).values({
+        id: generateUniqueId("ACK"),
+        messageId,
+        conversationId,
+        requestedBy: user.id,
+        requiredFrom,
+        acknowledgedAt: null,
+        acknowledgedBy: null,
+        createdAt: now
+      });
+    }
+    await recordMessagingAudit({
+      conversationId,
+      messageId,
+      actorId: user.id,
+      action: "message.create",
+      metadata: { isUrgent, requiresAcknowledgement, fieldReportId, replyToMessageId }
+    });
+    for (const raw of attachmentPayloads) {
+      const dataUrl = String(raw?.dataUrl ?? "");
+      const fileName = String(raw?.fileName ?? "fichier").slice(0, 180);
+      const declaredMime = String(raw?.mimeType ?? "").toLowerCase();
+      const durationRaw = Number(raw?.durationMs);
+      const durationMs = Number.isFinite(durationRaw) && durationRaw > 0 ? Math.min(MAX_VOICE_DURATION_MS, Math.round(durationRaw)) : null;
+      if (!dataUrl.startsWith("data:")) {
+        throw httpError3(400, "Pi\xE8ce jointe invalide (data URL requis).");
+      }
+      if (declaredMime && !ALLOWED_ATTACHMENT_MIME.has(declaredMime) && !declaredMime.startsWith("image/") && !declaredMime.startsWith("audio/")) {
+        throw httpError3(400, "Type de fichier non autoris\xE9.");
+      }
+      const base64Idx = dataUrl.indexOf("base64,");
+      if (base64Idx < 0) throw httpError3(400, "Encodage pi\xE8ce jointe invalide.");
+      const buffer = Buffer.from(dataUrl.slice(base64Idx + 7), "base64");
+      if (buffer.byteLength === 0) {
+        throw httpError3(400, "Taille de pi\xE8ce jointe invalide.");
+      }
+      const isE2eBlob = declaredMime === "application/octet-stream" || fileName.startsWith("e2e-") || content.startsWith(E2E_PREFIX);
+      const isPdf = !isE2eBlob && (declaredMime === "application/pdf" || buffer.length >= 5 && buffer.subarray(0, 5).toString("ascii") === "%PDF-");
+      const imageKind = isE2eBlob ? null : detectImageKind(buffer);
+      const audioKind = isE2eBlob ? null : detectAudioKind(buffer);
+      if (!isE2eBlob && !isPdf && !imageKind && !audioKind) {
+        throw httpError3(400, "Seuls JPEG, PNG, WebP, PDF et notes vocales audio sont accept\xE9s.");
+      }
+      const maxBytes = audioKind ? MAX_VOICE_BYTES : MAX_ATTACHMENT_BYTES;
+      if (buffer.byteLength > maxBytes) {
+        throw httpError3(
+          400,
+          audioKind ? "Note vocale trop volumineuse (maximum 5 Mo)." : "Taille de pi\xE8ce jointe invalide (maximum ~4,5 Mo)."
+        );
+      }
+      const attachmentId = generateUniqueId("MAT");
+      let storageKey;
+      let mimeType;
+      let fileSize;
+      if (isE2eBlob) {
+        if (isProduction() && !process.env.BLOB_READ_WRITE_TOKEN) {
+          throw httpError3(503, "Stockage fichier indisponible.");
+        }
+        if (process.env.BLOB_READ_WRITE_TOKEN) {
+          const { put: put2 } = await import("@vercel/blob");
+          const blob = await put2(`message-attachments/${user.id}/${attachmentId}.bin`, buffer, {
+            access: "private",
+            contentType: "application/octet-stream",
+            token: process.env.BLOB_READ_WRITE_TOKEN,
+            allowOverwrite: true
+          });
+          storageKey = blob.url;
+        } else {
+          storageKey = `data:application/octet-stream;base64,${buffer.toString("base64")}`;
+        }
+        mimeType = "application/octet-stream";
+        fileSize = buffer.byteLength;
+      } else if (audioKind) {
+        if (isProduction() && !process.env.BLOB_READ_WRITE_TOKEN) {
+          throw httpError3(503, "Stockage audio indisponible.");
+        }
+        if (process.env.BLOB_READ_WRITE_TOKEN) {
+          const { put: put2 } = await import("@vercel/blob");
+          const blob = await put2(
+            `message-attachments/${user.id}/${attachmentId}.${audioKind.ext}`,
+            buffer,
+            {
+              access: "private",
+              contentType: audioKind.mimeType,
+              token: process.env.BLOB_READ_WRITE_TOKEN,
+              allowOverwrite: true
+            }
+          );
+          storageKey = blob.url;
+        } else {
+          storageKey = `data:${audioKind.mimeType};base64,${buffer.toString("base64")}`;
+        }
+        mimeType = audioKind.mimeType;
+        fileSize = buffer.byteLength;
+      } else if (isPdf) {
+        if (isProduction() && !process.env.BLOB_READ_WRITE_TOKEN) {
+          throw httpError3(503, "Stockage fichier indisponible.");
+        }
+        if (process.env.BLOB_READ_WRITE_TOKEN) {
+          const { put: put2 } = await import("@vercel/blob");
+          const blob = await put2(`message-attachments/${user.id}/${attachmentId}.pdf`, buffer, {
+            access: "private",
+            contentType: "application/pdf",
+            token: process.env.BLOB_READ_WRITE_TOKEN,
+            allowOverwrite: true
+          });
+          storageKey = blob.url;
+        } else {
+          storageKey = `data:application/pdf;base64,${buffer.toString("base64")}`;
+        }
+        mimeType = "application/pdf";
+        fileSize = buffer.byteLength;
+      } else {
+        const stored = await storeImageDataUrl({
+          dataUrl,
+          pathname: `message-attachments/${user.id}/${attachmentId}.jpg`,
+          contentType: declaredMime || void 0
+        });
+        storageKey = stored.storageUrl;
+        mimeType = stored.contentType;
+        fileSize = stored.sizeBytes;
+      }
+      const captionRaw = String(raw?.caption ?? "").trim();
+      await db.insert(messageAttachments).values({
+        id: attachmentId,
+        messageId,
+        fileName: audioKind && !fileName.includes(".") ? `note-vocale.${audioKind.ext}` : fileName,
+        mimeType,
+        fileSize,
+        storageKey,
+        durationMs: audioKind || isE2eBlob ? durationMs : null,
+        caption: isE2eBlob ? null : captionRaw ? captionRaw.slice(0, 500) : null,
+        createdAt: now
+      });
+    }
+    await setMessagingPresenceDb(conversationId, user.id, "idle");
+    await db.update(conversations).set({
+      updatedAt: now,
+      lastMessageAt: now,
+      ...projectId ? { projectId } : {}
+    }).where((0, import_drizzle_orm6.eq)(conversations.id, conversationId));
+    const row = (await db.select().from(messages).where((0, import_drizzle_orm6.eq)(messages.id, messageId)).limit(1))[0];
+    const attachments = await loadAttachments(messageId, apiPrefix);
+    res.status(201).json({
+      message: toChatMessage(row, attachments, { senderName: user.fullName }),
+      idempotentReplay: false
+    });
+  };
+  const markRead = async (req, res) => {
+    const user = req.user;
+    const conversationId = String(req.params.id ?? "").trim();
+    await assertParticipant3(conversationId, user);
+    const db = getDb();
+    const now = /* @__PURE__ */ new Date();
+    await db.update(messages).set({
+      readAt: now,
+      deliveredAt: now,
+      deliveryStatus: "READ",
+      updatedAt: now
+    }).where(
+      (0, import_drizzle_orm6.and)(
+        (0, import_drizzle_orm6.eq)(messages.conversationId, conversationId),
+        (0, import_drizzle_orm6.ne)(messages.senderId, user.id),
+        (0, import_drizzle_orm6.isNull)(messages.readAt)
+      )
+    );
+    const unreadRows = await db.select({ count: import_drizzle_orm6.sql`count(*)::int` }).from(messages).where(
+      (0, import_drizzle_orm6.and)(
+        (0, import_drizzle_orm6.eq)(messages.conversationId, conversationId),
+        (0, import_drizzle_orm6.ne)(messages.senderId, user.id),
+        (0, import_drizzle_orm6.isNull)(messages.readAt)
+      )
+    );
+    res.json({ ok: true, unreadCount: Number(unreadRows[0]?.count ?? 0) });
+  };
+  const unreadCount = async (req, res) => {
+    const user = req.user;
+    const db = getDb();
+    const convFilter = user.role === "COORDINATEUR" ? (0, import_drizzle_orm6.eq)(conversations.coordinatorId, user.id) : (0, import_drizzle_orm6.eq)(conversations.agentId, user.id);
+    const convRows = await db.select({ id: conversations.id }).from(conversations).where(convFilter);
+    if (!convRows.length) {
+      res.json({ unreadCount: 0 });
+      return;
+    }
+    const counts = await Promise.all(
+      convRows.map(async (c) => {
+        const rows = await db.select({ count: import_drizzle_orm6.sql`count(*)::int` }).from(messages).where(
+          (0, import_drizzle_orm6.and)(
+            (0, import_drizzle_orm6.eq)(messages.conversationId, c.id),
+            (0, import_drizzle_orm6.ne)(messages.senderId, user.id),
+            (0, import_drizzle_orm6.isNull)(messages.readAt)
+          )
+        );
+        return Number(rows[0]?.count ?? 0);
+      })
+    );
+    res.json({ unreadCount: counts.reduce((a, b) => a + b, 0) });
+  };
+  const setPresence = async (req, res) => {
+    const user = req.user;
+    const conversationId = String(req.params.id ?? "").trim();
+    await assertParticipant3(conversationId, user);
+    const raw = String(req.body?.state ?? "idle").toLowerCase();
+    const state = raw === "typing" || raw === "recording" || raw === "idle" ? raw : "idle";
+    await setMessagingPresenceDb(conversationId, user.id, state);
+    res.json({ ok: true, state });
+  };
+  const getPresence = async (req, res) => {
+    const user = req.user;
+    const conversationId = String(req.params.id ?? "").trim();
+    await assertParticipant3(conversationId, user);
+    const peer = await getPeerPresenceDb(conversationId, user.id);
+    res.json({
+      state: peer.state,
+      updatedAt: peer.updatedAt ? new Date(peer.updatedAt).toISOString() : null
+    });
+  };
+  const serveAttachment = async (req, res) => {
+    const user = req.user;
+    const attachmentId = String(req.params.attachmentId ?? "").trim();
+    const db = getDb();
+    const rows = await db.select().from(messageAttachments).where((0, import_drizzle_orm6.eq)(messageAttachments.id, attachmentId)).limit(1);
+    const att = rows[0];
+    if (!att) {
+      res.status(404).json({ error: "Pi\xE8ce jointe introuvable." });
+      return;
+    }
+    const msgRows = await db.select().from(messages).where((0, import_drizzle_orm6.eq)(messages.id, att.messageId)).limit(1);
+    const msg = msgRows[0];
+    if (!msg) {
+      res.status(404).json({ error: "Pi\xE8ce jointe introuvable." });
+      return;
+    }
+    try {
+      await assertParticipant3(msg.conversationId, user);
+    } catch {
+      res.status(404).json({ error: "Pi\xE8ce jointe introuvable." });
+      return;
+    }
+    if (att.storageKey.startsWith("data:")) {
+      const base64Idx = att.storageKey.indexOf("base64,");
+      const buf = Buffer.from(att.storageKey.slice(base64Idx + 7), "base64");
+      res.setHeader("Content-Type", att.mimeType);
+      res.setHeader("Cache-Control", "private, no-store");
+      res.status(200).send(buf);
+      return;
+    }
+    const privateBlob = await readPrivateBlob(att.storageKey);
+    if (!privateBlob) {
+      res.status(404).json({ error: "Contenu indisponible." });
+      return;
+    }
+    res.setHeader("Content-Type", privateBlob.contentType || att.mimeType);
+    res.setHeader("Cache-Control", "private, no-store");
+    const reader = privateBlob.stream.getReader();
+    const chunks = [];
+    for (; ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) chunks.push(value);
+    }
+    res.status(200).send(Buffer.concat(chunks.map((c) => Buffer.from(c))));
+  };
+  const wrap2 = (fn) => (req, res) => {
+    void fn(req, res).catch((err) => {
+      const status = typeof err?.status === "number" ? err.status : 500;
+      if (status >= 500) console.error(err);
+      res.status(status).json({ error: err instanceof Error ? err.message : "Erreur messagerie." });
+    });
+  };
+  app.get(`${apiPrefix}/messages/conversations`, requireAuth2, wrap2(listConversations));
+  app.post(`${apiPrefix}/messages/conversations`, requireAuth2, wrap2(openConversation));
+  app.get(`${apiPrefix}/messages/conversations/:id/messages`, requireAuth2, wrap2(listMessages));
+  app.post(`${apiPrefix}/messages/conversations/:id/messages`, requireAuth2, wrap2(sendMessage));
+  app.post(`${apiPrefix}/messages/conversations/:id/read`, requireAuth2, wrap2(markRead));
+  app.post(`${apiPrefix}/messages/conversations/:id/presence`, requireAuth2, wrap2(setPresence));
+  app.get(`${apiPrefix}/messages/conversations/:id/presence`, requireAuth2, wrap2(getPresence));
+  app.get(`${apiPrefix}/messages/unread-count`, requireAuth2, wrap2(unreadCount));
+  app.get(
+    `${apiPrefix}/messages/attachments/:attachmentId/content`,
+    requireAuth2,
+    wrap2(serveAttachment)
+  );
+  registerMessagingActionRoutes(app, { apiPrefix, requireAuth: requireAuth2 });
+  registerMessagingE2eRoutes(app, { apiPrefix, requireAuth: requireAuth2 });
+}
 
 // src/server/rateLimit.ts
 var buckets = /* @__PURE__ */ new Map();
@@ -5905,7 +7713,7 @@ function stripEmbeddedPhotoDataUrls(report) {
 }
 
 // src/server/seedStaging.ts
-var import_drizzle_orm3 = require("drizzle-orm");
+var import_drizzle_orm7 = require("drizzle-orm");
 var DEFAULT_DEMO_PASSWORDS = {
   "coordinateur.demo@pd145t.test": "Demo2026!",
   "agent1.demo@pd145t.test": "Demo2026!",
@@ -5920,11 +7728,11 @@ async function seedStagingDemoData() {
   }
   const db = getDb();
   const dataset = createDemoDataset();
-  await db.delete(fieldReports).where((0, import_drizzle_orm3.eq)(fieldReports.isDemoData, true));
-  await db.delete(assignments).where((0, import_drizzle_orm3.eq)(assignments.isDemoData, true));
-  await db.delete(projects).where((0, import_drizzle_orm3.eq)(projects.isDemoData, true));
-  await db.delete(generatedReports).where((0, import_drizzle_orm3.eq)(generatedReports.isDemoData, true));
-  await db.delete(users).where((0, import_drizzle_orm3.eq)(users.isDemoData, true));
+  await db.delete(fieldReports).where((0, import_drizzle_orm7.eq)(fieldReports.isDemoData, true));
+  await db.delete(assignments).where((0, import_drizzle_orm7.eq)(assignments.isDemoData, true));
+  await db.delete(projects).where((0, import_drizzle_orm7.eq)(projects.isDemoData, true));
+  await db.delete(generatedReports).where((0, import_drizzle_orm7.eq)(generatedReports.isDemoData, true));
+  await db.delete(users).where((0, import_drizzle_orm7.eq)(users.isDemoData, true));
   const passwordHash = await hashPassword("Demo2026!");
   for (const u of dataset.users) {
     const email = u.email.toLowerCase();
@@ -6028,14 +7836,13 @@ function normalizeReportingParams(raw) {
     referenceDate: typeof raw.referenceDate === "string" ? raw.referenceDate : void 0
   };
 }
-function publicUserProfile(user) {
+function publicUserProfile(user, viewerId) {
   const avatarUrl = user.avatarUrl;
   if (!avatarUrl) return user;
   if (avatarUrl.startsWith("data:")) return user;
-  if (avatarUrl.startsWith("/api/")) return user;
   return {
     ...user,
-    avatarUrl: `/api/v1/account/avatar?userId=${encodeURIComponent(user.id)}`
+    avatarUrl: signedAvatarPath(user.id, viewerId)
   };
 }
 async function requireAuth(req, res, next) {
@@ -6098,7 +7905,7 @@ function createPostgresApiApp() {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "no-referrer");
-    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=(self)");
     res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
     if (isProduction()) {
       res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
@@ -6141,7 +7948,7 @@ function createPostgresApiApp() {
     res.json({
       adapter: "NEON_POSTGRES",
       token: result.token,
-      user: publicUserProfile(result.user)
+      user: publicUserProfile(result.user, result.user.id)
     });
   };
   app.post("/api/auth/login", async (req, res) => {
@@ -6160,7 +7967,7 @@ function createPostgresApiApp() {
     res.json({ ok: true });
   });
   app.get("/api/auth/me", requireAuth, (req, res) => {
-    res.json({ adapter: "NEON_POSTGRES", user: publicUserProfile(req.user) });
+    res.json({ adapter: "NEON_POSTGRES", user: publicUserProfile(req.user, req.user.id) });
   });
   app.post("/api/demo/auth/login", (req, res) => {
     void handleLogin(req, res).catch((err) => {
@@ -6169,7 +7976,7 @@ function createPostgresApiApp() {
     });
   });
   app.get("/api/demo/auth/me", requireAuth, (req, res) => {
-    res.json({ adapter: "NEON_POSTGRES", user: publicUserProfile(req.user) });
+    res.json({ adapter: "NEON_POSTGRES", user: publicUserProfile(req.user, req.user.id) });
   });
   const patchProfile = async (req, res) => {
     const user = req.user;
@@ -6204,21 +8011,36 @@ function createPostgresApiApp() {
         patch.avatarUrl = stored.storageUrl;
       }
     }
-    await db.update(users).set(patch).where((0, import_drizzle_orm4.eq)(users.id, user.id));
-    const rows = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, user.id)).limit(1);
-    const updated = publicUserProfile(toUserProfile(rows[0]));
+    await db.update(users).set(patch).where((0, import_drizzle_orm8.eq)(users.id, user.id));
+    const rows = await db.select().from(users).where((0, import_drizzle_orm8.eq)(users.id, user.id)).limit(1);
+    const updated = publicUserProfile(toUserProfile(rows[0]), user.id);
     await appendAudit(updated, "MAJ_PROFIL_COMPTE", "USER", updated.id, "Mise \xE0 jour profil.");
     res.json({ adapter: "NEON_POSTGRES", user: updated });
   };
   const serveAccountAvatar = async (req, res) => {
-    const self = req.user;
-    const requestedId = typeof req.query.userId === "string" ? req.query.userId.trim() : self.id;
+    const queryToken = typeof req.query.t === "string" ? req.query.t : "";
+    const requestedIdRaw = typeof req.query.userId === "string" ? req.query.userId.trim() : "";
+    const db = getDb();
+    let self = req.user;
+    if (!self && queryToken && requestedIdRaw) {
+      const verified = verifyAvatarAccessToken(queryToken, requestedIdRaw);
+      if (verified.ok) {
+        const uRows = await db.select().from(users).where((0, import_drizzle_orm8.eq)(users.id, verified.viewerUserId)).limit(1);
+        if (uRows[0]?.isActive && !(isProduction() && (uRows[0].isDemoData || uRows[0].email.endsWith("@pd145t.test")))) {
+          self = toUserProfile(uRows[0]);
+        }
+      }
+    }
+    if (!self) {
+      res.status(401).json({ error: "Authentification requise." });
+      return;
+    }
+    const requestedId = requestedIdRaw || self.id;
     if (self.role !== "COORDINATEUR" && requestedId !== self.id) {
       res.status(403).json({ error: "Acc\xE8s avatar non autoris\xE9." });
       return;
     }
-    const db = getDb();
-    const rows = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, requestedId)).limit(1);
+    const rows = await db.select().from(users).where((0, import_drizzle_orm8.eq)(users.id, requestedId)).limit(1);
     const row = rows[0];
     if (!row?.avatarUrl) {
       res.status(404).json({ error: "Avatar introuvable." });
@@ -6248,18 +8070,21 @@ function createPostgresApiApp() {
     }
     res.status(200).send(Buffer.concat(chunks.map((c) => Buffer.from(c))));
   };
-  app.get("/api/v1/account/avatar", requireAuth, (req, res) => {
-    void serveAccountAvatar(req, res).catch((err) => {
-      console.error(err);
-      res.status(500).json({ error: "\xC9chec lecture avatar." });
+  const mountAvatarGet = (path2) => {
+    app.get(path2, async (req, res, next) => {
+      try {
+        const user = await resolveUserFromBearer(req.headers.authorization);
+        if (user) req.user = user;
+        await serveAccountAvatar(req, res);
+      } catch (e) {
+        next(e);
+      }
     });
-  });
-  app.get("/api/demo/account/avatar", requireAuth, (req, res) => {
-    void serveAccountAvatar(req, res).catch((err) => {
-      console.error(err);
-      res.status(500).json({ error: "\xC9chec lecture avatar." });
-    });
-  });
+  };
+  mountAvatarGet("/api/v1/account/avatar");
+  mountAvatarGet("/api/v1/account/profile-image");
+  mountAvatarGet("/api/demo/account/avatar");
+  mountAvatarGet("/api/demo/account/profile-image");
   app.patch("/api/v1/account/profile", requireAuth, (req, res) => {
     void patchProfile(req, res).catch((err) => {
       console.error(err);
@@ -6288,7 +8113,7 @@ function createPostgresApiApp() {
     const currentPassword = String(req.body?.currentPassword ?? "");
     const newPassword = String(req.body?.newPassword ?? "");
     const db = getDb();
-    const rows = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, user.id)).limit(1);
+    const rows = await db.select().from(users).where((0, import_drizzle_orm8.eq)(users.id, user.id)).limit(1);
     const row = rows[0];
     if (!row) {
       res.status(404).json({ error: "Compte introuvable." });
@@ -6313,11 +8138,11 @@ function createPostgresApiApp() {
       passwordHash,
       mustChangePassword: false,
       updatedAt: now
-    }).where((0, import_drizzle_orm4.eq)(users.id, user.id));
+    }).where((0, import_drizzle_orm8.eq)(users.id, user.id));
     await revokeAllSessionsForUser(user.id);
     const { token } = await createSession(user.id);
-    const refreshed = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, user.id)).limit(1);
-    const updatedUser = publicUserProfile(toUserProfile(refreshed[0]));
+    const refreshed = await db.select().from(users).where((0, import_drizzle_orm8.eq)(users.id, user.id)).limit(1);
+    const updatedUser = publicUserProfile(toUserProfile(refreshed[0]), user.id);
     await appendAudit(
       updatedUser,
       "CHANGEMENT_MOT_DE_PASSE",
@@ -6352,17 +8177,17 @@ function createPostgresApiApp() {
         () => Promise.all([
           db.select().from(users).orderBy(users.fullName),
           db.select().from(projects).orderBy(projects.matrixNumber),
-          db.select().from(assignments).orderBy((0, import_drizzle_orm4.desc)(assignments.updatedAt)),
-          db.select().from(fieldReports).orderBy((0, import_drizzle_orm4.desc)(fieldReports.updatedAt)),
-          db.select().from(generatedReports).orderBy((0, import_drizzle_orm4.desc)(generatedReports.createdAt)),
-          db.select().from(syncLogs).orderBy((0, import_drizzle_orm4.desc)(syncLogs.createdAt)).limit(200),
-          db.select().from(auditLogs).orderBy((0, import_drizzle_orm4.desc)(auditLogs.createdAt)).limit(300)
+          db.select().from(assignments).orderBy((0, import_drizzle_orm8.desc)(assignments.updatedAt)),
+          db.select().from(fieldReports).orderBy((0, import_drizzle_orm8.desc)(fieldReports.updatedAt)),
+          db.select().from(generatedReports).orderBy((0, import_drizzle_orm8.desc)(generatedReports.createdAt)),
+          db.select().from(syncLogs).orderBy((0, import_drizzle_orm8.desc)(syncLogs.createdAt)).limit(200),
+          db.select().from(auditLogs).orderBy((0, import_drizzle_orm8.desc)(auditLogs.createdAt)).limit(300)
         ]),
         "bootstrap-coord"
       );
       res.json({
         adapter: "NEON_POSTGRES",
-        users: uRows.map((r) => publicUserProfile(toUserProfile(r))),
+        users: uRows.map((r) => publicUserProfile(toUserProfile(r), user.id)),
         projects: pRows2.map(toProject),
         assignments: aRows2.map(toAssignment),
         reports: rRows2.map(toFieldReport),
@@ -6373,22 +8198,22 @@ function createPostgresApiApp() {
       return;
     }
     const aRows = await withDbRetry(
-      () => db.select().from(assignments).where((0, import_drizzle_orm4.eq)(assignments.agentId, user.id)),
+      () => db.select().from(assignments).where((0, import_drizzle_orm8.eq)(assignments.agentId, user.id)),
       "bootstrap-agent-assign"
     );
     const projectIds = [...new Set(aRows.map((a) => a.projectId))];
     const pRows = projectIds.length > 0 ? await withDbRetry(
-      () => db.select().from(projects).where((0, import_drizzle_orm4.inArray)(projects.id, projectIds)),
+      () => db.select().from(projects).where((0, import_drizzle_orm8.inArray)(projects.id, projectIds)),
       "bootstrap-agent-projects"
     ) : [];
     const rRows = await withDbRetry(
-      () => db.select().from(fieldReports).where((0, import_drizzle_orm4.eq)(fieldReports.agentId, user.id)),
+      () => db.select().from(fieldReports).where((0, import_drizzle_orm8.eq)(fieldReports.agentId, user.id)),
       "bootstrap-agent-reports"
     );
-    const sRows = await db.select().from(syncLogs).where((0, import_drizzle_orm4.eq)(syncLogs.userId, user.id)).orderBy((0, import_drizzle_orm4.desc)(syncLogs.createdAt)).limit(100);
+    const sRows = await db.select().from(syncLogs).where((0, import_drizzle_orm8.eq)(syncLogs.userId, user.id)).orderBy((0, import_drizzle_orm8.desc)(syncLogs.createdAt)).limit(100);
     res.json({
       adapter: "NEON_POSTGRES",
-      users: [publicUserProfile(user)],
+      users: [publicUserProfile(user, user.id)],
       projects: pRows.map(toProject),
       assignments: aRows.map(toAssignment),
       reports: rRows.map(toFieldReport),
@@ -6432,7 +8257,7 @@ function createPostgresApiApp() {
       return;
     }
     const db = getDb();
-    const existing = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.email, email)).limit(1);
+    const existing = await db.select().from(users).where((0, import_drizzle_orm8.eq)(users.email, email)).limit(1);
     if (existing[0]) {
       res.status(409).json({ error: "Un compte existe d\xE9j\xE0 avec cet e-mail." });
       return;
@@ -6454,8 +8279,8 @@ function createPostgresApiApp() {
       createdAt: now,
       updatedAt: now
     });
-    const row = (await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, id)).limit(1))[0];
-    const agent = toUserProfile(row);
+    const row = (await db.select().from(users).where((0, import_drizzle_orm8.eq)(users.id, id)).limit(1))[0];
+    const agent = publicUserProfile(toUserProfile(row), coord.id);
     await appendAudit(coord, "CREATION_AGENT", "USER", agent.id, `Cr\xE9ation agent ${agent.fullName}`);
     res.status(201).json({ agent });
   };
@@ -6475,7 +8300,7 @@ function createPostgresApiApp() {
     const coord = req.user;
     const agentId = String(req.params.agentId);
     const db = getDb();
-    const found = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, agentId)).limit(1);
+    const found = await db.select().from(users).where((0, import_drizzle_orm8.eq)(users.id, agentId)).limit(1);
     if (!found[0] || found[0].role !== "AGENT_TERRAIN") {
       res.status(404).json({ error: "Agent introuvable." });
       return;
@@ -6487,9 +8312,9 @@ function createPostgresApiApp() {
     if (body.functionTitle !== void 0) patch.functionTitle = String(body.functionTitle).trim();
     if (body.provinceScope !== void 0) patch.provinceScope = String(body.provinceScope).trim();
     if (body.isActive !== void 0) patch.isActive = Boolean(body.isActive);
-    await db.update(users).set(patch).where((0, import_drizzle_orm4.eq)(users.id, agentId));
-    const row = (await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, agentId)).limit(1))[0];
-    const agent = toUserProfile(row);
+    await db.update(users).set(patch).where((0, import_drizzle_orm8.eq)(users.id, agentId));
+    const row = (await db.select().from(users).where((0, import_drizzle_orm8.eq)(users.id, agentId)).limit(1))[0];
+    const agent = publicUserProfile(toUserProfile(row), coord.id);
     await appendAudit(coord, "MAJ_AGENT", "USER", agent.id, `Mise \xE0 jour agent ${agent.fullName}`);
     res.json({ agent });
   };
@@ -6563,7 +8388,7 @@ function createPostgresApiApp() {
     const startDate = String(req.body?.startDate ?? (/* @__PURE__ */ new Date()).toISOString().slice(0, 10));
     const notes = String(req.body?.notes ?? "");
     const db = getDb();
-    const agentRows = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, agentId)).limit(1);
+    const agentRows = await db.select().from(users).where((0, import_drizzle_orm8.eq)(users.id, agentId)).limit(1);
     const agent = agentRows[0];
     if (!agent || agent.role !== "AGENT_TERRAIN") {
       res.status(404).json({ error: "Agent introuvable." });
@@ -6571,7 +8396,7 @@ function createPostgresApiApp() {
     }
     const created = [];
     for (const projectId of projectIds) {
-      const pRows = await db.select().from(projects).where((0, import_drizzle_orm4.eq)(projects.id, projectId)).limit(1);
+      const pRows = await db.select().from(projects).where((0, import_drizzle_orm8.eq)(projects.id, projectId)).limit(1);
       const project = pRows[0];
       if (!project) continue;
       const id = generateUniqueId("ASG");
@@ -6595,7 +8420,7 @@ function createPostgresApiApp() {
       };
       await db.insert(assignments).values(assignmentToInsert(assignment));
       const agentIds = Array.from(/* @__PURE__ */ new Set([...project.assignedAgentIds ?? [], agent.id]));
-      await db.update(projects).set({ assignedAgentIds: agentIds, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm4.eq)(projects.id, project.id));
+      await db.update(projects).set({ assignedAgentIds: agentIds, updatedAt: /* @__PURE__ */ new Date() }).where((0, import_drizzle_orm8.eq)(projects.id, project.id));
       created.push(assignment);
     }
     await appendAudit(coord, "AFFECTATION", "ASSIGNMENT", "BATCH", `${created.length} affectation(s)`);
@@ -6618,7 +8443,7 @@ function createPostgresApiApp() {
     const assignmentId = String(req.params.assignmentId);
     const notes = String(req.body?.notes ?? "");
     const db = getDb();
-    const rows = await db.select().from(assignments).where((0, import_drizzle_orm4.eq)(assignments.id, assignmentId)).limit(1);
+    const rows = await db.select().from(assignments).where((0, import_drizzle_orm8.eq)(assignments.id, assignmentId)).limit(1);
     if (!rows[0]) {
       res.status(404).json({ error: "Affectation introuvable." });
       return;
@@ -6629,14 +8454,14 @@ function createPostgresApiApp() {
       endDate: now.toISOString().slice(0, 10),
       notes: notes || rows[0].notes,
       updatedAt: now
-    }).where((0, import_drizzle_orm4.eq)(assignments.id, assignmentId));
+    }).where((0, import_drizzle_orm8.eq)(assignments.id, assignmentId));
     const updated = toAssignment(
-      (await db.select().from(assignments).where((0, import_drizzle_orm4.eq)(assignments.id, assignmentId)).limit(1))[0]
+      (await db.select().from(assignments).where((0, import_drizzle_orm8.eq)(assignments.id, assignmentId)).limit(1))[0]
     );
-    const pRows = await db.select().from(projects).where((0, import_drizzle_orm4.eq)(projects.id, updated.projectId)).limit(1);
+    const pRows = await db.select().from(projects).where((0, import_drizzle_orm8.eq)(projects.id, updated.projectId)).limit(1);
     if (pRows[0]) {
       const ids = (pRows[0].assignedAgentIds ?? []).filter((id) => id !== updated.agentId);
-      await db.update(projects).set({ assignedAgentIds: ids, updatedAt: now }).where((0, import_drizzle_orm4.eq)(projects.id, updated.projectId));
+      await db.update(projects).set({ assignedAgentIds: ids, updatedAt: now }).where((0, import_drizzle_orm8.eq)(projects.id, updated.projectId));
     }
     await appendAudit(coord, "CLOTURE_AFFECTATION", "ASSIGNMENT", assignmentId, notes);
     res.json({ assignment: updated });
@@ -6659,12 +8484,12 @@ function createPostgresApiApp() {
     const targetAgentId = String(req.body?.targetAgentId ?? "");
     const notes = String(req.body?.notes ?? "");
     const db = getDb();
-    const rows = await db.select().from(assignments).where((0, import_drizzle_orm4.eq)(assignments.id, assignmentId)).limit(1);
+    const rows = await db.select().from(assignments).where((0, import_drizzle_orm8.eq)(assignments.id, assignmentId)).limit(1);
     if (!rows[0] || rows[0].status !== "ACTIVE") {
       res.status(404).json({ error: "Affectation active introuvable." });
       return;
     }
-    const agentRows = await db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, targetAgentId)).limit(1);
+    const agentRows = await db.select().from(users).where((0, import_drizzle_orm8.eq)(users.id, targetAgentId)).limit(1);
     if (!agentRows[0] || agentRows[0].role !== "AGENT_TERRAIN") {
       res.status(404).json({ error: "Agent cible introuvable." });
       return;
@@ -6680,11 +8505,11 @@ function createPostgresApiApp() {
       reassignedToAgentId: targetAgentId,
       notes: notes || rows[0].notes,
       updatedAt: now
-    }).where((0, import_drizzle_orm4.eq)(assignments.id, assignmentId));
+    }).where((0, import_drizzle_orm8.eq)(assignments.id, assignmentId));
     const closed = toAssignment(
-      (await db.select().from(assignments).where((0, import_drizzle_orm4.eq)(assignments.id, assignmentId)).limit(1))[0]
+      (await db.select().from(assignments).where((0, import_drizzle_orm8.eq)(assignments.id, assignmentId)).limit(1))[0]
     );
-    const project = (await db.select().from(projects).where((0, import_drizzle_orm4.eq)(projects.id, closed.projectId)).limit(1))[0];
+    const project = (await db.select().from(projects).where((0, import_drizzle_orm8.eq)(projects.id, closed.projectId)).limit(1))[0];
     const newId = generateUniqueId("ASG");
     const newAssignment = {
       id: newId,
@@ -6710,7 +8535,7 @@ function createPostgresApiApp() {
         agentRows[0].id
       ])
     );
-    await db.update(projects).set({ assignedAgentIds: agentIds, updatedAt: now }).where((0, import_drizzle_orm4.eq)(projects.id, project.id));
+    await db.update(projects).set({ assignedAgentIds: agentIds, updatedAt: now }).where((0, import_drizzle_orm8.eq)(projects.id, project.id));
     await appendAudit(coord, "REAFFECTATION", "ASSIGNMENT", newId, notes);
     res.json({ closedAssignment: closed, newAssignment });
   };
@@ -6746,10 +8571,10 @@ function createPostgresApiApp() {
         return;
       }
       const active = await db.select().from(assignments).where(
-        (0, import_drizzle_orm4.and)(
-          (0, import_drizzle_orm4.eq)(assignments.agentId, user.id),
-          (0, import_drizzle_orm4.eq)(assignments.projectId, projectId),
-          (0, import_drizzle_orm4.eq)(assignments.status, "ACTIVE")
+        (0, import_drizzle_orm8.and)(
+          (0, import_drizzle_orm8.eq)(assignments.agentId, user.id),
+          (0, import_drizzle_orm8.eq)(assignments.projectId, projectId),
+          (0, import_drizzle_orm8.eq)(assignments.status, "ACTIVE")
         )
       ).limit(1);
       if (!active[0]) {
@@ -6757,7 +8582,7 @@ function createPostgresApiApp() {
         return;
       }
     }
-    const existing = await db.select().from(photos).where((0, import_drizzle_orm4.eq)(photos.id, photoId)).limit(1);
+    const existing = await db.select().from(photos).where((0, import_drizzle_orm8.eq)(photos.id, photoId)).limit(1);
     if (existing[0]) {
       if (user.role !== "COORDINATEUR" && existing[0].agentId !== user.id) {
         res.status(403).json({ error: "Acc\xE8s photo non autoris\xE9." });
@@ -6781,7 +8606,7 @@ function createPostgresApiApp() {
     const clientUrl = signedPhotoContentPath(photoId, user.id);
     await withDbRetry(async () => {
       await warmDb(2);
-      const again = await db.select().from(photos).where((0, import_drizzle_orm4.eq)(photos.id, photoId)).limit(1);
+      const again = await db.select().from(photos).where((0, import_drizzle_orm8.eq)(photos.id, photoId)).limit(1);
       if (again[0]) return;
       await db.insert(photos).values({
         id: photoId,
@@ -6826,7 +8651,7 @@ function createPostgresApiApp() {
     const queryToken = typeof req.query.t === "string" ? req.query.t : "";
     const db = getDb();
     const rows = await withDbRetry(
-      () => db.select().from(photos).where((0, import_drizzle_orm4.eq)(photos.id, photoId)).limit(1),
+      () => db.select().from(photos).where((0, import_drizzle_orm8.eq)(photos.id, photoId)).limit(1),
       "photo-meta"
     );
     const row = rows[0];
@@ -6839,7 +8664,7 @@ function createPostgresApiApp() {
       const verified = verifyPhotoAccessToken(queryToken, photoId);
       if (verified.ok) {
         const uRows = await withDbRetry(
-          () => db.select().from(users).where((0, import_drizzle_orm4.eq)(users.id, verified.userId)).limit(1),
+          () => db.select().from(users).where((0, import_drizzle_orm8.eq)(users.id, verified.userId)).limit(1),
           "photo-token-user"
         );
         if (uRows[0]?.isActive && !(isProduction() && (uRows[0].isDemoData || uRows[0].email.endsWith("@pd145t.test")))) {
@@ -6858,10 +8683,10 @@ function createPostgresApiApp() {
       }
       const active = await withDbRetry(
         () => db.select().from(assignments).where(
-          (0, import_drizzle_orm4.and)(
-            (0, import_drizzle_orm4.eq)(assignments.agentId, authorizedUser.id),
-            (0, import_drizzle_orm4.eq)(assignments.projectId, row.projectId),
-            (0, import_drizzle_orm4.eq)(assignments.status, "ACTIVE")
+          (0, import_drizzle_orm8.and)(
+            (0, import_drizzle_orm8.eq)(assignments.agentId, authorizedUser.id),
+            (0, import_drizzle_orm8.eq)(assignments.projectId, row.projectId),
+            (0, import_drizzle_orm8.eq)(assignments.status, "ACTIVE")
           )
         ).limit(1),
         "photo-assignment"
@@ -6922,7 +8747,7 @@ function createPostgresApiApp() {
     }
     const db = getDb();
     if (report.clientSubmissionId) {
-      const prior = await db.select().from(fieldReports).where((0, import_drizzle_orm4.eq)(fieldReports.clientSubmissionId, report.clientSubmissionId)).limit(1);
+      const prior = await db.select().from(fieldReports).where((0, import_drizzle_orm8.eq)(fieldReports.clientSubmissionId, report.clientSubmissionId)).limit(1);
       if (prior[0]) {
         const priorReport2 = toFieldReport(prior[0]);
         if (user.role !== "COORDINATEUR" && priorReport2.agentId !== user.id) {
@@ -6940,10 +8765,10 @@ function createPostgresApiApp() {
     }
     if (user.role !== "COORDINATEUR") {
       const active = await db.select().from(assignments).where(
-        (0, import_drizzle_orm4.and)(
-          (0, import_drizzle_orm4.eq)(assignments.agentId, user.id),
-          (0, import_drizzle_orm4.eq)(assignments.projectId, report.projectId),
-          (0, import_drizzle_orm4.eq)(assignments.status, "ACTIVE")
+        (0, import_drizzle_orm8.and)(
+          (0, import_drizzle_orm8.eq)(assignments.agentId, user.id),
+          (0, import_drizzle_orm8.eq)(assignments.projectId, report.projectId),
+          (0, import_drizzle_orm8.eq)(assignments.status, "ACTIVE")
         )
       ).limit(1);
       if (!active[0]) {
@@ -6968,12 +8793,12 @@ function createPostgresApiApp() {
       });
       return;
     }
-    const siblings = await db.select().from(fieldReports).where((0, import_drizzle_orm4.and)((0, import_drizzle_orm4.eq)(fieldReports.projectId, report.projectId), (0, import_drizzle_orm4.eq)(fieldReports.agentId, user.id)));
+    const siblings = await db.select().from(fieldReports).where((0, import_drizzle_orm8.and)((0, import_drizzle_orm8.eq)(fieldReports.projectId, report.projectId), (0, import_drizzle_orm8.eq)(fieldReports.agentId, user.id)));
     const duplicates = detectPotentialDuplicates(
       report,
       siblings.map(toFieldReport)
     );
-    const existing = await db.select().from(fieldReports).where((0, import_drizzle_orm4.eq)(fieldReports.id, report.id)).limit(1);
+    const existing = await db.select().from(fieldReports).where((0, import_drizzle_orm8.eq)(fieldReports.id, report.id)).limit(1);
     if (existing[0]) {
       const prior = toFieldReport(existing[0]);
       if (prior.status === "VALIDE") {
@@ -7001,7 +8826,7 @@ function createPostgresApiApp() {
         return;
       }
     }
-    const projectRows = await db.select().from(projects).where((0, import_drizzle_orm4.eq)(projects.id, report.projectId)).limit(1);
+    const projectRows = await db.select().from(projects).where((0, import_drizzle_orm8.eq)(projects.id, report.projectId)).limit(1);
     const projectRow = projectRows[0] ? toProject(projectRows[0]) : null;
     const now = (/* @__PURE__ */ new Date()).toISOString();
     const priorReport = existing[0] ? toFieldReport(existing[0]) : null;
@@ -7052,7 +8877,7 @@ function createPostgresApiApp() {
       isDemoData: false
     });
     if (existing[0]) {
-      await db.update(fieldReports).set(fieldReportToInsert(toSave)).where((0, import_drizzle_orm4.eq)(fieldReports.id, report.id));
+      await db.update(fieldReports).set(fieldReportToInsert(toSave)).where((0, import_drizzle_orm8.eq)(fieldReports.id, report.id));
     } else {
       await db.insert(fieldReports).values({
         ...fieldReportToInsert(toSave),
@@ -7089,7 +8914,7 @@ function createPostgresApiApp() {
       return;
     }
     const db = getDb();
-    const rows = await db.select().from(fieldReports).where((0, import_drizzle_orm4.eq)(fieldReports.id, reportId)).limit(1);
+    const rows = await db.select().from(fieldReports).where((0, import_drizzle_orm8.eq)(fieldReports.id, reportId)).limit(1);
     if (!rows[0]) {
       res.status(404).json({ error: "Fiche introuvable." });
       return;
@@ -7112,10 +8937,10 @@ function createPostgresApiApp() {
       validatedAt: decision === "VALIDE" ? (/* @__PURE__ */ new Date()).toISOString() : report.validatedAt,
       updatedAt: (/* @__PURE__ */ new Date()).toISOString()
     };
-    await db.update(fieldReports).set(fieldReportToInsert(updated)).where((0, import_drizzle_orm4.eq)(fieldReports.id, reportId));
+    await db.update(fieldReports).set(fieldReportToInsert(updated)).where((0, import_drizzle_orm8.eq)(fieldReports.id, reportId));
     let project;
     if (decision === "VALIDE") {
-      const pRows = await db.select().from(projects).where((0, import_drizzle_orm4.eq)(projects.id, report.projectId)).limit(1);
+      const pRows = await db.select().from(projects).where((0, import_drizzle_orm8.eq)(projects.id, report.projectId)).limit(1);
       if (pRows[0]) {
         project = toProject(pRows[0]);
         project = {
@@ -7130,7 +8955,7 @@ function createPostgresApiApp() {
           lastValidatedAt: updated.validatedAt,
           updatedAt: (/* @__PURE__ */ new Date()).toISOString()
         };
-        await db.update(projects).set(projectToInsert(project)).where((0, import_drizzle_orm4.eq)(projects.id, project.id));
+        await db.update(projects).set(projectToInsert(project)).where((0, import_drizzle_orm8.eq)(projects.id, project.id));
       }
     }
     await appendAudit(coord, "REVUE_FICHE", "REPORT", reportId, `D\xE9cision ${decision}`);
@@ -7382,7 +9207,7 @@ function createPostgresApiApp() {
     const coord = req.user;
     const reportId = String(req.params.reportId ?? "").trim();
     const db = getDb();
-    const rows = await db.select().from(generatedReports).where((0, import_drizzle_orm4.eq)(generatedReports.id, reportId)).limit(1);
+    const rows = await db.select().from(generatedReports).where((0, import_drizzle_orm8.eq)(generatedReports.id, reportId)).limit(1);
     const row = rows[0];
     if (!row) {
       res.status(404).json({ error: "Archive de rapport introuvable." });
@@ -7457,6 +9282,8 @@ function createPostgresApiApp() {
       res.status(500).json({ error: err instanceof Error ? err.message : "Seed \xE9chou\xE9." });
     }
   });
+  registerMessagingRoutes(app, { apiPrefix: "/api/v1", requireAuth });
+  registerMessagingRoutes(app, { apiPrefix: "/api/demo", requireAuth });
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Endpoint API introuvable." });
   });
@@ -7469,6 +9296,995 @@ function createPostgresApiApp() {
     });
   });
   return app;
+}
+
+// src/server/messagingMemory.ts
+var MAX_CONTENT_LEN2 = 12e3;
+var MAX_ATTACHMENT_BYTES2 = Math.floor(4.5 * 1024 * 1024);
+var MAX_VOICE_BYTES2 = 5 * 1024 * 1024;
+function httpError4(status, message) {
+  return Object.assign(new Error(message), { status });
+}
+function createEmptyMessagingState() {
+  return {
+    conversations: [],
+    messages: [],
+    attachments: [],
+    reactions: [],
+    pins: [],
+    stars: [],
+    editHistory: [],
+    deletesForMe: [],
+    acknowledgements: []
+  };
+}
+function registerMemoryMessagingRoutes(app, opts) {
+  const apiPrefix = "/api/demo";
+  const attachmentUrl = (id) => `${apiPrefix}/messages/attachments/${encodeURIComponent(id)}/content`;
+  const assertParticipant4 = (conversationId, user) => {
+    const row = opts.getState().conversations.find((c) => c.id === conversationId);
+    if (!row) throw httpError4(404, "Conversation introuvable.");
+    const ok = user.role === "AGENT_TERRAIN" && row.agentId === user.id || user.role === "COORDINATEUR" && row.coordinatorId === user.id;
+    if (!ok) throw httpError4(404, "Conversation introuvable.");
+    return row;
+  };
+  const resolveCoordinator = () => {
+    const coord = opts.getUsers().filter((u) => u.role === "COORDINATEUR" && u.isActive).sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+    if (!coord) throw httpError4(404, "Aucun coordonnateur actif disponible.");
+    return coord;
+  };
+  const assertAgent = (agentId) => {
+    const agent = opts.getUsers().find((u) => u.id === agentId && u.role === "AGENT_TERRAIN");
+    if (!agent) throw httpError4(404, "Agent introuvable.");
+    if (!agent.isActive) throw httpError4(400, "Cet agent est d\xE9sactiv\xE9.");
+    return agent;
+  };
+  const assertProject = (user, projectId) => {
+    if (!projectId) return;
+    const project = opts.getProjects().find((p) => p.id === projectId);
+    if (!project) throw httpError4(400, "Projet introuvable.");
+    if (user.role === "COORDINATEUR") return;
+    const ok = opts.getActiveAssignments().some((a) => a.agentId === user.id && a.projectId === projectId && a.status === "ACTIVE");
+    if (!ok) throw httpError4(403, "Projet non autoris\xE9 pour cet agent.");
+  };
+  const enrich = (row, viewer) => {
+    const peerId = viewer.role === "COORDINATEUR" ? row.agentId : row.coordinatorId;
+    const peer = opts.getUsers().find((u) => u.id === peerId) ?? {
+      id: peerId,
+      email: "",
+      fullName: "Utilisateur",
+      role: viewer.role === "COORDINATEUR" ? "AGENT_TERRAIN" : "COORDINATEUR",
+      phone: "",
+      functionTitle: "",
+      provinceScope: "",
+      isActive: true,
+      isDemoData: true,
+      createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const state = opts.getState();
+    const convMessages = state.messages.filter((m) => m.conversationId === row.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const last = convMessages[0];
+    const unreadCount = convMessages.filter((m) => m.senderId !== viewer.id && !m.readAt).length;
+    const hasAttachment = last ? state.attachments.some((a) => a.messageId === last.id) : false;
+    const projectId = last?.projectId ?? row.projectId;
+    const project = projectId ? opts.getProjects().find((p) => p.id === projectId) : void 0;
+    return {
+      id: row.id,
+      agentId: row.agentId,
+      coordinatorId: row.coordinatorId,
+      projectId: row.projectId ?? null,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      lastMessageAt: row.lastMessageAt ?? null,
+      peerId,
+      peerName: peer.fullName,
+      peerRole: peer.role,
+      peerAvatarUrl: peer.avatarUrl,
+      peerProvinceScope: peer.provinceScope,
+      lastMessagePreview: last ? last.content.startsWith(E2E_PREFIX) ? E2E_PREVIEW_PLACEHOLDER : last.content.slice(0, 120) || (hasAttachment ? "Pi\xE8ce jointe" : "") : void 0,
+      lastMessageSenderId: last?.senderId,
+      unreadCount,
+      hasAttachment,
+      projectLabel: project ? `${project.matrixNumber} \u2014 ${project.projectName}` : null,
+      hasUrgent: convMessages.some((m) => m.isUrgent && !m.deletedForEveryoneAt)
+    };
+  };
+  const ensureActionCollections = (state) => {
+    if (!state.reactions) state.reactions = [];
+    if (!state.pins) state.pins = [];
+    if (!state.stars) state.stars = [];
+    if (!state.editHistory) state.editHistory = [];
+    if (!state.deletesForMe) state.deletesForMe = [];
+    if (!state.acknowledgements) state.acknowledgements = [];
+  };
+  const toMessage = (row, viewer) => {
+    const state = opts.getState();
+    ensureActionCollections(state);
+    const sender = opts.getUsers().find((u) => u.id === row.senderId);
+    const project = row.projectId ? opts.getProjects().find((p) => p.id === row.projectId) : void 0;
+    const attachments = state.attachments.filter((a) => a.messageId === row.id).map((a) => ({
+      id: a.id,
+      messageId: a.messageId,
+      fileName: a.fileName,
+      mimeType: a.mimeType,
+      fileSize: a.fileSize,
+      contentUrl: attachmentUrl(a.id),
+      durationMs: a.durationMs ?? null,
+      createdAt: a.createdAt
+    }));
+    const deliveryStatus = row.readAt ? "READ" : row.deliveredAt || row.deliveryStatus === "DELIVERED" ? "DELIVERED" : row.deliveryStatus === "FAILED" ? "FAILED" : "SENT";
+    const reactionRows = state.reactions.filter((r) => r.messageId === row.id);
+    const reactionMap = /* @__PURE__ */ new Map();
+    for (const r of reactionRows) {
+      const cur = reactionMap.get(r.emoji) || {
+        emoji: r.emoji,
+        count: 0,
+        reactedByMe: false,
+        userIds: []
+      };
+      cur.count += 1;
+      cur.userIds.push(r.userId);
+      if (viewer && r.userId === viewer.id) cur.reactedByMe = true;
+      reactionMap.set(r.emoji, cur);
+    }
+    const replySrc = row.replyToMessageId ? state.messages.find((m) => m.id === row.replyToMessageId) : null;
+    const replySender = replySrc ? opts.getUsers().find((u) => u.id === replySrc.senderId) : void 0;
+    return {
+      id: row.id,
+      conversationId: row.conversationId,
+      senderId: row.senderId,
+      senderRole: row.senderRole,
+      senderName: sender?.fullName,
+      messageType: row.messageType,
+      content: row.deletedForEveryoneAt ? "" : row.content,
+      clientMessageId: row.clientMessageId,
+      projectId: row.projectId ?? null,
+      projectLabel: project ? `${project.matrixNumber} \u2014 ${project.projectName}` : null,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      sentAt: row.sentAt,
+      deliveredAt: row.deliveredAt ?? null,
+      readAt: row.readAt ?? null,
+      deliveryStatus,
+      attachments: row.deletedForEveryoneAt ? [] : attachments,
+      replyToMessageId: row.replyToMessageId ?? null,
+      replyTo: replySrc ? {
+        id: replySrc.id,
+        senderId: replySrc.senderId,
+        senderName: replySender?.fullName,
+        content: replySrc.deletedForEveryoneAt ? "Message supprim\xE9" : replySrc.content.slice(0, 160) || (replySrc.messageType === "VOICE" ? "Note vocale" : replySrc.messageType === "IMAGE" ? "Image" : "Pi\xE8ce jointe"),
+        messageType: replySrc.messageType,
+        deleted: Boolean(replySrc.deletedForEveryoneAt)
+      } : null,
+      forwardedFromMessageId: row.forwardedFromMessageId ?? null,
+      forwardedFromSenderName: row.forwardedFromSenderName ?? null,
+      editedAt: row.editedAt ?? null,
+      deletedForEveryone: Boolean(row.deletedForEveryoneAt),
+      pinned: state.pins.some((p) => p.messageId === row.id),
+      pinInfo: (() => {
+        const pin = state.pins.find((p) => p.messageId === row.id);
+        if (!pin) return null;
+        const pinner = opts.getUsers().find((u) => u.id === pin.pinnedBy);
+        return {
+          pinnedBy: pin.pinnedBy,
+          pinnedByName: pinner?.fullName,
+          pinnedAt: pin.pinnedAt
+        };
+      })(),
+      starredByMe: viewer ? state.stars.some((s) => s.messageId === row.id && s.userId === viewer.id) : false,
+      reactions: [...reactionMap.values()],
+      isUrgent: Boolean(row.isUrgent),
+      fieldReportId: row.fieldReportId ?? null,
+      requiresAcknowledgement: Boolean(row.requiresAcknowledgement),
+      acknowledgement: (() => {
+        const ack = state.acknowledgements.find((a) => a.messageId === row.id);
+        if (!ack || !viewer) return null;
+        return {
+          id: ack.id,
+          requestedBy: ack.requestedBy,
+          requiredFrom: ack.requiredFrom,
+          acknowledgedAt: ack.acknowledgedAt ?? null,
+          acknowledgedBy: ack.acknowledgedBy ?? null,
+          pendingForMe: ack.requiredFrom === viewer.id && !ack.acknowledgedAt
+        };
+      })()
+    };
+  };
+  const wrap2 = (fn) => (req, res) => {
+    try {
+      fn(req, res);
+    } catch (err) {
+      const status = typeof err?.status === "number" ? err.status : 500;
+      res.status(status).json({ error: err instanceof Error ? err.message : "Erreur messagerie." });
+    }
+  };
+  app.get(
+    `${apiPrefix}/messages/conversations`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
+      const unreadOnly = String(req.query.unread ?? "") === "1" || String(req.query.unread) === "true";
+      let list = opts.getState().conversations.filter(
+        (c) => user.role === "COORDINATEUR" ? c.coordinatorId === user.id : c.agentId === user.id
+      ).map((c) => enrich(c, user)).sort((a, b) => (b.lastMessageAt || b.updatedAt).localeCompare(a.lastMessageAt || a.updatedAt));
+      if (q) {
+        list = list.filter(
+          (s) => s.peerName.toLowerCase().includes(q) || (s.projectLabel ?? "").toLowerCase().includes(q) || (s.lastMessagePreview ?? "").toLowerCase().includes(q)
+        );
+      }
+      if (unreadOnly) list = list.filter((s) => s.unreadCount > 0);
+      res.json({ conversations: list });
+    })
+  );
+  app.post(
+    `${apiPrefix}/messages/conversations`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const body = req.body ?? {};
+      const projectId = body.projectId === null || body.projectId === void 0 || body.projectId === "" ? null : String(body.projectId);
+      let agentId;
+      let coordinatorId;
+      if (user.role === "AGENT_TERRAIN") {
+        if (body.agentId && String(body.agentId) !== user.id) {
+          throw httpError4(403, "Un agent ne peut ouvrir une conversation que pour lui-m\xEAme.");
+        }
+        agentId = user.id;
+        coordinatorId = resolveCoordinator().id;
+      } else if (user.role === "COORDINATEUR") {
+        coordinatorId = user.id;
+        agentId = String(body.agentId ?? "").trim();
+        if (!agentId) throw httpError4(400, "agentId requis.");
+        assertAgent(agentId);
+      } else {
+        throw httpError4(403, "R\xF4le non autoris\xE9.");
+      }
+      assertProject(user, projectId);
+      const state = opts.getState();
+      const existing = state.conversations.find(
+        (c) => c.agentId === agentId && c.coordinatorId === coordinatorId
+      );
+      if (existing) {
+        if (projectId && existing.projectId !== projectId) {
+          existing.projectId = projectId;
+          existing.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+          opts.persist();
+        }
+        res.json({ conversation: enrich(existing, user) });
+        return;
+      }
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      const row = {
+        id: generateUniqueId("THR"),
+        agentId,
+        coordinatorId,
+        projectId,
+        createdAt: now,
+        updatedAt: now,
+        lastMessageAt: null
+      };
+      state.conversations.push(row);
+      opts.persist();
+      res.status(201).json({ conversation: enrich(row, user) });
+    })
+  );
+  app.get(
+    `${apiPrefix}/messages/conversations/:id/messages`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const conversationId = String(req.params.id ?? "");
+      assertParticipant4(conversationId, user);
+      const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+      const before = typeof req.query.before === "string" ? req.query.before : "";
+      let rows = opts.getState().messages.filter((m) => m.conversationId === conversationId).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      if (before) rows = rows.filter((m) => m.createdAt < before);
+      rows = rows.slice(-limit);
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      for (const m of rows) {
+        if (m.senderId !== user.id && !m.deliveredAt && !m.readAt && m.deliveryStatus === "SENT") {
+          m.deliveredAt = now;
+          m.deliveryStatus = "DELIVERED";
+          m.updatedAt = now;
+        }
+      }
+      opts.persist();
+      const state = opts.getState();
+      ensureActionCollections(state);
+      const hidden = new Set(
+        state.deletesForMe.filter((d) => d.userId === user.id).map((d) => d.messageId)
+      );
+      res.json({
+        messages: rows.filter((m) => !hidden.has(m.id)).map((m) => toMessage(m, user))
+      });
+    })
+  );
+  app.post(
+    `${apiPrefix}/messages/conversations/:id/messages`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const conversationId = String(req.params.id ?? "");
+      const conv = assertParticipant4(conversationId, user);
+      const body = req.body ?? {};
+      const clientMessageId = String(body.clientMessageId ?? "").trim();
+      if (!clientMessageId || clientMessageId.length > 128) {
+        throw httpError4(400, "clientMessageId requis (max 128 caract\xE8res).");
+      }
+      const state = opts.getState();
+      ensureActionCollections(state);
+      const existing = state.messages.find(
+        (m) => m.senderId === user.id && m.clientMessageId === clientMessageId
+      );
+      if (existing) {
+        if (existing.conversationId !== conversationId) {
+          throw httpError4(409, "Identifiant de message d\xE9j\xE0 utilis\xE9 pour une autre conversation.");
+        }
+        res.json({ message: toMessage(existing, user), idempotentReplay: true });
+        return;
+      }
+      let replyToMessageId = null;
+      const replyRaw = String(body.replyToMessageId ?? "").trim();
+      if (replyRaw) {
+        const reply = state.messages.find((m) => m.id === replyRaw);
+        if (!reply || reply.conversationId !== conversationId) {
+          throw httpError4(400, "Message de r\xE9ponse introuvable dans cette conversation.");
+        }
+        replyToMessageId = reply.id;
+      }
+      const content = String(body.content ?? "").trim();
+      if (content.length > MAX_CONTENT_LEN2) {
+        throw httpError4(400, `Message trop long (maximum ${MAX_CONTENT_LEN2} caract\xE8res).`);
+      }
+      const projectId = body.projectId === null || body.projectId === void 0 || body.projectId === "" ? null : String(body.projectId);
+      assertProject(user, projectId);
+      const attachmentPayloads = Array.isArray(body.attachments) ? body.attachments : [];
+      if (attachmentPayloads.length > 3) {
+        throw httpError4(400, "Maximum 3 pi\xE8ces jointes par message.");
+      }
+      if (!content && attachmentPayloads.length === 0) {
+        throw httpError4(400, "Le message doit contenir du texte ou une pi\xE8ce jointe.");
+      }
+      if (user.role === "AGENT_TERRAIN" && conv.agentId !== user.id) {
+        throw httpError4(403, "Acc\xE8s \xE0 cette conversation refus\xE9.");
+      }
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      const messageId = generateUniqueId("PMG");
+      const requestedType = String(body.messageType ?? "TEXT").toUpperCase();
+      const hasVoice = attachmentPayloads.some(
+        (a) => String(a?.mimeType ?? a?.dataUrl ?? "").toLowerCase().includes("audio/")
+      );
+      const messageType = hasVoice || requestedType === "VOICE" ? "VOICE" : attachmentPayloads.length && !content ? requestedType === "FILE" ? "FILE" : "IMAGE" : "TEXT";
+      const row = {
+        id: messageId,
+        conversationId,
+        senderId: user.id,
+        senderRole: user.role,
+        messageType,
+        content,
+        clientMessageId,
+        projectId: projectId ?? conv.projectId,
+        createdAt: now,
+        updatedAt: now,
+        sentAt: now,
+        deliveredAt: null,
+        readAt: null,
+        deliveryStatus: "SENT",
+        replyToMessageId,
+        forwardedFromMessageId: null,
+        forwardedFromSenderName: null,
+        editedAt: null,
+        deletedForEveryoneAt: null,
+        isUrgent: Boolean(body.isUrgent),
+        fieldReportId: body.fieldReportId ? String(body.fieldReportId) : null,
+        requiresAcknowledgement: Boolean(body.requiresAcknowledgement)
+      };
+      state.messages.push(row);
+      if (row.requiresAcknowledgement) {
+        const requiredFrom = user.id === conv.agentId ? conv.coordinatorId : conv.agentId;
+        state.acknowledgements.push({
+          id: generateUniqueId("ACK"),
+          messageId,
+          conversationId,
+          requestedBy: user.id,
+          requiredFrom,
+          acknowledgedAt: null,
+          acknowledgedBy: null,
+          createdAt: now
+        });
+      }
+      for (const raw of attachmentPayloads) {
+        const dataUrl = String(raw?.dataUrl ?? "");
+        if (!dataUrl.startsWith("data:")) {
+          throw httpError4(400, "Pi\xE8ce jointe invalide (data URL requis).");
+        }
+        const base64Idx = dataUrl.indexOf("base64,");
+        if (base64Idx < 0) throw httpError4(400, "Encodage pi\xE8ce jointe invalide.");
+        const buffer = Buffer.from(dataUrl.slice(base64Idx + 7), "base64");
+        const mimeType = String(raw?.mimeType ?? "application/octet-stream").toLowerCase();
+        const isAudio = mimeType.startsWith("audio/") || dataUrl.startsWith("data:audio/");
+        const maxBytes = isAudio ? MAX_VOICE_BYTES2 : MAX_ATTACHMENT_BYTES2;
+        if (buffer.byteLength === 0 || buffer.byteLength > maxBytes) {
+          throw httpError4(400, "Taille de pi\xE8ce jointe invalide.");
+        }
+        const isE2e = mimeType === "application/octet-stream" || String(raw?.fileName ?? "").startsWith("e2e-") || dataUrl.startsWith("data:application/octet-stream");
+        const allowed = isE2e || mimeType.startsWith("image/") || mimeType === "application/pdf" || isAudio || dataUrl.startsWith("data:image/") || dataUrl.startsWith("data:application/pdf") || dataUrl.startsWith("data:audio/");
+        if (!allowed) {
+          throw httpError4(400, "Seuls JPEG, PNG, WebP, PDF et notes vocales sont accept\xE9s.");
+        }
+        const durationRaw = Number(raw?.durationMs);
+        const durationMs = isAudio && Number.isFinite(durationRaw) && durationRaw > 0 ? Math.min(6e5, Math.round(durationRaw)) : null;
+        state.attachments.push({
+          id: generateUniqueId("MAT"),
+          messageId,
+          fileName: String(raw?.fileName ?? (isAudio ? "note-vocale.webm" : "fichier")).slice(0, 180),
+          mimeType: isAudio ? mimeType || "audio/webm" : mimeType,
+          fileSize: buffer.byteLength,
+          storageKey: dataUrl,
+          durationMs,
+          createdAt: now
+        });
+      }
+      conv.updatedAt = now;
+      conv.lastMessageAt = now;
+      if (projectId) conv.projectId = projectId;
+      setMessagingPresence(conversationId, user.id, "idle");
+      opts.persist();
+      res.status(201).json({ message: toMessage(row, user), idempotentReplay: false });
+    })
+  );
+  app.post(
+    `${apiPrefix}/messages/conversations/:id/read`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const conversationId = String(req.params.id ?? "");
+      assertParticipant4(conversationId, user);
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      const state = opts.getState();
+      for (const m of state.messages) {
+        if (m.conversationId === conversationId && m.senderId !== user.id && !m.readAt) {
+          m.readAt = now;
+          m.deliveredAt = m.deliveredAt || now;
+          m.deliveryStatus = "READ";
+          m.updatedAt = now;
+        }
+      }
+      opts.persist();
+      const unreadCount = state.messages.filter(
+        (m) => m.conversationId === conversationId && m.senderId !== user.id && !m.readAt
+      ).length;
+      res.json({ ok: true, unreadCount });
+    })
+  );
+  app.post(
+    `${apiPrefix}/messages/conversations/:id/presence`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const conversationId = String(req.params.id ?? "");
+      assertParticipant4(conversationId, user);
+      const raw = String(req.body?.state ?? "idle").toLowerCase();
+      const state = raw === "typing" || raw === "recording" || raw === "idle" ? raw : "idle";
+      setMessagingPresence(conversationId, user.id, state);
+      res.json({ ok: true, state });
+    })
+  );
+  app.get(
+    `${apiPrefix}/messages/conversations/:id/presence`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const conversationId = String(req.params.id ?? "");
+      assertParticipant4(conversationId, user);
+      const peer = getPeerPresence(conversationId, user.id);
+      res.json({
+        state: peer.state,
+        updatedAt: peer.updatedAt ? new Date(peer.updatedAt).toISOString() : null
+      });
+    })
+  );
+  app.get(
+    `${apiPrefix}/messages/unread-count`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const state = opts.getState();
+      const convIds = new Set(
+        state.conversations.filter(
+          (c) => user.role === "COORDINATEUR" ? c.coordinatorId === user.id : c.agentId === user.id
+        ).map((c) => c.id)
+      );
+      const unreadCount = state.messages.filter(
+        (m) => convIds.has(m.conversationId) && m.senderId !== user.id && !m.readAt
+      ).length;
+      res.json({ unreadCount });
+    })
+  );
+  app.get(
+    `${apiPrefix}/messages/attachments/:attachmentId/content`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const attachmentId = String(req.params.attachmentId ?? "");
+      const state = opts.getState();
+      const att = state.attachments.find((a) => a.id === attachmentId);
+      if (!att) throw httpError4(404, "Pi\xE8ce jointe introuvable.");
+      const msg = state.messages.find((m) => m.id === att.messageId);
+      if (!msg) throw httpError4(404, "Pi\xE8ce jointe introuvable.");
+      try {
+        assertParticipant4(msg.conversationId, user);
+      } catch {
+        throw httpError4(404, "Pi\xE8ce jointe introuvable.");
+      }
+      if (!att.storageKey.startsWith("data:")) {
+        throw httpError4(404, "Contenu indisponible.");
+      }
+      const base64Idx = att.storageKey.indexOf("base64,");
+      const buf = Buffer.from(att.storageKey.slice(base64Idx + 7), "base64");
+      res.setHeader("Content-Type", att.mimeType);
+      res.setHeader("Cache-Control", "private, no-store");
+      res.status(200).send(buf);
+    })
+  );
+  const loadMsg = (messageId) => {
+    const msg = opts.getState().messages.find((m) => m.id === messageId);
+    if (!msg) throw httpError4(404, "Message introuvable.");
+    return msg;
+  };
+  app.post(
+    `${apiPrefix}/messages/:messageId/react`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const messageId = String(req.params.messageId ?? "");
+      const emoji = String(req.body?.emoji ?? "").trim();
+      if (!ALLOWED_MESSAGE_REACTIONS.includes(emoji)) {
+        throw httpError4(400, "R\xE9action non autoris\xE9e.");
+      }
+      const msg = loadMsg(messageId);
+      assertParticipant4(msg.conversationId, user);
+      if (msg.deletedForEveryoneAt) throw httpError4(400, "Message supprim\xE9.");
+      const state = opts.getState();
+      ensureActionCollections(state);
+      const existing = state.reactions.find((r) => r.messageId === messageId && r.userId === user.id);
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      if (existing && existing.emoji === emoji) {
+        state.reactions = state.reactions.filter((r) => r.id !== existing.id);
+        opts.persist();
+        res.json({ ok: true, removed: true, emoji });
+        return;
+      }
+      if (existing) {
+        existing.emoji = emoji;
+        existing.updatedAt = now;
+      } else {
+        state.reactions.push({
+          id: generateUniqueId("RXN"),
+          messageId,
+          userId: user.id,
+          emoji,
+          createdAt: now,
+          updatedAt: now
+        });
+      }
+      opts.persist();
+      res.json({ ok: true, removed: false, emoji });
+    })
+  );
+  app.post(
+    `${apiPrefix}/messages/:messageId/pin`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const messageId = String(req.params.messageId ?? "");
+      const msg = loadMsg(messageId);
+      assertParticipant4(msg.conversationId, user);
+      if (msg.deletedForEveryoneAt) throw httpError4(400, "Message supprim\xE9.");
+      const state = opts.getState();
+      ensureActionCollections(state);
+      if (state.pins.some((p) => p.conversationId === msg.conversationId && p.messageId === messageId)) {
+        res.json({ ok: true, pinned: true, already: true });
+        return;
+      }
+      state.pins.push({
+        id: generateUniqueId("PIN"),
+        conversationId: msg.conversationId,
+        messageId,
+        pinnedBy: user.id,
+        pinnedAt: (/* @__PURE__ */ new Date()).toISOString()
+      });
+      opts.persist();
+      res.json({ ok: true, pinned: true });
+    })
+  );
+  app.delete(
+    `${apiPrefix}/messages/:messageId/pin`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const messageId = String(req.params.messageId ?? "");
+      const msg = loadMsg(messageId);
+      assertParticipant4(msg.conversationId, user);
+      const state = opts.getState();
+      ensureActionCollections(state);
+      state.pins = state.pins.filter(
+        (p) => !(p.conversationId === msg.conversationId && p.messageId === messageId)
+      );
+      opts.persist();
+      res.json({ ok: true, pinned: false });
+    })
+  );
+  app.post(
+    `${apiPrefix}/messages/:messageId/star`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const messageId = String(req.params.messageId ?? "");
+      const msg = loadMsg(messageId);
+      assertParticipant4(msg.conversationId, user);
+      const state = opts.getState();
+      ensureActionCollections(state);
+      const existing = state.stars.find((s) => s.messageId === messageId && s.userId === user.id);
+      if (existing) {
+        state.stars = state.stars.filter((s) => s.id !== existing.id);
+        opts.persist();
+        res.json({ ok: true, starred: false });
+        return;
+      }
+      state.stars.push({
+        id: generateUniqueId("STR"),
+        userId: user.id,
+        messageId,
+        conversationId: msg.conversationId,
+        starredAt: (/* @__PURE__ */ new Date()).toISOString()
+      });
+      opts.persist();
+      res.json({ ok: true, starred: true });
+    })
+  );
+  app.get(
+    `${apiPrefix}/messages/stars`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const state = opts.getState();
+      ensureActionCollections(state);
+      const stars = state.stars.filter((s) => s.userId === user.id).sort((a, b) => b.starredAt.localeCompare(a.starredAt)).map((s) => ({
+        id: s.id,
+        messageId: s.messageId,
+        conversationId: s.conversationId,
+        starredAt: s.starredAt
+      }));
+      res.json({ stars });
+    })
+  );
+  app.patch(
+    `${apiPrefix}/messages/:messageId`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const messageId = String(req.params.messageId ?? "");
+      const content = String(req.body?.content ?? "").trim();
+      if (!content || content.length > MAX_CONTENT_LEN2) throw httpError4(400, "Contenu invalide.");
+      const msg = loadMsg(messageId);
+      assertParticipant4(msg.conversationId, user);
+      if (msg.senderId !== user.id) throw httpError4(403, "Vous ne pouvez modifier que vos messages.");
+      if (msg.deletedForEveryoneAt) throw httpError4(400, "Message supprim\xE9.");
+      if (msg.messageType !== "TEXT") {
+        throw httpError4(400, "Seuls les messages texte peuvent \xEAtre modifi\xE9s.");
+      }
+      if (Date.now() - new Date(msg.createdAt).getTime() > MESSAGE_EDIT_WINDOW_MS) {
+        throw httpError4(400, "D\xE9lai de modification d\xE9pass\xE9 (15 minutes).");
+      }
+      const state = opts.getState();
+      ensureActionCollections(state);
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      state.editHistory.push({
+        id: generateUniqueId("EDH"),
+        messageId,
+        previousContent: msg.content,
+        editedBy: user.id,
+        editedAt: now
+      });
+      msg.content = content;
+      msg.editedAt = now;
+      msg.updatedAt = now;
+      opts.persist();
+      res.json({ message: toMessage(msg, user) });
+    })
+  );
+  app.post(
+    `${apiPrefix}/messages/:messageId/delete`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const messageId = String(req.params.messageId ?? "");
+      const scope = String(req.body?.scope ?? "me").toLowerCase();
+      const msg = loadMsg(messageId);
+      assertParticipant4(msg.conversationId, user);
+      const state = opts.getState();
+      ensureActionCollections(state);
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      if (scope === "everyone") {
+        if (msg.senderId !== user.id) {
+          throw httpError4(403, "Vous ne pouvez supprimer pour tous que vos propres messages.");
+        }
+        if (Date.now() - new Date(msg.createdAt).getTime() > MESSAGE_DELETE_EVERYONE_WINDOW_MS) {
+          throw httpError4(400, "D\xE9lai de suppression pour tous d\xE9pass\xE9 (15 minutes).");
+        }
+        msg.content = "";
+        msg.deletedForEveryoneAt = now;
+        msg.updatedAt = now;
+        opts.persist();
+        res.json({ ok: true, scope: "everyone" });
+        return;
+      }
+      if (!state.deletesForMe.some((d) => d.userId === user.id && d.messageId === messageId)) {
+        state.deletesForMe.push({ userId: user.id, messageId, deletedAt: now });
+      }
+      opts.persist();
+      res.json({ ok: true, scope: "me" });
+    })
+  );
+  app.post(
+    `${apiPrefix}/messages/:messageId/acknowledge`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const messageId = String(req.params.messageId ?? "");
+      const msg = loadMsg(messageId);
+      assertParticipant4(msg.conversationId, user);
+      const state = opts.getState();
+      ensureActionCollections(state);
+      const ack = state.acknowledgements.find((a) => a.messageId === messageId);
+      if (!ack) throw httpError4(404, "Aucune demande d\u2019accus\xE9 de r\xE9ception.");
+      if (ack.requiredFrom !== user.id) {
+        throw httpError4(403, "Vous n\u2019\xEAtes pas le destinataire de cette confirmation.");
+      }
+      if (ack.acknowledgedAt) {
+        res.json({ ok: true, already: true, acknowledgedAt: ack.acknowledgedAt });
+        return;
+      }
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      ack.acknowledgedAt = now;
+      ack.acknowledgedBy = user.id;
+      opts.persist();
+      res.json({ ok: true, acknowledgedAt: now });
+    })
+  );
+  app.post(
+    `${apiPrefix}/messages/conversations/:id/unread`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const conversationId = String(req.params.id ?? "");
+      assertParticipant4(conversationId, user);
+      const state = opts.getState();
+      const peer = state.messages.filter((m) => m.conversationId === conversationId && m.senderId !== user.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
+      for (const m of peer) {
+        if (m.readAt) {
+          m.readAt = null;
+          m.deliveryStatus = m.deliveredAt ? "DELIVERED" : "SENT";
+          m.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+        }
+      }
+      opts.persist();
+      res.json({ ok: true });
+    })
+  );
+  app.post(
+    `${apiPrefix}/messages/conversations/:id/clear`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const conversationId = String(req.params.id ?? "");
+      assertParticipant4(conversationId, user);
+      const state = opts.getState();
+      ensureActionCollections(state);
+      const rows = state.messages.filter((m) => m.conversationId === conversationId);
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      let cleared = 0;
+      for (const m of rows) {
+        if (!state.deletesForMe.some((d) => d.userId === user.id && d.messageId === m.id)) {
+          state.deletesForMe.push({ userId: user.id, messageId: m.id, deletedAt: now });
+          cleared += 1;
+        }
+      }
+      opts.persist();
+      res.json({ ok: true, cleared });
+    })
+  );
+  app.get(
+    `${apiPrefix}/messages/conversations/:id/search`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const conversationId = String(req.params.id ?? "");
+      assertParticipant4(conversationId, user);
+      const q = String(req.query.q ?? "").trim().toLowerCase();
+      const messageType = String(req.query.messageType ?? "").trim().toUpperCase();
+      const state = opts.getState();
+      ensureActionCollections(state);
+      let rows = state.messages.filter((m) => m.conversationId === conversationId && !m.deletedForEveryoneAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      if (q) rows = rows.filter((m) => m.content.toLowerCase().includes(q));
+      if (messageType) rows = rows.filter((m) => m.messageType === messageType);
+      const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 30));
+      rows = rows.slice(0, limit);
+      res.json({
+        messages: rows.reverse().map((m) => toMessage(m, user)),
+        nextBefore: null
+      });
+    })
+  );
+  app.post(
+    `${apiPrefix}/messages/:messageId/forward`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const messageId = String(req.params.messageId ?? "");
+      const targetConversationId = String(req.body?.targetConversationId ?? "").trim();
+      const clientMessageId = String(req.body?.clientMessageId ?? "").trim();
+      if (!targetConversationId || !clientMessageId) {
+        throw httpError4(400, "targetConversationId et clientMessageId requis.");
+      }
+      const msg = loadMsg(messageId);
+      const sourceConv = assertParticipant4(msg.conversationId, user);
+      if (msg.deletedForEveryoneAt) throw httpError4(400, "Message supprim\xE9.");
+      if (user.role !== "COORDINATEUR") {
+        throw httpError4(403, "Les agents ne peuvent pas transf\xE9rer de messages.");
+      }
+      if (msg.senderId !== user.id) {
+        throw httpError4(
+          403,
+          "Seuls les messages que vous avez r\xE9dig\xE9s peuvent \xEAtre transf\xE9r\xE9s vers une autre conversation."
+        );
+      }
+      if (msg.senderRole === "AGENT_TERRAIN") {
+        throw httpError4(403, "Un message d\u2019agent ne peut pas \xEAtre transf\xE9r\xE9 \xE0 un autre agent.");
+      }
+      if (msg.content.startsWith(E2E_PREFIX)) {
+        throw httpError4(
+          400,
+          "Message chiffr\xE9 : transf\xE9rez depuis l\u2019application (re-chiffrement E2E c\xF4t\xE9 client)."
+        );
+      }
+      const target = assertParticipant4(targetConversationId, user);
+      if (target.id === sourceConv.id) throw httpError4(400, "Choisissez une autre conversation.");
+      const state = opts.getState();
+      ensureActionCollections(state);
+      const dup = state.messages.find(
+        (m) => m.senderId === user.id && m.clientMessageId === clientMessageId
+      );
+      if (dup) {
+        res.json({ message: toMessage(dup, user), idempotentReplay: true });
+        return;
+      }
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      const sender = opts.getUsers().find((u) => u.id === msg.senderId);
+      const row = {
+        id: generateUniqueId("PMG"),
+        conversationId: targetConversationId,
+        senderId: user.id,
+        senderRole: user.role,
+        messageType: msg.messageType === "VOICE" ? "TEXT" : msg.messageType,
+        content: msg.messageType === "VOICE" ? "[Note vocale \u2014 transfert de contenu audio non inclus; renvoyez le fichier si n\xE9cessaire]" : msg.content,
+        clientMessageId,
+        projectId: null,
+        createdAt: now,
+        updatedAt: now,
+        sentAt: now,
+        deliveredAt: null,
+        readAt: null,
+        deliveryStatus: "SENT",
+        replyToMessageId: null,
+        forwardedFromMessageId: msg.id,
+        forwardedFromSenderName: sender?.fullName || user.fullName,
+        editedAt: null,
+        deletedForEveryoneAt: null
+      };
+      state.messages.push(row);
+      target.updatedAt = now;
+      target.lastMessageAt = now;
+      opts.persist();
+      res.status(201).json({ message: toMessage(row, user) });
+    })
+  );
+  app.put(
+    `${apiPrefix}/messages/e2e/keys/me`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const publicKeySpki = String(req.body?.publicKeySpki ?? "").trim();
+      if (!publicKeySpki || publicKeySpki.length < 80) throw httpError4(400, "Cl\xE9 publique invalide.");
+      const state = opts.getState();
+      if (!state.userKeys) state.userKeys = [];
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      const existing = state.userKeys.find((k) => k.userId === user.id);
+      if (existing) {
+        existing.publicKeySpki = publicKeySpki;
+        existing.updatedAt = now;
+      } else {
+        state.userKeys.push({ userId: user.id, publicKeySpki, updatedAt: now });
+      }
+      opts.persist();
+      res.json({ ok: true, publicKeySpki });
+    })
+  );
+  app.get(
+    `${apiPrefix}/messages/e2e/keys/:userId`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const userId = String(req.params.userId ?? "");
+      const state = opts.getState();
+      const row = (state.userKeys || []).find((k) => k.userId === userId);
+      res.json({ publicKeySpki: row?.publicKeySpki ?? null });
+    })
+  );
+  app.get(
+    `${apiPrefix}/messages/conversations/:id/e2e/wraps`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const conversationId = String(req.params.id ?? "");
+      const conv = assertParticipant4(conversationId, user);
+      const state = opts.getState();
+      const allowed = /* @__PURE__ */ new Set([conv.agentId, conv.coordinatorId]);
+      const wraps = (state.keyWraps || []).filter((w) => w.conversationId === conversationId && allowed.has(w.userId)).map((w) => ({
+        userId: w.userId,
+        wrap: {
+          ephemeralPublicKey: w.ephemeralPublicKey,
+          iv: w.iv,
+          ciphertext: w.ciphertext
+        }
+      }));
+      res.json({ wraps });
+    })
+  );
+  app.put(
+    `${apiPrefix}/messages/conversations/:id/e2e/wraps`,
+    opts.requireAuth,
+    wrap2((req, res) => {
+      const user = req.demoUser;
+      const conversationId = String(req.params.id ?? "");
+      const conv = assertParticipant4(conversationId, user);
+      const wraps = Array.isArray(req.body?.wraps) ? req.body.wraps : [];
+      if (!wraps.length) throw httpError4(400, "wraps invalides.");
+      const state = opts.getState();
+      if (!state.keyWraps) state.keyWraps = [];
+      const allowed = /* @__PURE__ */ new Set([conv.agentId, conv.coordinatorId]);
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      for (const item of wraps) {
+        const userId = String(item?.userId ?? "");
+        const wrap3 = item?.wrap;
+        if (!allowed.has(userId) || !wrap3?.ephemeralPublicKey || !wrap3.iv || !wrap3.ciphertext) {
+          throw httpError4(400, "Wrap invalide.");
+        }
+        const existing = state.keyWraps.find(
+          (w) => w.conversationId === conversationId && w.userId === userId
+        );
+        if (existing) {
+          existing.ephemeralPublicKey = String(wrap3.ephemeralPublicKey);
+          existing.iv = String(wrap3.iv);
+          existing.ciphertext = String(wrap3.ciphertext);
+          existing.updatedAt = now;
+        } else {
+          state.keyWraps.push({
+            conversationId,
+            userId,
+            ephemeralPublicKey: String(wrap3.ephemeralPublicKey),
+            iv: String(wrap3.iv),
+            ciphertext: String(wrap3.ciphertext),
+            updatedAt: now
+          });
+        }
+      }
+      opts.persist();
+      res.json({ ok: true });
+    })
+  );
 }
 
 // server.ts
@@ -7513,6 +10329,7 @@ function loadStore() {
         if (!parsed.generatedReportRecipes) {
           parsed.generatedReportRecipes = { ...DEFAULT_SEEDED_RECIPES };
         }
+        if (!parsed.messaging) parsed.messaging = createEmptyMessagingState();
         parsed.demoPasswords = { ...DEFAULT_DEMO_PASSWORDS2, ...parsed.demoPasswords || {} };
         return parsed;
       }
@@ -7523,6 +10340,7 @@ function loadStore() {
   const fresh = {
     ...createDemoDataset(),
     uploadedPhotos: {},
+    messaging: createEmptyMessagingState(),
     generatedReportRecipes: { ...DEFAULT_SEEDED_RECIPES },
     demoPasswords: { ...DEFAULT_DEMO_PASSWORDS2 }
   };
@@ -8710,6 +11528,7 @@ function createMemoryDemoApiApp() {
     store = {
       ...createDemoDataset(),
       uploadedPhotos: {},
+      messaging: createEmptyMessagingState(),
       generatedReportRecipes: { ...DEFAULT_SEEDED_RECIPES },
       demoPasswords: { ...DEFAULT_DEMO_PASSWORDS2 }
     };
@@ -8721,6 +11540,17 @@ function createMemoryDemoApiApp() {
     }
     saveStore(store);
     res.json({ ok: true });
+  });
+  registerMemoryMessagingRoutes(app, {
+    requireAuth: requireDemoAuth,
+    getUsers: () => store.users,
+    getProjects: () => store.projects,
+    getActiveAssignments: () => store.assignments,
+    getState: () => {
+      if (!store.messaging) store.messaging = createEmptyMessagingState();
+      return store.messaging;
+    },
+    persist: () => saveStore(store)
   });
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Point de terminaison API introuvable." });

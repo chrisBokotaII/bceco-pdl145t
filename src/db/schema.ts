@@ -5,6 +5,7 @@ import {
   jsonb,
   numeric,
   pgTable,
+  primaryKey,
   real,
   text,
   timestamp,
@@ -263,7 +264,285 @@ export const auditLogs = pgTable(
   (t) => [index('audit_logs_created_idx').on(t.createdAt)]
 );
 
+/** Private Agent ↔ Coordinator conversation (exactly one pair). */
+export const conversations = pgTable(
+  'conversations',
+  {
+    id: text('id').primaryKey(),
+    agentId: text('agent_id')
+      .notNull()
+      .references(() => users.id),
+    coordinatorId: text('coordinator_id')
+      .notNull()
+      .references(() => users.id),
+    projectId: text('project_id').references(() => projects.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    lastMessageAt: timestamp('last_message_at', { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex('conversations_agent_coord_uidx').on(t.agentId, t.coordinatorId),
+    index('conversations_agent_idx').on(t.agentId),
+    index('conversations_coord_idx').on(t.coordinatorId),
+    index('conversations_last_msg_idx').on(t.lastMessageAt),
+  ]
+);
+
+export const messages = pgTable(
+  'messages',
+  {
+    id: text('id').primaryKey(),
+    conversationId: text('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    senderId: text('sender_id')
+      .notNull()
+      .references(() => users.id),
+    senderRole: text('sender_role').notNull(),
+    messageType: text('message_type').notNull().default('TEXT'),
+    content: text('content').notNull().default(''),
+    clientMessageId: text('client_message_id').notNull(),
+    projectId: text('project_id').references(() => projects.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+    deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    deliveryStatus: text('delivery_status').notNull().default('SENT'),
+    // Self-FK enforced in SQL migration (drizzle circular ref avoided here).
+    replyToMessageId: text('reply_to_message_id'),
+    forwardedFromMessageId: text('forwarded_from_message_id'),
+    forwardedFromSenderName: text('forwarded_from_sender_name'),
+    editedAt: timestamp('edited_at', { withTimezone: true }),
+    deletedForEveryoneAt: timestamp('deleted_for_everyone_at', { withTimezone: true }),
+    isUrgent: boolean('is_urgent').notNull().default(false),
+    fieldReportId: text('field_report_id').references(() => fieldReports.id, {
+      onDelete: 'set null',
+    }),
+    requiresAcknowledgement: boolean('requires_acknowledgement').notNull().default(false),
+  },
+  (t) => [
+    uniqueIndex('messages_client_msg_uidx').on(t.senderId, t.clientMessageId),
+    index('messages_conversation_created_idx').on(t.conversationId, t.createdAt),
+    index('messages_unread_idx').on(t.conversationId, t.readAt),
+    index('messages_reply_to_idx').on(t.replyToMessageId),
+    index('messages_field_report_idx').on(t.fieldReportId),
+  ]
+);
+
+export const messageAttachments = pgTable(
+  'message_attachments',
+  {
+    id: text('id').primaryKey(),
+    messageId: text('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    fileName: text('file_name').notNull(),
+    mimeType: text('mime_type').notNull(),
+    fileSize: integer('file_size').notNull().default(0),
+    storageKey: text('storage_key').notNull(),
+    durationMs: integer('duration_ms'),
+    caption: text('caption'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('message_attachments_message_idx').on(t.messageId)]
+);
+
+export const messageReactions = pgTable(
+  'message_reactions',
+  {
+    id: text('id').primaryKey(),
+    messageId: text('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    emoji: text('emoji').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('message_reactions_user_msg_uidx').on(t.messageId, t.userId),
+    index('message_reactions_message_idx').on(t.messageId),
+  ]
+);
+
+export const messagePins = pgTable(
+  'message_pins',
+  {
+    id: text('id').primaryKey(),
+    conversationId: text('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    messageId: text('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    pinnedBy: text('pinned_by')
+      .notNull()
+      .references(() => users.id),
+    pinnedAt: timestamp('pinned_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('message_pins_conv_msg_uidx').on(t.conversationId, t.messageId),
+    index('message_pins_conversation_idx').on(t.conversationId),
+  ]
+);
+
+export const messageStars = pgTable(
+  'message_stars',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    messageId: text('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    conversationId: text('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    starredAt: timestamp('starred_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('message_stars_user_msg_uidx').on(t.userId, t.messageId),
+    index('message_stars_user_idx').on(t.userId),
+  ]
+);
+
+export const messageEditHistory = pgTable(
+  'message_edit_history',
+  {
+    id: text('id').primaryKey(),
+    messageId: text('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    previousContent: text('previous_content').notNull(),
+    editedBy: text('edited_by')
+      .notNull()
+      .references(() => users.id),
+    editedAt: timestamp('edited_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('message_edit_history_message_idx').on(t.messageId)]
+);
+
+export const messageDeletesForMe = pgTable(
+  'message_deletes_for_me',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    messageId: text('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.messageId] })]
+);
+
+export const messageAcknowledgements = pgTable(
+  'message_acknowledgements',
+  {
+    id: text('id').primaryKey(),
+    messageId: text('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    conversationId: text('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    requestedBy: text('requested_by')
+      .notNull()
+      .references(() => users.id),
+    requiredFrom: text('required_from')
+      .notNull()
+      .references(() => users.id),
+    acknowledgedAt: timestamp('acknowledged_at', { withTimezone: true }),
+    acknowledgedBy: text('acknowledged_by').references(() => users.id),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('message_acknowledgements_msg_uidx').on(t.messageId),
+    index('message_acknowledgements_required_idx').on(t.requiredFrom, t.acknowledgedAt),
+  ]
+);
+
+export const messagingAuditLog = pgTable(
+  'messaging_audit_log',
+  {
+    id: text('id').primaryKey(),
+    conversationId: text('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    messageId: text('message_id').references(() => messages.id, { onDelete: 'set null' }),
+    actorId: text('actor_id')
+      .notNull()
+      .references(() => users.id),
+    action: text('action').notNull(),
+    metadataJson: text('metadata_json'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('messaging_audit_conversation_idx').on(t.conversationId, t.createdAt),
+    index('messaging_audit_actor_idx').on(t.actorId, t.createdAt),
+  ]
+);
+
+/** Ephemeral typing/recording presence — TTL by updated_at, never chat history. */
+export const messagingPresence = pgTable(
+  'messaging_presence',
+  {
+    conversationId: text('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    state: text('state').notNull().default('idle'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.conversationId, t.userId] }),
+    index('messaging_presence_updated_idx').on(t.updatedAt),
+  ]
+);
+
+/** ECDH P-256 public identity keys for E2E messaging (SPKI base64). */
+export const messagingUserKeys = pgTable('messaging_user_keys', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  publicKeySpki: text('public_key_spki').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Per-participant wrapped AES conversation keys (ciphertext only). */
+export const conversationKeyWraps = pgTable(
+  'conversation_key_wraps',
+  {
+    conversationId: text('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    ephemeralPublicKey: text('ephemeral_public_key').notNull(),
+    iv: text('iv').notNull(),
+    ciphertext: text('ciphertext').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.conversationId, t.userId] }),
+    index('conversation_key_wraps_user_idx').on(t.userId),
+  ]
+);
+
 export type DbUser = typeof users.$inferSelect;
 export type DbProject = typeof projects.$inferSelect;
 export type DbAssignment = typeof assignments.$inferSelect;
 export type DbFieldReport = typeof fieldReports.$inferSelect;
+export type DbConversation = typeof conversations.$inferSelect;
+export type DbMessage = typeof messages.$inferSelect;
+export type DbMessageAttachment = typeof messageAttachments.$inferSelect;
+export type DbMessagingPresence = typeof messagingPresence.$inferSelect;

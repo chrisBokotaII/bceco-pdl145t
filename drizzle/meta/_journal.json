@@ -15,6 +15,48 @@
       "when": 1732900000000,
       "tag": "0001_must_change_password",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1733650000000,
+      "tag": "0002_messaging",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1734000000000,
+      "tag": "0003_messaging_receipts_voice",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1734100000000,
+      "tag": "0004_messaging_presence",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1734200000000,
+      "tag": "0005_messaging_actions",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1734300000000,
+      "tag": "0006_messaging_ops",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1734400000000,
+      "tag": "0007_messaging_e2e",
+      "breakpoints": true
     }
   ]
 }

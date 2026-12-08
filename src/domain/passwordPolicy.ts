@@ -15,6 +15,10 @@ const ALLOWED_WHILE_MUST_CHANGE: ReadonlyArray<{ method: string; path: string }>
   { method: 'POST', path: '/api/demo/auth/logout' },
   { method: 'POST', path: '/api/v1/account/password' },
   { method: 'POST', path: '/api/demo/account/password' },
+  { method: 'GET', path: '/api/v1/account/avatar' },
+  { method: 'GET', path: '/api/v1/account/profile-image' },
+  { method: 'GET', path: '/api/demo/account/avatar' },
+  { method: 'GET', path: '/api/demo/account/profile-image' },
 ];
 
 export function isAllowedWhileMustChangePassword(method: string, path: string): boolean {

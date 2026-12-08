@@ -2,6 +2,8 @@ import type { ReportingFilterParams } from '../../domain/reportingEngine';
 import type { CsvExportVariant } from '../export/reportExporter';
 import type {
   AgentAssignment,
+  ChatMessage,
+  ConversationSummary,
   ExportFormat,
   FieldReport,
   GeneratedReportRecord,
@@ -15,7 +17,9 @@ import type {
   CreateAgentInput,
   CreateAssignmentsInput,
   DataRepository,
+  OpenConversationInput,
   ReviewReportResult,
+  SendChatMessageInput,
   SubmitReportResult,
   UpdateAgentInput,
   UpdateOwnProfileInput,
@@ -220,6 +224,241 @@ export class DemoApiRepository implements DataRepository {
       blob,
       fileName: headerName || match?.[1] || `${reportId}.pdf`,
     };
+  }
+
+  async listConversations(
+    _currentUser: UserProfile,
+    opts?: { q?: string; unreadOnly?: boolean }
+  ): Promise<ConversationSummary[]> {
+    const params = new URLSearchParams();
+    if (opts?.q) params.set('q', opts.q);
+    if (opts?.unreadOnly) params.set('unread', '1');
+    const qs = params.toString();
+    const res = await this.request<{ conversations: ConversationSummary[] }>(
+      `/api/demo/messages/conversations${qs ? `?${qs}` : ''}`
+    );
+    return res.conversations;
+  }
+
+  async openConversation(
+    _currentUser: UserProfile,
+    input: OpenConversationInput
+  ): Promise<ConversationSummary> {
+    const res = await this.request<{ conversation: ConversationSummary }>(
+      '/api/demo/messages/conversations',
+      { method: 'POST', body: JSON.stringify(input) }
+    );
+    return res.conversation;
+  }
+
+  async listMessages(
+    _currentUser: UserProfile,
+    conversationId: string,
+    opts?: { limit?: number; before?: string }
+  ): Promise<ChatMessage[]> {
+    const params = new URLSearchParams();
+    if (opts?.limit) params.set('limit', String(opts.limit));
+    if (opts?.before) params.set('before', opts.before);
+    const qs = params.toString();
+    const res = await this.request<{ messages: ChatMessage[] }>(
+      `/api/demo/messages/conversations/${encodeURIComponent(conversationId)}/messages${qs ? `?${qs}` : ''}`
+    );
+    return res.messages;
+  }
+
+  async sendMessage(
+    _currentUser: UserProfile,
+    conversationId: string,
+    input: SendChatMessageInput
+  ): Promise<{ message: ChatMessage; idempotentReplay?: boolean }> {
+    return this.request(`/api/demo/messages/conversations/${encodeURIComponent(conversationId)}/messages`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  }
+
+  async markConversationRead(
+    _currentUser: UserProfile,
+    conversationId: string
+  ): Promise<{ unreadCount: number }> {
+    return this.request(`/api/demo/messages/conversations/${encodeURIComponent(conversationId)}/read`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  }
+
+  async getUnreadMessageCount(_currentUser: UserProfile): Promise<number> {
+    const res = await this.request<{ unreadCount: number }>('/api/demo/messages/unread-count');
+    return res.unreadCount;
+  }
+
+  async setConversationPresence(
+    _currentUser: UserProfile,
+    conversationId: string,
+    state: 'idle' | 'typing' | 'recording'
+  ): Promise<void> {
+    await this.request(`/api/demo/messages/conversations/${encodeURIComponent(conversationId)}/presence`, {
+      method: 'POST',
+      body: JSON.stringify({ state }),
+    });
+  }
+
+  async getConversationPresence(
+    _currentUser: UserProfile,
+    conversationId: string
+  ): Promise<{ state: 'idle' | 'typing' | 'recording'; updatedAt: string | null }> {
+    return this.request(
+      `/api/demo/messages/conversations/${encodeURIComponent(conversationId)}/presence`
+    );
+  }
+
+  async reactToMessage(_currentUser: UserProfile, messageId: string, emoji: string) {
+    return this.request<{ ok: boolean; removed: boolean; emoji: string }>(
+      `/api/demo/messages/${encodeURIComponent(messageId)}/react`,
+      { method: 'POST', body: JSON.stringify({ emoji }) }
+    );
+  }
+
+  async pinMessage(_currentUser: UserProfile, messageId: string): Promise<void> {
+    await this.request(`/api/demo/messages/${encodeURIComponent(messageId)}/pin`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  }
+
+  async unpinMessage(_currentUser: UserProfile, messageId: string): Promise<void> {
+    await this.request(`/api/demo/messages/${encodeURIComponent(messageId)}/pin`, {
+      method: 'DELETE',
+    });
+  }
+
+  async starMessage(_currentUser: UserProfile, messageId: string) {
+    return this.request<{ starred: boolean }>(
+      `/api/demo/messages/${encodeURIComponent(messageId)}/star`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  }
+
+  async editMessage(_currentUser: UserProfile, messageId: string, content: string) {
+    return this.request<{ message: import('../../types/domain').ChatMessage }>(
+      `/api/demo/messages/${encodeURIComponent(messageId)}`,
+      { method: 'PATCH', body: JSON.stringify({ content }) }
+    );
+  }
+
+  async deleteMessage(
+    _currentUser: UserProfile,
+    messageId: string,
+    scope: 'me' | 'everyone'
+  ): Promise<void> {
+    await this.request(`/api/demo/messages/${encodeURIComponent(messageId)}/delete`, {
+      method: 'POST',
+      body: JSON.stringify({ scope }),
+    });
+  }
+
+  async forwardMessage(
+    _currentUser: UserProfile,
+    messageId: string,
+    input: { targetConversationId: string; clientMessageId: string }
+  ) {
+    return this.request<{ message: import('../../types/domain').ChatMessage }>(
+      `/api/demo/messages/${encodeURIComponent(messageId)}/forward`,
+      { method: 'POST', body: JSON.stringify(input) }
+    );
+  }
+
+  async listStarredMessages(_currentUser: UserProfile) {
+    const res = await this.request<{
+      stars: Array<{ id: string; messageId: string; conversationId: string; starredAt: string }>;
+    }>('/api/demo/messages/stars');
+    return res.stars;
+  }
+
+  async searchMessages(
+    _currentUser: UserProfile,
+    conversationId: string,
+    opts: {
+      q?: string;
+      messageType?: string;
+      from?: string;
+      to?: string;
+      limit?: number;
+      before?: string;
+    }
+  ) {
+    const params = new URLSearchParams();
+    if (opts.q) params.set('q', opts.q);
+    if (opts.messageType) params.set('messageType', opts.messageType);
+    if (opts.from) params.set('from', opts.from);
+    if (opts.to) params.set('to', opts.to);
+    if (opts.limit) params.set('limit', String(opts.limit));
+    if (opts.before) params.set('before', opts.before);
+    const qs = params.toString();
+    return this.request<{
+      messages: import('../../types/domain').ChatMessage[];
+      nextBefore?: string | null;
+    }>(
+      `/api/demo/messages/conversations/${encodeURIComponent(conversationId)}/search${qs ? `?${qs}` : ''}`
+    );
+  }
+
+  async acknowledgeMessage(_currentUser: UserProfile, messageId: string): Promise<void> {
+    await this.request(`/api/demo/messages/${encodeURIComponent(messageId)}/acknowledge`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  }
+
+  async markConversationUnread(_currentUser: UserProfile, conversationId: string): Promise<void> {
+    await this.request(
+      `/api/demo/messages/conversations/${encodeURIComponent(conversationId)}/unread`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  }
+
+  async clearConversationForMe(_currentUser: UserProfile, conversationId: string): Promise<void> {
+    await this.request(
+      `/api/demo/messages/conversations/${encodeURIComponent(conversationId)}/clear`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  }
+
+  async upsertMessagingPublicKey(publicKeySpki: string): Promise<void> {
+    await this.request('/api/demo/messages/e2e/keys/me', {
+      method: 'PUT',
+      body: JSON.stringify({ publicKeySpki }),
+    });
+  }
+
+  async getMessagingPublicKey(userId: string): Promise<string | null> {
+    const res = await this.request<{ publicKeySpki: string | null }>(
+      `/api/demo/messages/e2e/keys/${encodeURIComponent(userId)}`
+    );
+    return res.publicKeySpki;
+  }
+
+  async listConversationKeyWraps(conversationId: string) {
+    const res = await this.request<{
+      wraps: Array<{
+        userId: string;
+        wrap: { ephemeralPublicKey: string; iv: string; ciphertext: string };
+      }>;
+    }>(`/api/demo/messages/conversations/${encodeURIComponent(conversationId)}/e2e/wraps`);
+    return res.wraps;
+  }
+
+  async putConversationKeyWraps(
+    conversationId: string,
+    wraps: Array<{
+      userId: string;
+      wrap: { ephemeralPublicKey: string; iv: string; ciphertext: string };
+    }>
+  ): Promise<void> {
+    await this.request(
+      `/api/demo/messages/conversations/${encodeURIComponent(conversationId)}/e2e/wraps`,
+      { method: 'PUT', body: JSON.stringify({ wraps }) }
+    );
   }
 }
 

@@ -77,6 +77,8 @@ interface StoredDemoSession {
 interface AppContextValue {
   // Auth & Session
   currentUser: UserProfile | null;
+  /** Bearer token for Neon/demo API sessions (null for Firebase). Used by authenticated media fetches. */
+  sessionToken: string | null;
   authMode: AuthProviderMode | null;
   authLoading: boolean;
   dataLoading: boolean;
@@ -86,6 +88,10 @@ interface AppContextValue {
   logout: () => Promise<void>;
   updateOwnProfile: (input: UpdateOwnProfileInput) => Promise<UserProfile>;
   changeOwnPassword: (input: ChangeOwnPasswordInput) => Promise<void>;
+  /** Active data repository (Neon / demo / Firebase). Null before auth. */
+  repository: DataRepository | null;
+  unreadMessageCount: number;
+  refreshUnreadMessages: () => Promise<void>;
 
   // Connectivity & Offline Sync
   isOnline: boolean;
@@ -197,10 +203,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isSyncing, setIsSyncing] = useState(false);
 
   const [toasts, setToasts] = useState<ToastNotice[]>([]);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const syncingRef = useRef(false);
   const recoveredUsersRef = useRef<Set<string>>(new Set());
   const wasOnlineRef = useRef<boolean>(isOnline);
   const initialAutoSyncDoneRef = useRef<string | null>(null);
+  const lastUnreadNotifiedRef = useRef(0);
 
   const pushToast = useCallback((tone: ToastNotice['tone'], title: string, detail?: string) => {
     const id = generateUniqueId('MSG');
@@ -227,6 +235,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return null;
   }, [authMode, demoToken]);
 
+  const refreshUnreadMessages = useCallback(async () => {
+    if (!currentUser || !repository) {
+      setUnreadMessageCount(0);
+      return;
+    }
+    if (authMode !== 'NEON_POSTGRES' && authMode !== 'DEMO_ADAPTER') {
+      setUnreadMessageCount(0);
+      return;
+    }
+    try {
+      const count = await repository.getUnreadMessageCount(currentUser);
+      setUnreadMessageCount(count);
+      if (count > lastUnreadNotifiedRef.current) {
+        pushToast(
+          'info',
+          'Nouveau message',
+          count === 1
+            ? 'Vous avez 1 message non lu.'
+            : `Vous avez ${count} messages non lus.`
+        );
+      }
+      lastUnreadNotifiedRef.current = count;
+    } catch {
+      /* keep previous count */
+    }
+  }, [currentUser, repository, authMode, pushToast]);
+
+  useEffect(() => {
+    if (!currentUser || (authMode !== 'NEON_POSTGRES' && authMode !== 'DEMO_ADAPTER')) return;
+    void refreshUnreadMessages();
+    const timer = window.setInterval(() => void refreshUnreadMessages(), 30_000);
+    const onFocus = () => void refreshUnreadMessages();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [currentUser, authMode, refreshUnreadMessages]);
+
   // Startup Firestore connectivity probe (mandatory per Firebase guidelines)
   useEffect(() => {
     testFirestoreConnection().then(setFirestoreReachable);
@@ -239,11 +286,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!recoveredUsersRef.current.has(userId)) {
           recoveredUsersRef.current.add(userId);
           const recovered = await offlineStorage.recoverInterruptedUploads(userId);
-          if (recovered.recoveredPhotos > 0 || recovered.recoveredReports > 0) {
+          if (
+            recovered.recoveredPhotos > 0 ||
+            recovered.recoveredReports > 0 ||
+            recovered.recoveredMessages > 0
+          ) {
             pushToast(
               'info',
               'Reprise après redémarrage',
-              `${recovered.recoveredReports} fiche(s) et ${recovered.recoveredPhotos} photo(s) interrompue(s) restaurée(s) en file.`
+              `${recovered.recoveredReports} fiche(s), ${recovered.recoveredPhotos} photo(s) et ${recovered.recoveredMessages} message(s) interrompu(s) restauré(s) en file.`
             );
           }
         }
@@ -494,7 +545,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [pushToast]);
 
   const logout = useCallback(async () => {
-    const unsyncedCount = localDrafts.length + syncQueue.length + photoQueue.filter((p) => p.status !== 'UPLOADED').length;
+    const pendingMessages = currentUser
+      ? await offlineStorage.countPendingMessages(currentUser.id).catch(() => 0)
+      : 0;
+    const unsyncedCount =
+      localDrafts.length +
+      syncQueue.length +
+      photoQueue.filter((p) => p.status !== 'UPLOADED').length +
+      pendingMessages;
     localStorage.removeItem(DEMO_SESSION_STORAGE_KEY);
     setDemoToken(null);
     if (authMode === 'FIREBASE_AUTH') {
@@ -521,7 +579,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         `${unsyncedCount} élément(s) non synchronisé(s) reste(nt) conservé(s) sur cet appareil pour votre prochaine connexion.`
       );
     }
-  }, [authMode, localDrafts.length, syncQueue.length, photoQueue, pushToast]);
+  }, [authMode, currentUser, localDrafts.length, syncQueue.length, photoQueue, pushToast]);
 
   const persistCurrentUser = useCallback(async (user: UserProfile) => {
     setCurrentUser(user);
@@ -1226,6 +1284,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         currentUser,
+        sessionToken: demoToken,
         authMode,
         authLoading,
         dataLoading,
@@ -1235,6 +1294,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         logout,
         updateOwnProfile,
         changeOwnPassword,
+        repository,
+        unreadMessageCount,
+        refreshUnreadMessages,
         isOnline,
         browserOnline,
         simulatedOffline,

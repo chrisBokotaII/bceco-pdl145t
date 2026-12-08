@@ -1,7 +1,15 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { Camera, KeyRound, Trash2, UserRound, X } from 'lucide-react';
+import { Camera, KeyRound, Trash2, X } from 'lucide-react';
 import { fileToProfileAvatarDataUrl } from '../../domain/avatarImage';
+import {
+  DEFAULT_MESSAGING_PREFERENCES,
+  readMessagingPreferences,
+  writeMessagingPreferences,
+} from '../../domain/messagingPreferences';
+import { MIN_PASSWORD_LEN, validatePasswordComplexity } from '../../domain/passwordPolicy';
 import { useApp } from '../../context/AppContext';
+import type { MessagingPreferences } from '../../types/domain';
+import { ProfileAvatar } from './ProfileAvatar';
 
 interface Props {
   open: boolean;
@@ -32,9 +40,11 @@ export const AccountSettingsDialog: React.FC<Props> = ({ open, onClose }) => {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordOk, setPasswordOk] = useState(false);
+  const [msgPrefs, setMsgPrefs] = useState<MessagingPreferences>(DEFAULT_MESSAGING_PREFERENCES);
 
   useEffect(() => {
     if (!open || !currentUser) return;
+    setMsgPrefs(readMessagingPreferences());
     setFullName(currentUser.fullName);
     setPhone(currentUser.phone || '');
     setFunctionTitle(currentUser.functionTitle || '');
@@ -113,6 +123,10 @@ export const AccountSettingsDialog: React.FC<Props> = ({ open, onClose }) => {
       if (newPassword !== confirmPassword) {
         throw new Error('La confirmation ne correspond pas au nouveau mot de passe.');
       }
+      const complexityError = validatePasswordComplexity(newPassword);
+      if (complexityError) {
+        throw new Error(complexityError);
+      }
       await changeOwnPassword({ currentPassword, newPassword });
       setCurrentPassword('');
       setNewPassword('');
@@ -155,10 +169,14 @@ export const AccountSettingsDialog: React.FC<Props> = ({ open, onClose }) => {
             <div className="flex items-start gap-4">
               <div className="relative shrink-0">
                 <div className="w-20 h-20 rounded-lg border border-app-border bg-app-muted overflow-hidden flex items-center justify-center">
-                  {avatarPreview && !removeAvatar ? (
-                    <img src={avatarPreview} alt="" className="w-full h-full object-cover" />
+                  {!removeAvatar && (avatarPreview || currentUser.avatarUrl) ? (
+                    <ProfileAvatar
+                      url={avatarPreview || currentUser.avatarUrl}
+                      className="w-full h-full object-cover"
+                      iconClassName="w-9 h-9 text-app-muted-fg"
+                    />
                   ) : (
-                    <UserRound className="w-9 h-9 text-app-muted-fg" />
+                    <ProfileAvatar url={null} iconClassName="w-9 h-9 text-app-muted-fg" />
                   )}
                 </div>
                 <input
@@ -304,6 +322,76 @@ export const AccountSettingsDialog: React.FC<Props> = ({ open, onClose }) => {
             </div>
           </form>
 
+          <div className="p-5 space-y-3 border-t border-app-border">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-app-primary">
+              Préférences messagerie
+            </h3>
+            <p className="text-[11px] text-app-muted-fg leading-relaxed">
+              Conservées localement sur cet appareil.
+            </p>
+            {(
+              [
+                ['soundEnabled', 'Sons de notification'],
+                ['inAppNotifications', 'Notifications in-app'],
+                ['unreadBadges', 'Badges non lus'],
+                ['wallpaperVisible', 'Fond BCECO dans le chat'],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2 text-sm min-h-[40px]">
+                <input
+                  type="checkbox"
+                  checked={Boolean(msgPrefs[key])}
+                  onChange={(e) => {
+                    const next = { ...msgPrefs, [key]: e.target.checked };
+                    setMsgPrefs(next);
+                    writeMessagingPreferences(next);
+                  }}
+                />
+                {label}
+              </label>
+            ))}
+            <label className="block text-sm">
+              Échelle du texte
+              <select
+                className="ui-input mt-1 text-sm"
+                value={msgPrefs.textScale}
+                onChange={(e) => {
+                  const next = {
+                    ...msgPrefs,
+                    textScale: e.target.value as MessagingPreferences['textScale'],
+                  };
+                  setMsgPrefs(next);
+                  writeMessagingPreferences(next);
+                }}
+              >
+                <option value="sm">Petite</option>
+                <option value="md">Normale</option>
+                <option value="lg">Grande</option>
+              </select>
+            </label>
+            <label className="block text-sm">
+              Thème
+              <select
+                className="ui-input mt-1 text-sm"
+                value={msgPrefs.theme}
+                onChange={(e) => {
+                  const next = {
+                    ...msgPrefs,
+                    theme: e.target.value as MessagingPreferences['theme'],
+                  };
+                  setMsgPrefs(next);
+                  writeMessagingPreferences(next);
+                  document.documentElement.dataset.theme =
+                    next.theme === 'system' ? '' : next.theme;
+                }}
+              >
+                <option value="system">Système</option>
+                <option value="light">Clair</option>
+                <option value="dark">Sombre</option>
+              </select>
+            </label>
+          </div>
+
           <form onSubmit={handleChangePassword} className="p-5 space-y-3.5">
             <div className="flex items-center gap-2 text-app-primary">
               <KeyRound className="w-4 h-4 shrink-0" />
@@ -317,8 +405,8 @@ export const AccountSettingsDialog: React.FC<Props> = ({ open, onClose }) => {
               </p>
             ) : (
               <>
-                <p className="text-[11px] text-app-muted-fg leading-relaxed">
-                  Changez le mot de passe de l’adaptateur démo pour ce compte (minimum 8 caractères).
+                <p id="acct-pwd-constraints" className="text-[11px] text-app-muted-fg leading-relaxed">
+                  Minimum {MIN_PASSWORD_LEN} caractères, avec majuscule, minuscule, chiffre et symbole.
                 </p>
                 <div className="space-y-3 text-xs">
                   <div>
@@ -331,7 +419,10 @@ export const AccountSettingsDialog: React.FC<Props> = ({ open, onClose }) => {
                       required
                       autoComplete="current-password"
                       value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      onChange={(e) => {
+                        setCurrentPassword(e.target.value);
+                        setPasswordError(null);
+                      }}
                       className="ui-input"
                     />
                   </div>
@@ -343,10 +434,14 @@ export const AccountSettingsDialog: React.FC<Props> = ({ open, onClose }) => {
                       id="acct-new-pwd"
                       type="password"
                       required
-                      minLength={8}
+                      minLength={MIN_PASSWORD_LEN}
                       autoComplete="new-password"
+                      aria-describedby="acct-pwd-constraints"
                       value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        setPasswordError(null);
+                      }}
                       className="ui-input"
                     />
                   </div>
@@ -358,10 +453,14 @@ export const AccountSettingsDialog: React.FC<Props> = ({ open, onClose }) => {
                       id="acct-confirm-pwd"
                       type="password"
                       required
-                      minLength={8}
+                      minLength={MIN_PASSWORD_LEN}
                       autoComplete="new-password"
+                      aria-describedby="acct-pwd-constraints"
                       value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        setPasswordError(null);
+                      }}
                       className="ui-input"
                     />
                   </div>

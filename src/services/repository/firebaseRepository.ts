@@ -712,6 +712,126 @@ export class FirebaseRepository implements DataRepository {
       handleFirestoreError(error, OperationType.CREATE, `sync_logs/${id}`);
     }
   }
+
+  async listConversations(): Promise<import('../../types/domain').ConversationSummary[]> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async openConversation(): Promise<import('../../types/domain').ConversationSummary> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async listMessages(): Promise<import('../../types/domain').ChatMessage[]> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async sendMessage(): Promise<{
+    message: import('../../types/domain').ChatMessage;
+    idempotentReplay?: boolean;
+  }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async markConversationRead(): Promise<{ unreadCount: number }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async getUnreadMessageCount(): Promise<number> {
+    return 0;
+  }
+
+  async setConversationPresence(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async getConversationPresence(): Promise<{
+    state: 'idle' | 'typing' | 'recording';
+    updatedAt: string | null;
+  }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async reactToMessage(): Promise<{ ok: boolean; removed: boolean; emoji: string }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async pinMessage(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async unpinMessage(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async starMessage(): Promise<{ starred: boolean }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async editMessage(): Promise<{ message: import('../../types/domain').ChatMessage }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async deleteMessage(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async forwardMessage(): Promise<{ message: import('../../types/domain').ChatMessage }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async listStarredMessages(): Promise<
+    Array<{ id: string; messageId: string; conversationId: string; starredAt: string }>
+  > {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async searchMessages(): Promise<{
+    messages: import('../../types/domain').ChatMessage[];
+    nextBefore?: string | null;
+  }> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async acknowledgeMessage(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async markConversationUnread(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async clearConversationForMe(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async upsertMessagingPublicKey(): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async getMessagingPublicKey(): Promise<string | null> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async listConversationKeyWraps(
+    _conversationId: string
+  ): Promise<
+    Array<{
+      userId: string;
+      wrap: { ephemeralPublicKey: string; iv: string; ciphertext: string };
+    }>
+  > {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
+
+  async putConversationKeyWraps(
+    _conversationId: string,
+    _wraps: Array<{
+      userId: string;
+      wrap: { ephemeralPublicKey: string; iv: string; ciphertext: string };
+    }>
+  ): Promise<void> {
+    throw new Error('La messagerie privée nécessite le mode Neon Postgres ou l’adaptateur démo.');
+  }
 }
 
 export async function updateFirebaseOwnProfile(

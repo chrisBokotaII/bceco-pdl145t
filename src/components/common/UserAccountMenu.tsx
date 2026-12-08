@@ -1,10 +1,11 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { ChevronDown, LogOut, Settings, UserRound } from 'lucide-react';
+import { ChevronDown, LogOut, Settings } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import { menuPanel } from '../../motion/presets';
 import { AccountSettingsDialog } from './AccountSettingsDialog';
+import { ProfileAvatar } from './ProfileAvatar';
 import { ThemeSwitcher } from './ThemeSwitcher';
 
 interface Props {
@@ -23,16 +24,13 @@ function AvatarThumb({
   const box = compact
     ? 'w-7 h-7 rounded-md bg-white/15 border border-white/20 flex items-center justify-center overflow-hidden'
     : 'w-8 h-8 rounded-md bg-app-muted border border-app-border flex items-center justify-center text-app-secondary overflow-hidden';
-  if (url) {
-    return (
-      <span className={box}>
-        <img src={url} alt="" className="w-full h-full object-cover" />
-      </span>
-    );
-  }
   return (
     <span className={box}>
-      <UserRound className="w-4 h-4" />
+      <ProfileAvatar
+        url={url}
+        className="w-full h-full object-cover"
+        iconClassName={compact ? 'w-4 h-4 text-white/90' : 'w-4 h-4 text-app-secondary'}
+      />
     </span>
   );
 }

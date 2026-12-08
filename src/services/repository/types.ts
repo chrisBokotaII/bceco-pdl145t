@@ -1,8 +1,11 @@
 import type {
   AgentAssignment,
   AuditLog,
+  ChatMessage,
+  ConversationSummary,
   FieldReport,
   GeneratedReportRecord,
+  MessageType,
   Project,
   ReportReview,
   SyncLog,
@@ -89,6 +92,31 @@ export interface ReviewReportResult {
   project?: Project;
 }
 
+export interface SendChatMessageInput {
+  clientMessageId: string;
+  content: string;
+  messageType?: MessageType;
+  projectId?: string | null;
+  replyToMessageId?: string | null;
+  fieldReportId?: string | null;
+  isUrgent?: boolean;
+  requiresAcknowledgement?: boolean;
+  attachments?: Array<{
+    fileName: string;
+    mimeType: string;
+    dataUrl: string;
+    durationMs?: number | null;
+    caption?: string | null;
+  }>;
+}
+
+export type MessagingPresenceInput = 'idle' | 'typing' | 'recording';
+
+export interface OpenConversationInput {
+  agentId?: string;
+  projectId?: string | null;
+}
+
 /**
  * Interface de dépôt agnostique (Repository Pattern) découpant totalement
  * l'interface utilisateur de l'implémentation de persistance (Firebase Firestore vs Adaptateur Démo API).
@@ -127,4 +155,104 @@ export interface DataRepository {
     currentUser: UserProfile,
     log: Omit<SyncLog, 'id' | 'userId' | 'createdAt'>
   ): Promise<SyncLog>;
+  listConversations(
+    currentUser: UserProfile,
+    opts?: { q?: string; unreadOnly?: boolean }
+  ): Promise<ConversationSummary[]>;
+  openConversation(
+    currentUser: UserProfile,
+    input: OpenConversationInput
+  ): Promise<ConversationSummary>;
+  listMessages(
+    currentUser: UserProfile,
+    conversationId: string,
+    opts?: { limit?: number; before?: string }
+  ): Promise<ChatMessage[]>;
+  sendMessage(
+    currentUser: UserProfile,
+    conversationId: string,
+    input: SendChatMessageInput
+  ): Promise<{ message: ChatMessage; idempotentReplay?: boolean }>;
+  markConversationRead(
+    currentUser: UserProfile,
+    conversationId: string
+  ): Promise<{ unreadCount: number }>;
+  getUnreadMessageCount(currentUser: UserProfile): Promise<number>;
+  setConversationPresence(
+    currentUser: UserProfile,
+    conversationId: string,
+    state: MessagingPresenceInput
+  ): Promise<void>;
+  getConversationPresence(
+    currentUser: UserProfile,
+    conversationId: string
+  ): Promise<{ state: MessagingPresenceInput; updatedAt: string | null }>;
+  reactToMessage(
+    currentUser: UserProfile,
+    messageId: string,
+    emoji: string
+  ): Promise<{ ok: boolean; removed: boolean; emoji: string }>;
+  pinMessage(currentUser: UserProfile, messageId: string): Promise<void>;
+  unpinMessage(currentUser: UserProfile, messageId: string): Promise<void>;
+  starMessage(currentUser: UserProfile, messageId: string): Promise<{ starred: boolean }>;
+  editMessage(
+    currentUser: UserProfile,
+    messageId: string,
+    content: string
+  ): Promise<{ message: import('../../types/domain').ChatMessage }>;
+  deleteMessage(
+    currentUser: UserProfile,
+    messageId: string,
+    scope: 'me' | 'everyone'
+  ): Promise<void>;
+  forwardMessage(
+    currentUser: UserProfile,
+    messageId: string,
+    input: { targetConversationId: string; clientMessageId: string }
+  ): Promise<{ message: import('../../types/domain').ChatMessage }>;
+  listStarredMessages(
+    currentUser: UserProfile
+  ): Promise<
+    Array<{
+      id: string;
+      messageId: string;
+      conversationId: string;
+      starredAt: string;
+      peerName?: string;
+      preview?: string;
+      senderName?: string;
+    }>
+  >;
+  searchMessages(
+    currentUser: UserProfile,
+    conversationId: string,
+    opts: {
+      q?: string;
+      messageType?: string;
+      from?: string;
+      to?: string;
+      limit?: number;
+      before?: string;
+    }
+  ): Promise<{ messages: import('../../types/domain').ChatMessage[]; nextBefore?: string | null }>;
+  acknowledgeMessage(currentUser: UserProfile, messageId: string): Promise<void>;
+  markConversationUnread(currentUser: UserProfile, conversationId: string): Promise<void>;
+  clearConversationForMe(currentUser: UserProfile, conversationId: string): Promise<void>;
+  upsertMessagingPublicKey(publicKeySpki: string): Promise<void>;
+  getMessagingPublicKey(userId: string): Promise<string | null>;
+  listConversationKeyWraps(
+    conversationId: string
+  ): Promise<
+    Array<{
+      userId: string;
+      wrap: { ephemeralPublicKey: string; iv: string; ciphertext: string };
+    }>
+  >;
+  putConversationKeyWraps(
+    conversationId: string,
+    wraps: Array<{
+      userId: string;
+      wrap: { ephemeralPublicKey: string; iv: string; ciphertext: string };
+    }>
+  ): Promise<void>;
 }

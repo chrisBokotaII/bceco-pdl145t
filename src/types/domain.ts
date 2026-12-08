@@ -438,3 +438,136 @@ export interface RoadmapMission {
   createdAt: string;
   updatedAt: string;
 }
+
+/** Private Agent ↔ Coordinator messaging */
+
+export type MessageType = 'TEXT' | 'IMAGE' | 'FILE' | 'VOICE';
+
+/**
+ * Server-authoritative delivery ladder for outgoing messages.
+ * Local-only PENDING / SENDING / FAILED live in the offline outbox until accept.
+ * SENT = server persisted (one grey tick).
+ * DELIVERED = recipient device acknowledged sync (two grey ticks).
+ * READ = recipient opened conversation / mark-read (two BCECO blue ticks).
+ */
+export type MessageDeliveryStatus = 'SENT' | 'DELIVERED' | 'READ' | 'FAILED';
+
+export type MessagingPresenceState = 'idle' | 'typing' | 'recording';
+
+export interface MessageAttachment {
+  id: string;
+  messageId: string;
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+  /** Authenticated API path — never a raw private Blob URL. */
+  contentUrl: string;
+  /** Voice-note duration in milliseconds when known. */
+  durationMs?: number | null;
+  caption?: string | null;
+  createdAt: string;
+}
+
+export interface MessageAcknowledgementState {
+  id: string;
+  requestedBy: string;
+  requiredFrom: string;
+  acknowledgedAt?: string | null;
+  acknowledgedBy?: string | null;
+  pendingForMe: boolean;
+}
+
+export interface MessagePinInfo {
+  pinnedBy: string;
+  pinnedByName?: string;
+  pinnedAt: string;
+}
+
+export interface MessageReactionSummary {
+  emoji: string;
+  count: number;
+  reactedByMe: boolean;
+  userIds: string[];
+}
+
+export interface MessageReplyPreview {
+  id: string;
+  senderId: string;
+  senderName?: string;
+  content: string;
+  messageType: MessageType;
+  deleted?: boolean;
+}
+
+export interface ChatMessage {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  senderRole: UserRole;
+  senderName?: string;
+  messageType: MessageType;
+  content: string;
+  clientMessageId: string;
+  projectId?: string | null;
+  projectLabel?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  sentAt: string;
+  deliveredAt?: string | null;
+  readAt?: string | null;
+  deliveryStatus: MessageDeliveryStatus;
+  attachments: MessageAttachment[];
+  replyToMessageId?: string | null;
+  replyTo?: MessageReplyPreview | null;
+  forwardedFromMessageId?: string | null;
+  forwardedFromSenderName?: string | null;
+  editedAt?: string | null;
+  deletedForEveryone?: boolean;
+  pinned?: boolean;
+  pinInfo?: MessagePinInfo | null;
+  starredByMe?: boolean;
+  reactions?: MessageReactionSummary[];
+  isUrgent?: boolean;
+  fieldReportId?: string | null;
+  fieldReportLabel?: string | null;
+  requiresAcknowledgement?: boolean;
+  acknowledgement?: MessageAcknowledgementState | null;
+}
+
+export interface ConversationSummary {
+  id: string;
+  agentId: string;
+  coordinatorId: string;
+  projectId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  lastMessageAt?: string | null;
+  /** Counterparty display (agent for coordinator view, coordinator for agent view). */
+  peerId: string;
+  peerName: string;
+  peerRole: UserRole;
+  peerAvatarUrl?: string;
+  peerProvinceScope?: string;
+  lastMessagePreview?: string;
+  lastMessageSenderId?: string;
+  unreadCount: number;
+  hasAttachment?: boolean;
+  projectLabel?: string | null;
+  hasUrgent?: boolean;
+  pendingAcknowledgementCount?: number;
+}
+
+export interface MessagingPreferences {
+  soundEnabled: boolean;
+  inAppNotifications: boolean;
+  unreadBadges: boolean;
+  wallpaperVisible: boolean;
+  textScale: 'sm' | 'md' | 'lg';
+  theme: 'light' | 'dark' | 'system';
+}
+
+export type OfflineMessageSyncStatus =
+  | 'PENDING'
+  | 'SENDING'
+  | 'SENT'
+  | 'FAILED';

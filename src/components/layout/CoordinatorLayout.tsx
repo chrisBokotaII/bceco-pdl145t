@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   FolderKanban,
   LogOut,
+  MessageCircle,
   RefreshCw,
   Shield,
   Users,
@@ -29,6 +30,7 @@ export type CoordinatorSection =
   | 'assignments'
   | 'agents'
   | 'reviews'
+  | 'messages'
   | 'reporting'
   | 'audit';
 
@@ -51,6 +53,7 @@ const ALL_NAV: NavItem[] = [
   { id: 'assignments', label: 'Gestion des affectations', shortLabel: 'Affect.', icon: ClipboardList },
   { id: 'agents', label: 'Agents de terrain', shortLabel: 'Agents', icon: Users },
   { id: 'reviews', label: 'Validation des fiches', shortLabel: 'Fiches', icon: CheckSquare },
+  { id: 'messages', label: 'Messages', shortLabel: 'Msgs', icon: MessageCircle },
   { id: 'reporting', label: 'Moteur de rapports', shortLabel: 'Rapports', icon: FileSpreadsheet },
   { id: 'audit', label: 'Audit & Sécurité', shortLabel: 'Audit', icon: Shield },
 ];
@@ -60,10 +63,10 @@ const BOTTOM_PRIMARY: CoordinatorSection[] = [
   'dashboard',
   'register',
   'reviews',
-  'reporting',
+  'messages',
 ];
 
-const MORE_SECTIONS: CoordinatorSection[] = ['assignments', 'agents', 'audit'];
+const MORE_SECTIONS: CoordinatorSection[] = ['assignments', 'agents', 'reporting', 'audit'];
 
 export const CoordinatorLayout: React.FC<Props> = ({
   activeSection,
@@ -78,6 +81,7 @@ export const CoordinatorLayout: React.FC<Props> = ({
     refreshData,
     dataLoading,
     seedFirestoreWithDemo,
+    unreadMessageCount,
   } = useApp();
 
   const [moreOpen, setMoreOpen] = useState(false);
@@ -142,6 +146,11 @@ export const CoordinatorLayout: React.FC<Props> = ({
                     ({pendingReviewsCount})
                   </span>
                 ) : null}
+                {tab.id === 'messages' && unreadMessageCount > 0 ? (
+                  <span className="font-mono text-[11px] text-amber-300 font-semibold">
+                    ({unreadMessageCount})
+                  </span>
+                ) : null}
               </button>
             );
           })}
@@ -179,14 +188,19 @@ export const CoordinatorLayout: React.FC<Props> = ({
         {bottomTabs.map((tab) => {
           const Icon = tab.icon;
           const active = tab.id === activeSection;
-          const count = tab.id === 'reviews' ? pendingReviewsCount : undefined;
+          const count =
+            tab.id === 'reviews'
+              ? pendingReviewsCount
+              : tab.id === 'messages'
+                ? unreadMessageCount
+                : undefined;
           return (
             <button
               key={tab.id}
               type="button"
               onClick={() => selectSection(tab.id)}
               className={`min-h-[54px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium relative transition-colors ${
-                active ? 'text-app-brand font-semibold' : 'text-app-muted-fg'
+                active ? 'text-app-brand dark:text-app-accent font-semibold' : 'text-app-muted-fg'
               }`}
             >
               {active && !reduced && (
@@ -213,7 +227,9 @@ export const CoordinatorLayout: React.FC<Props> = ({
           type="button"
           onClick={() => setMoreOpen(true)}
           className={`min-h-[54px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium relative transition-colors ${
-            moreIsActive || moreOpen ? 'text-app-brand font-semibold' : 'text-app-muted-fg'
+            moreIsActive || moreOpen
+              ? 'text-app-brand dark:text-app-accent font-semibold'
+              : 'text-app-muted-fg'
           }`}
         >
           {(moreIsActive || moreOpen) && !reduced && (
